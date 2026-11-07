@@ -159,3 +159,16 @@
   4. *Anti-Stale Enforcement:* Added `0.1.0` to `STALE_VERSIONS` in `scripts/version-integrity.ts`. All release archives and SHA256SUMS.txt must strictly reference only `0.2.0`.
 
 
+## #17 Vercel Monorepo Single-Project Deployment & Multi-Cloud Readiness
+
+- Date: 2026-11-07 | Status: accepted
+- Context: Vercel multi-service schema (`services` key) triggered experimental multi-service imports and IDE prompt failures. Deployment needed to follow standard Vercel monorepo practices with one project whose Root Directory is `packages/web`, while preserving parity for Cloudflare Pages.
+- Decision:
+  1. *Omit Experimental Services:* Removed root `vercel.json` with `services` key.
+  2. *Root Directory Monorepo Strategy:* Configured deployment with Root Directory `packages/web` and minimal `packages/web/vercel.json` declaring Vite framework, build command `pnpm run build`, output directory `dist`, and SPA rewrite fallback.
+  3. *Include External Sources:* Enabled "Include source files outside Root Directory in the Build Step" so `pnpm` can resolve root `pnpm-lock.yaml` and workspace packages (`@kuracode/config`).
+  4. *Automated Secret Leak Gate:* Embedded `scripts/verify-client-secrets.ts` as an automatic post-build step in `packages/web/package.json` to guarantee no server tokens or private keys can reach `dist/`.
+  5. *Cloudflare Pages Compatibility:* Provided `packages/web/public/_redirects` (`/* /index.html 200`) for seamless zero-code host switching.
+
+
+

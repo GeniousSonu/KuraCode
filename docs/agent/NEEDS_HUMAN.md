@@ -22,14 +22,32 @@ Whenever you add environment variables for a service in `.env.local` or GitHub A
 
 ---
 
-### Step 2: Cloudflare Domain/DNS, Pages & Turnstile
-- **Where to click:** [Cloudflare Dashboard](https://dash.cloudflare.com/).
+### Step 2: Web App Deployment (Vercel or Cloudflare Pages)
+
+#### Option A: Vercel (Single Project Monorepo)
+- **Where to click:** [Vercel Dashboard > Add New Project](https://vercel.com/new).
+- **Actions:**
+  1. Select your GitHub repository `KuraCode` and click **Import**.
+  2. In the **Configure Project** screen:
+     - Beside **Root Directory**, click **Edit** and select `packages/web`.
+     - Confirm **"Include source files outside Root Directory in the Build Step"** remains **Checked** (essential for pnpm workspace resolution).
+     - **Framework Preset**: `Vite` (automatically detected).
+     - **Build Command** and **Output Directory**: Leave as default (`pnpm run build` and `dist` configured in `packages/web/vercel.json`).
+  3. Expand **Environment Variables** and add browser-safe variables:
+     - `VITE_PUBLIC_SUPABASE_URL` = `https://iirewsgozaaznncczqba.supabase.co`
+     - `VITE_PUBLIC_SUPABASE_ANON_KEY` = `sb_publishable_kc1feuwAwZGTYG2rZOgFyg_xLbvJok2`
+     - (Add `VITE_PUBLIC_GOOGLE_CLIENT_ID`, `VITE_PUBLIC_GITHUB_CLIENT_ID`, `VITE_PUBLIC_TURNSTILE_SITE_KEY` as obtained).
+     - *Note:* Do NOT enter server-only secrets (e.g. `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`) here.
+  4. Click **Deploy**.
+- **Guide:** [docs/setup/vercel.md](../setup/vercel.md)
+
+#### Option B: Cloudflare Pages
+- **Where to click:** [Cloudflare Dashboard > Workers & Pages > Create application > Pages](https://dash.cloudflare.com/).
 - **Actions:**
   1. Add domain `genioussonu.me` and configure SSL to `Full (strict)`.
   2. Under **Workers & Pages > Pages**: Connect `GeniousSonu/KuraCode` (root: `packages/web`, build: `pnpm --filter @kuracode/web build`, output: `dist`).
-  3. Under **Turnstile**: Add site `KuraCode`, copy Site Key and Secret Key.
-- **Where to paste:** Add `PUBLIC_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` into `.env.local`.
-- **Guide:** [docs/setup/03-cloudflare.md](../setup/03-cloudflare.md)
+  3. Under **Turnstile**: Add site `KuraCode`, copy Site Key and Secret Key into `.env.local` as `PUBLIC_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`.
+- **Guide:** [docs/setup/cloudflare-pages.md](../setup/cloudflare-pages.md)
 - **Command to verify:** `pnpm setup:test cloudflare`
 
 ---

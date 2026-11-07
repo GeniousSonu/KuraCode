@@ -1,7 +1,7 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { evaluateCapabilities, generateRedirectUris } from "@kuracode/config";
 import { MockMailCatcher, StubCaptchaVerifier } from "@kuracode/adapters";
-import { API_SERVER_VERSION } from "./version";
+import { API_SERVER_VERSION } from "./version.ts";
 
 const PORT = Number(process.env.PORT || 3000);
 const mailCatcher = new MockMailCatcher();

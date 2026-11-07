@@ -51,7 +51,7 @@
   },
   "packageManager": "pnpm@12.16.1",
   "engines": {
-    "node": ">=20"
+    "node": "22.x"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.2.4",
@@ -79,6 +79,12 @@
     ]
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.119.0",
+    "@upstash/qstash": "^2.12.1",
+    "@upstash/ratelimit": "^2.2.0",
+    "@upstash/redis": "^1.41.0",
+    "@upstash/vector": "^1.2.3",
+    "@upstash/workflow": "^1.5.0",
     "zod": "^4.6.7"
   }
 }

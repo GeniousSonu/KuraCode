@@ -6,7 +6,7 @@
   "description": "KuraCode local dev, mock OIDC, mail catcher, and edge API",
   "main": "./src/server.ts",
   "scripts": {
-    "start": "node src/server.ts",
+    "start": "node --experimental-strip-types src/server.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },

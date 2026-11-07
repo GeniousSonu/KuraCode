@@ -1,12 +1,19 @@
 #!/usr/bin/env node
+import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { scanDirectoryForLeakedSecrets } from "@kuracode/config";
 
-const root = process.cwd();
-const dirsToScan = [
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const root = path.resolve(__dirname, "..");
+
+const possibleDirs = [
   path.join(root, "packages/extension/.output"),
   path.join(root, "packages/web/dist"),
 ];
+
+const dirsToScan = possibleDirs.filter((d) => fs.existsSync(d));
 
 console.info("\n=== KuraCode Client Bundle Secret Leak Audit ===");
 

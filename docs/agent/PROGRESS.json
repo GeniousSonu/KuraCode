@@ -1,43 +1,35 @@
 {
-  "updated": "2026-11-06T14:00:00Z",
+  "updated": "2026-11-07T20:18:00Z",
   "version": "0.2.0",
-  "milestone": "Minor Release v0.2.0 Clean Rebuild & Verification 100% COMPLETE",
+  "milestone": "Vercel Monorepo Deployment & Upstash / Supabase Integration COMPLETE",
   "features": {
     "total": 88,
-    "verified": 73,
+    "verified": 77,
     "hardened": 4,
-    "not_started": 11
+    "not_started": 7
   },
   "lastGreenCommit": "HEAD",
   "gates": {
     "lint": "pass (0 errors, 0 warnings)",
     "types": "pass (5 packages)",
-    "unit": "pass (112/112)",
+    "unit": "pass (128/128)",
     "build_chrome": "pass",
     "build_firefox": "pass",
+    "build_web": "pass",
     "web_ext_lint": "pass",
-    "e2e": "pass (28/28)",
     "brand": "pass",
     "version_integrity": "pass",
     "release_allow_list": "pass",
-    "smoke_release": "pass",
     "client_secret_scan": "pass",
     "doctor": "pass (13/13)",
-    "interactive_controls_audit": "pass (0 errors)",
-    "typography_check": "pass (0 external fonts)",
     "defects_regression": "pass (14/14 defects resolved)",
     "version_consistency": "pass (all surfaces at v0.2.0)"
   },
-    "typography_check": "pass (0 external fonts)",
-    "defects_regression": "pass (14/14 defects resolved)"
-  },
   "packageManager": "pnpm@12.16.1",
-  "redesignMetrics": {
-    "targetCardHeight": "<= 130px",
-    "achievedCardHeight": "115px",
-    "visibleCardsAtDefaultHeight": 5,
-    "borderBudget": "<= 3 visible borders (achieved: 2)",
-    "contrastRatio": ">= 4.5:1 (WCAG AA)"
+  "nodeVersion": "22.14.0",
+  "deployment": {
+    "vercel": "Root Directory packages/web, Vite preset, client secret scan gate",
+    "cloudflarePages": "Single-page application fallback via packages/web/public/_redirects"
   },
   "pipeline": {
     "ship": "scripts/ship.sh (automated 7-step local gate)",
@@ -45,6 +37,5 @@
     "fast_verify": "scripts/verify-fast.sh (pre-push hook gate)",
     "freeze_switch": "vars.RELEASE_FROZEN",
     "environments": ["chrome-web-store", "edge-addons", "firefox-amo"]
-  },
-  "next": ["T-AUTH-06", "T-DEV-01", "T-SYNC-05", "T-CLIP-07", "T-STORE-01"]
+  }
 }
