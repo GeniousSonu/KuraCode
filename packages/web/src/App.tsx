@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { SetupWizard } from './SetupWizard';
+import { isCloudConfigured } from './lib/supabase';
 import { WEB_APP_VERSION } from './version';
 
 interface Snippet {
@@ -75,7 +76,12 @@ export default function App() {
   return (
     <div className="app">
       <header className="topbar">
-        <div className="brand">KuraCode</div>
+        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+          <div className="brand">KuraCode</div>
+          <span className="pill" style={{ fontSize: "11px", opacity: 0.85 }}>
+            {isCloudConfigured ? "☁ Cloud Connected" : "⚡ Local-Only Mode"}
+          </span>
+        </div>
         <div style={{ display: "flex", gap: "8px" }}>
           <button
             className="ghost-btn"

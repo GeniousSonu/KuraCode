@@ -1,13 +1,19 @@
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 const env = typeof import.meta !== "undefined" && import.meta.env ? import.meta.env : ({} as Record<string, string | undefined>);
 
-const supabaseUrl =
-  env.VITE_PUBLIC_SUPABASE_URL ||
-  "https://iirewsgozaaznncczqba.supabase.co";
+const supabaseUrl = env.VITE_PUBLIC_SUPABASE_URL;
+const supabaseKey = env.VITE_PUBLIC_SUPABASE_ANON_KEY;
 
-const supabaseKey =
-  env.VITE_PUBLIC_SUPABASE_ANON_KEY ||
-  "sb_publishable_kc1feuwAwZGTYG2rZOgFyg_xLbvJok2";
+/**
+ * True when valid Supabase cloud configuration is present in environment variables.
+ * When false, KuraCode operates in 100% offline / local-only mode.
+ */
+export const isCloudConfigured = Boolean(supabaseUrl && supabaseKey);
 
-export const supabase = createClient(supabaseUrl, supabaseKey);
+/**
+ * Supabase client instance or null if unconfigured (local-only mode).
+ */
+export const supabase: SupabaseClient | null = isCloudConfigured
+  ? createClient(supabaseUrl!, supabaseKey!)
+  : null;

@@ -6,6 +6,9 @@
     "upstash": {
       "serverUrl": "https://mcp.upstash.com/mcp",
       "httpUrl": "https://mcp.upstash.com/mcp"
+    },
+    "vercel": {
+      "serverUrl": "https://mcp.vercel.com"
     }
   }
 }

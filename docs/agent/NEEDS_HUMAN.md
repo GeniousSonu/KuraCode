@@ -39,6 +39,9 @@ Whenever you add environment variables for a service in `.env.local` or GitHub A
      - (Add `VITE_PUBLIC_GOOGLE_CLIENT_ID`, `VITE_PUBLIC_GITHUB_CLIENT_ID`, `VITE_PUBLIC_TURNSTILE_SITE_KEY` as obtained).
      - *Note:* Do NOT enter server-only secrets (e.g. `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`) here.
   4. Click **Deploy**.
+  5. **Custom Domain (`app.genioussonu.me`):**
+     - In Vercel Project **Settings > Domains**, add `app.genioussonu.me`.
+     - In Cloudflare Dashboard for `genioussonu.me`, add a `CNAME` record: Name `app`, Target `cname.vercel-dns.com`, Proxy Status: **DNS only (Grey Cloud)**.
 - **Guide:** [docs/setup/vercel.md](../setup/vercel.md)
 
 #### Option B: Cloudflare Pages
