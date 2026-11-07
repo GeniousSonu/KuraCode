@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-11-07T16:32:19Z",
+  "timestamp": "2026-11-07T18:02:38Z",
   "project": {
     "name": "kuracode-web",
     "id": "prj_Y2R2JCtWuXW716zyFMI04SXGCHkq",
@@ -11,11 +11,11 @@
     "framework": "vite"
   },
   "deployment": {
-    "id": "dpl_Gm6hA8D6twmgsc6X7dkrJZW8qPaJ",
+    "id": "dpl_AyYJgvvTL868v7vAcW8GskRUprdP",
     "status": "READY",
-    "url": "https://kuracode-4lthfsp0a-kuracodeofficial-3716.vercel.app",
+    "url": "https://kuracode-wksn517jc-kuracodeofficial-3716.vercel.app",
     "productionUrl": "https://kuracode-web.vercel.app",
-    "inspectorUrl": "https://vercel.com/kuracodeofficial-3716/kuracode-web/Gm6hA8D6twmgsc6X7dkrJZW8qPaJ"
+    "inspectorUrl": "https://vercel.com/kuracodeofficial-3716/kuracode-web/AyYJgvvTL868v7vAcW8GskRUprdP"
   },
   "customDomain": {
     "domain": "app.genioussonu.me",

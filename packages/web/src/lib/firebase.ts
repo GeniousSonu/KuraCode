@@ -36,3 +36,4 @@ if (isFirebaseConfigured) {
 }
 
 export { app, analyticsPromise };
+
