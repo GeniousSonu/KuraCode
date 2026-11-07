@@ -95,7 +95,30 @@ const DEFAULT_CAPABILITIES: Record<string, CapabilityItem> = {
 };
 
 export function SetupWizard() {
-  const [capabilities, setCapabilities] = useState<Record<string, CapabilityItem>>(DEFAULT_CAPABILITIES);
+  const [capabilities, setCapabilities] = useState<Record<string, CapabilityItem>>(() => {
+    const caps = { ...DEFAULT_CAPABILITIES };
+    const env = typeof import.meta !== "undefined" && import.meta.env ? import.meta.env : ({} as Record<string, string | undefined>);
+    if (env.VITE_PUBLIC_GOOGLE_CLIENT_ID) {
+      caps["auth.google"] = {
+        ...caps["auth.google"],
+        status: "ENABLED",
+        missingVars: [],
+      };
+    }
+    if (env.VITE_PUBLIC_SUPABASE_URL && env.VITE_PUBLIC_SUPABASE_ANON_KEY) {
+      caps["db.cloud"] = {
+        ...caps["db.cloud"],
+        status: "ENABLED",
+        missingVars: [],
+      };
+      caps["realtime"] = {
+        ...caps["realtime"],
+        status: "ENABLED",
+        missingVars: [],
+      };
+    }
+    return caps;
+  });
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {

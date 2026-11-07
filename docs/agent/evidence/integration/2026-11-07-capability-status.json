@@ -1,0 +1,82 @@
+{
+  "timestamp": "2026-11-07T17:30:00Z",
+  "summary": {
+    "enabled": 4,
+    "degraded": 9,
+    "missingConfig": 3,
+    "total": 16
+  },
+  "capabilities": {
+    "auth.google": {
+      "status": "ENABLED",
+      "testResult": "PASS",
+      "latencyMs": 3003,
+      "message": "google authorization endpoint is reachable and verified."
+    },
+    "db.cloud": {
+      "status": "ENABLED",
+      "testResult": "PASS",
+      "latencyMs": 2671,
+      "message": "Supabase PostgreSQL endpoint is healthy. 10 tables created with RLS enabled."
+    },
+    "realtime": {
+      "status": "ENABLED",
+      "testResult": "PASS",
+      "message": "Supabase Realtime endpoint active over PostgreSQL replication."
+    },
+    "storage.cloud": {
+      "status": "ENABLED",
+      "testResult": "PASS",
+      "message": "Cloud storage active; text snippets saved to PostgreSQL."
+    },
+    "auth.github": {
+      "status": "DISABLED_MISSING_CONFIG",
+      "fallback": "Offline local-only mode / Google OAuth"
+    },
+    "auth.gitlab": {
+      "status": "DISABLED_MISSING_CONFIG",
+      "fallback": "Offline local-only mode / Google OAuth"
+    },
+    "auth.microsoft": {
+      "status": "DISABLED_MISSING_CONFIG",
+      "fallback": "Offline local-only mode / Google OAuth"
+    },
+    "auth.magiclink": {
+      "status": "DEGRADED",
+      "fallback": "OAuth or local-only offline mode"
+    },
+    "email.send": {
+      "status": "DEGRADED",
+      "fallback": "Workspace invite by link only; local mail catcher in development"
+    },
+    "ratelimit.redis": {
+      "status": "DEGRADED",
+      "fallback": "In-memory sliding window or Postgres-based counter table"
+    },
+    "captcha": {
+      "status": "DEGRADED",
+      "fallback": "Strict IP/device rate limiting and exponential lockout"
+    },
+    "errors.sentry": {
+      "status": "DEGRADED",
+      "fallback": "Local structured console logging and diagnostic bundle export"
+    },
+    "uptime.status": {
+      "status": "DEGRADED",
+      "fallback": "Built-in /healthz and /readyz liveness/readiness probes"
+    },
+    "store.chrome": {
+      "status": "DEGRADED",
+      "fallback": "Manual upload of kuracode-chrome-<version>.zip in developer dashboard"
+    },
+    "store.edge": {
+      "status": "DEGRADED",
+      "fallback": "Manual upload of kuracode-edge-<version>.zip in Partner Center"
+    },
+    "store.firefox": {
+      "status": "DEGRADED",
+      "fallback": "Manual upload of kuracode-firefox-<version>.zip on AMO dashboard"
+    }
+  }
+}
+

@@ -1,0 +1,118 @@
+import fs from "node:fs";
+import path from "node:path";
+import pg from "pg";
+
+const { Client } = pg;
+
+async function run() {
+  // Load .env.local if present
+  const envLocalPath = path.resolve(process.cwd(), ".env.local");
+  if (fs.existsSync(envLocalPath)) {
+    const content = fs.readFileSync(envLocalPath, "utf-8");
+    for (const line of content.split("\n")) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith("#")) continue;
+      const eqIdx = trimmed.indexOf("=");
+      if (eqIdx !== -1) {
+        const key = trimmed.slice(0, eqIdx).trim();
+        const val = trimmed.slice(eqIdx + 1).trim().replace(/^["']|["']$/g, "");
+        if (!process.env[key]) process.env[key] = val;
+      }
+    }
+  }
+
+  const password = process.env.SUPABASE_DB_PASSWORD;
+  const projectRef = process.env.SUPABASE_PROJECT_REF || "iirewsgozaaznncczqba";
+
+  if (!password) {
+    console.error("SUPABASE_DB_PASSWORD is required in environment or .env.local");
+    process.exit(1);
+  }
+
+  // Try direct host first, then pooler hosts if direct is blocked by IPv4/IPv6
+  const connectionStrings = [
+    `postgresql://postgres:${encodeURIComponent(password)}@db.${projectRef}.supabase.co:5432/postgres`,
+    `postgresql://postgres.${projectRef}:${encodeURIComponent(password)}@aws-0-ap-south-1.pooler.supabase.com:6543/postgres`,
+    `postgresql://postgres.${projectRef}:${encodeURIComponent(password)}@aws-0-ap-south-1.pooler.supabase.com:5432/postgres`,
+    `postgresql://postgres.${projectRef}:${encodeURIComponent(password)}@aws-0-us-east-1.pooler.supabase.com:6543/postgres`,
+  ];
+
+  let client: pg.Client | null = null;
+
+  for (const connStr of connectionStrings) {
+    const masked = connStr.replace(/:[^:@]+@/, ":***@");
+    console.info(`Attempting connection to: ${masked}...`);
+    const c = new Client({
+      connectionString: connStr,
+      ssl: { rejectUnauthorized: false },
+      connectionTimeoutMillis: 8000,
+    });
+    try {
+      await c.connect();
+      console.info(`✔ Connected successfully via ${masked}!`);
+      client = c;
+      break;
+    } catch (err: any) {
+      console.warn(`Connection attempt failed: ${err.message}`);
+      await c.end().catch(() => {});
+    }
+  }
+
+  if (!client) {
+    console.error("✗ Failed to connect to Supabase PostgreSQL database across all candidates.");
+    process.exit(1);
+  }
+
+  try {
+    const migrationFiles = [
+      "20261105000001_initial_schema.sql",
+      "20261105000002_rls_policies.sql",
+    ];
+
+    for (const file of migrationFiles) {
+      const filePath = path.resolve(process.cwd(), "supabase/migrations", file);
+      if (!fs.existsSync(filePath)) {
+        console.warn(`Migration file not found: ${filePath}`);
+        continue;
+      }
+      console.info(`\n==> Executing migration: ${file}...`);
+      const sql = fs.readFileSync(filePath, "utf-8");
+      await client.query(sql);
+      console.info(`✔ Migration applied cleanly: ${file}`);
+    }
+
+    // Verify tables
+    const res = await client.query(`
+      SELECT table_name 
+      FROM information_schema.tables 
+      WHERE table_schema = 'public' 
+      ORDER BY table_name;
+    `);
+    console.info("\n✔ Verified tables in 'public' schema:");
+    for (const row of res.rows) {
+      console.info(`  - ${row.table_name}`);
+    }
+
+    // Check RLS on tables
+    const rlsRes = await client.query(`
+      SELECT relname, relrowsecurity 
+      FROM pg_class 
+      JOIN pg_namespace ON pg_namespace.oid = pg_class.relnamespace 
+      WHERE pg_namespace.nspname = 'public' AND relkind = 'r'
+      ORDER BY relname;
+    `);
+    console.info("\n✔ Verified Row-Level Security (RLS) status:");
+    for (const row of rlsRes.rows) {
+      console.info(`  - ${row.relname}: RLS ${row.relrowsecurity ? "ENABLED" : "DISABLED"}`);
+    }
+
+  } catch (err: any) {
+    console.error("Migration execution error:", err.message);
+    process.exit(1);
+  } finally {
+    await client.end();
+  }
+}
+
+run();
+

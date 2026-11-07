@@ -87,4 +87,6 @@ To comply with Google Chrome Web Store, Edge Add-ons, and Mozilla AMO privacy di
 | **Sentry** | Error Tracking (Web/API only) | Exception stack traces | **Strictly excluded from extension.** Automatic regex PII & snippet scrubber |
 | **Upstash Redis** | Rate Limiting | Hashed IP counters, share code keys | **Never stores snippet content.** Keys expire automatically via TTL |
 | **UptimeRobot** | Health Monitoring | HTTP GET `/healthz` pings | Zero user, code, or personal data transmitted |
-| **OAuth Providers** (GitHub, Google, GitLab, Microsoft) | Single Sign-On | Auth code, user email, profile name | Minimal requested scopes (`read:user`, `openid`, `email` only) |
+| **Vercel** | Web App Hosting (SPA) | Web HTTP requests, client IP, user agent | Static frontend hosting for `packages/web`; zero client secrets or database bypass |
+| **Blob / Box Storage** | Unused / Unprovisioned | None | Not wired or provisioned in v0.2.0; plain-text snippets reside strictly in PostgreSQL |
+| **OAuth Providers** (Google Cloud, GitHub, GitLab, Microsoft) | Single Sign-On | Auth code, user email, profile name | Minimal requested scopes (`openid`, `email`, `profile` only) |

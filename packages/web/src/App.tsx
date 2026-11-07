@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { SetupWizard } from './SetupWizard';
-import { isCloudConfigured } from './lib/supabase';
+import { isCloudConfigured, isGoogleConfigured, signInWithGoogle, signOut, supabase, type User } from './lib/supabase';
 import { WEB_APP_VERSION } from './version';
 
 interface Snippet {
@@ -13,9 +13,9 @@ interface Snippet {
   updatedAt: string;
 }
 
-const SAMPLE_SNIPPETS: Snippet[] = [
+const INITIAL_SNIPPETS: Snippet[] = [
   {
-    id: '1',
+    id: 'snip_1',
     title: 'Retry an async function with backoff',
     language: 'typescript',
     code: `async function withRetry<T>(\n  fn: () => Promise<T>,\n  { retries = 3, delay = 200 } = {},\n): Promise<T> {\n  for (let i = 0; i < retries; i++) {\n    try { return await fn(); } catch (e) {\n      if (i === retries - 1) throw e;\n      await new Promise((r) => setTimeout(r, delay * 2 ** i));\n    }\n  }\n  throw new Error('unreachable');\n}`,
@@ -24,46 +24,151 @@ const SAMPLE_SNIPPETS: Snippet[] = [
     updatedAt: '2h ago',
   },
   {
-    id: '2',
-    title: 'Debounce function (no deps)',
+    id: 'snip_2',
+    title: 'Debounce function (zero dependencies)',
     language: 'javascript',
-    code: `function debounce(fn, wait = 200) {\n  let t;\n  return (...args) => {\n    clearTimeout(t);\n    t = setTimeout(() => fn(...args), wait);\n  };\n}`,
+    code: `function debounce<T extends (...args: any[]) => void>(fn: T, wait = 200) {\n  let t: ReturnType<typeof setTimeout>;\n  return (...args: Parameters<T>) => {\n    clearTimeout(t);\n    t = setTimeout(() => fn(...args), wait);\n  };\n}`,
     tags: ['debounce', 'utility'],
     domain: 'github.com',
     updatedAt: '1d ago',
   },
+  {
+    id: 'snip_3',
+    title: 'CSS Glassmorphism Container with Border Glow',
+    language: 'css',
+    code: `.glass-panel {\n  background: rgba(18, 22, 28, 0.72);\n  backdrop-filter: blur(16px);\n  -webkit-backdrop-filter: blur(16px);\n  border: 1px solid rgba(255, 255, 255, 0.08);\n  border-radius: 12px;\n  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);\n}`,
+    tags: ['css', 'styling', 'glassmorphism'],
+    domain: 'developer.mozilla.org',
+    updatedAt: '3d ago',
+  },
 ];
 
-function EmptyState() {
-  return (
-    <div className="empty">
-      <div className="empty-icon" aria-hidden="true">
-        ◧
-      </div>
-      <p className="empty-title">No snippets yet.</p>
-      <p className="empty-sub">
-        Highlight any code and press ⌘⇧S to capture your first snippet in the
-        KuraCode extension.
-      </p>
-      <button className="ghost-btn" type="button">
-        Read the Guide
-      </button>
-    </div>
-  );
-}
-
 export default function App() {
+  const [snippets, setSnippets] = useState<Snippet[]>(() => {
+    try {
+      const saved = localStorage.getItem('kuracode_snippets');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {
+      // fallback
+    }
+    return INITIAL_SNIPPETS;
+  });
+
   const [query, setQuery] = useState('');
   const [language, setLanguage] = useState('all');
   const [showSetup, setShowSetup] = useState(false);
+  const [showNewModal, setShowNewModal] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
+  const [authLoading, setAuthLoading] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [activeWorkspace, setActiveWorkspace] = useState('Personal Space');
+
+  // Form state for new snippet
+  const [newTitle, setNewTitle] = useState('');
+  const [newLang, setNewLang] = useState('typescript');
+  const [newCode, setNewCode] = useState('');
+  const [newTags, setNewTags] = useState('');
+  const [newDomain, setNewDomain] = useState('');
+
+  // Persist snippets to localStorage on change
+  useEffect(() => {
+    try {
+      localStorage.setItem('kuracode_snippets', JSON.stringify(snippets));
+    } catch {
+      // ignore
+    }
+  }, [snippets]);
+
+  // Auth state listener
+  useEffect(() => {
+    if (!supabase) return;
+
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setUser(session?.user ?? null);
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  const handleGoogleLogin = async () => {
+    setAuthLoading(true);
+    try {
+      const { error } = await signInWithGoogle();
+      if (error) alert(`Sign-in error: ${error.message}`);
+    } catch (e: any) {
+      alert(`Unexpected error: ${e.message}`);
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    setAuthLoading(true);
+    try {
+      await signOut();
+      setUser(null);
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleCopyCode = async (id: string, code: string) => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopiedId(id);
+      setTimeout(() => setCopiedId(null), 2000);
+    } catch {
+      // fallback
+    }
+  };
+
+  const handleDeleteSnippet = (id: string) => {
+    setSnippets((prev) => prev.filter((s) => s.id !== id));
+  };
+
+  const handleCreateSnippet = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newTitle.trim() || !newCode.trim()) return;
+
+    const newSnippet: Snippet = {
+      id: `snip_${Date.now()}`,
+      title: newTitle.trim(),
+      language: newLang,
+      code: newCode.trim(),
+      tags: newTags
+        .split(',')
+        .map((t) => t.trim())
+        .filter(Boolean),
+      domain: newDomain.trim() || 'local',
+      updatedAt: 'Just now',
+    };
+
+    setSnippets([newSnippet, ...snippets]);
+
+    // Reset and close
+    setNewTitle('');
+    setNewCode('');
+    setNewTags('');
+    setNewDomain('');
+    setShowNewModal(false);
+  };
 
   const languages = useMemo(() => {
-    return Array.from(new Set(SAMPLE_SNIPPETS.map((s) => s.language))).sort();
-  }, []);
+    return Array.from(new Set(snippets.map((s) => s.language))).sort();
+  }, [snippets]);
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return SAMPLE_SNIPPETS.filter((s) => {
+    return snippets.filter((s) => {
       if (language !== 'all' && s.language !== language) return false;
       if (!q) return true;
       return [s.title, s.code, s.tags.join(' '), s.domain]
@@ -71,27 +176,135 @@ export default function App() {
         .toLowerCase()
         .includes(q);
     });
-  }, [query, language]);
+  }, [snippets, query, language]);
 
   return (
     <div className="app">
       <header className="topbar">
-        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-          <div className="brand">KuraCode</div>
-          <span className="pill" style={{ fontSize: "11px", opacity: 0.85 }}>
-            {isCloudConfigured ? "☁ Cloud Connected" : "⚡ Local-Only Mode"}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div className="brand" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <span style={{ fontSize: '18px', color: '#00b96c' }}>◧</span>
+            <span>KuraCode</span>
+          </div>
+
+          <span
+            className="pill"
+            style={{
+              fontSize: '11px',
+              padding: '2px 8px',
+              color: isCloudConfigured ? '#3fb950' : '#8b949e',
+              borderColor: isCloudConfigured ? '#3fb95044' : '#30363d',
+              background: isCloudConfigured ? '#3fb95015' : 'transparent',
+            }}
+          >
+            {isCloudConfigured ? '☁ Cloud Connected' : '⚡ Local-Only Mode'}
           </span>
+
+          <select
+            value={activeWorkspace}
+            onChange={(e) => setActiveWorkspace(e.target.value)}
+            style={{
+              background: '#161b22',
+              border: '1px solid #30363d',
+              borderRadius: '6px',
+              color: '#c9d1d9',
+              padding: '4px 8px',
+              fontSize: '12px',
+              fontFamily: 'inherit',
+              cursor: 'pointer',
+            }}
+          >
+            <option value="Personal Space">Personal Space (Local / Private)</option>
+            <option value="Team Workspace">Team Workspace (Shared)</option>
+          </select>
         </div>
-        <div style={{ display: "flex", gap: "8px" }}>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <button
             className="ghost-btn"
             type="button"
             onClick={() => setShowSetup(!showSetup)}
-            style={{ fontSize: "12px" }}
+            style={{
+              fontSize: '12px',
+              background: 'transparent',
+              border: '1px solid #30363d',
+              color: '#c9d1d9',
+              padding: '6px 12px',
+              borderRadius: '6px',
+              cursor: 'pointer',
+            }}
           >
-            {showSetup ? "Hide Setup Wizard" : "Service Capabilities"}
+            {showSetup ? 'Hide Setup' : 'Service Status'}
           </button>
-          <button className="primary-btn" type="button">
+
+          {user ? (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <span style={{ fontSize: '12px', color: '#8b949e' }}>
+                {user.email || 'Authenticated'}
+              </span>
+              <button
+                type="button"
+                onClick={handleLogout}
+                disabled={authLoading}
+                style={{
+                  fontSize: '12px',
+                  background: '#21262d',
+                  border: '1px solid #30363d',
+                  color: '#f85149',
+                  padding: '6px 12px',
+                  borderRadius: '6px',
+                  cursor: 'pointer',
+                }}
+              >
+                Sign Out
+              </button>
+            </div>
+          ) : isGoogleConfigured || isCloudConfigured ? (
+            <button
+              type="button"
+              onClick={handleGoogleLogin}
+              disabled={authLoading}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+                fontSize: '12px',
+                background: '#ffffff',
+                border: '1px solid #dadce0',
+                color: '#3c4043',
+                padding: '6px 12px',
+                borderRadius: '6px',
+                fontWeight: 500,
+                cursor: 'pointer',
+              }}
+            >
+              <svg width="14" height="14" viewBox="0 0 18 18">
+                <path
+                  fill="#4285F4"
+                  d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.874 2.684-6.616z"
+                />
+                <path
+                  fill="#34A853"
+                  d="M9 18c2.43 0 4.467-.806 5.956-2.184l-2.908-2.258c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332C2.438 15.983 5.482 18 9 18z"
+                />
+                <path
+                  fill="#FBBC05"
+                  d="M3.964 10.707c-.18-.54-.282-1.117-.282-1.707s.102-1.167.282-1.707V4.961H.957C.347 6.173 0 7.548 0 9s.347 2.827.957 4.039l3.007-2.332z"
+                />
+                <path
+                  fill="#EA4335"
+                  d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0 5.482 0 2.438 2.017.957 4.961L3.964 7.293C4.672 5.166 6.656 3.58 9 3.58z"
+                />
+              </svg>
+              <span>{authLoading ? 'Signing in...' : 'Sign in with Google'}</span>
+            </button>
+          ) : null}
+
+          <button
+            className="primary-btn"
+            type="button"
+            onClick={() => setShowNewModal(true)}
+          >
             + New snippet
           </button>
         </div>
@@ -99,11 +312,12 @@ export default function App() {
 
       <main className="content">
         {showSetup && <SetupWizard />}
-        <div className="toolbar">
+
+        <div className="toolbar" style={{ marginTop: '20px' }}>
           <input
             className="search"
             type="search"
-            placeholder="Search snippets… (code, tags, source)"
+            placeholder="Search snippets… (title, code, tags, domain)"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -113,7 +327,7 @@ export default function App() {
               type="button"
               onClick={() => setLanguage('all')}
             >
-              All
+              All ({snippets.length})
             </button>
             {languages.map((lang) => (
               <button
@@ -129,15 +343,26 @@ export default function App() {
         </div>
 
         {visible.length === 0 ? (
-          <EmptyState />
+          <div className="empty">
+            <div className="empty-icon" aria-hidden="true">
+              ◧
+            </div>
+            <p className="empty-title">No snippets match your filter.</p>
+            <p className="empty-sub">
+              Create a new snippet using the "+ New snippet" button above or capture with the extension.
+            </p>
+          </div>
         ) : (
           <div className="grid">
             {visible.map((s) => (
-              <article key={s.id} className="card">
+              <article key={s.id} className="card" style={{ position: 'relative' }}>
                 <div className="card-top">
                   <h3 className="card-title">{s.title}</h3>
-                  <span className="pill">{s.language}</span>
+                  <span className="pill" style={{ textTransform: 'uppercase', fontSize: '10px' }}>
+                    {s.language}
+                  </span>
                 </div>
+
                 <div className="tags">
                   {s.tags.map((t) => (
                     <span key={t} className="tag">
@@ -145,11 +370,57 @@ export default function App() {
                     </span>
                   ))}
                 </div>
+
                 <pre className="code">{s.code}</pre>
-                <div className="meta">
-                  <span className="domain">{s.domain}</span>
-                  <span>·</span>
-                  <span>{s.updatedAt}</span>
+
+                <div
+                  className="meta"
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    marginTop: '8px',
+                  }}
+                >
+                  <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                    <span className="domain">{s.domain}</span>
+                    <span>·</span>
+                    <span>{s.updatedAt}</span>
+                  </div>
+
+                  <div style={{ display: 'flex', gap: '8px' }}>
+                    <button
+                      type="button"
+                      onClick={() => handleCopyCode(s.id, s.code)}
+                      style={{
+                        background: copiedId === s.id ? '#00b96c' : '#21262d',
+                        border: '1px solid #30363d',
+                        color: '#fff',
+                        padding: '4px 8px',
+                        borderRadius: '4px',
+                        fontSize: '11px',
+                        cursor: 'pointer',
+                        transition: 'background 0.2s',
+                      }}
+                    >
+                      {copiedId === s.id ? '✔ Copied' : 'Copy'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteSnippet(s.id)}
+                      title="Delete snippet"
+                      style={{
+                        background: 'transparent',
+                        border: 'none',
+                        color: '#8b949e',
+                        fontSize: '13px',
+                        cursor: 'pointer',
+                        padding: '2px 6px',
+                      }}
+                    >
+                      ✕
+                    </button>
+                  </div>
                 </div>
               </article>
             ))}
@@ -157,8 +428,236 @@ export default function App() {
         )}
       </main>
 
-      <footer className="footer" style={{ textAlign: "center", padding: "16px", color: "var(--text-muted, #7b8da5)", fontSize: "12px", borderTop: "1px solid var(--border-subtle, rgba(255,255,255,0.08))", marginTop: "24px" }}>
-        <span>KuraCode v{WEB_APP_VERSION} · Offline-first developer snippet library</span>
+      {/* New Snippet Modal */}
+      {showNewModal && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0, 0, 0, 0.7)',
+            backdropFilter: 'blur(4px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000,
+            padding: '16px',
+          }}
+          onClick={() => setShowNewModal(false)}
+        >
+          <div
+            style={{
+              background: '#161b22',
+              border: '1px solid #30363d',
+              borderRadius: '12px',
+              padding: '24px',
+              width: '100%',
+              maxWidth: '560px',
+              boxShadow: '0 16px 40px rgba(0,0,0,0.5)',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                marginBottom: '16px',
+              }}
+            >
+              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 600 }}>Create New Snippet</h3>
+              <button
+                type="button"
+                onClick={() => setShowNewModal(false)}
+                style={{
+                  background: 'transparent',
+                  border: 'none',
+                  color: '#8b949e',
+                  fontSize: '16px',
+                  cursor: 'pointer',
+                }}
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateSnippet} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', color: '#8b949e', marginBottom: '6px' }}>
+                  Title
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Debounce utility function"
+                  value={newTitle}
+                  onChange={(e) => setNewTitle(e.target.value)}
+                  style={{
+                    width: '100%',
+                    padding: '8px 12px',
+                    background: '#0d1117',
+                    border: '1px solid #30363d',
+                    borderRadius: '6px',
+                    color: '#c9d1d9',
+                    fontSize: '13px',
+                    boxSizing: 'border-box',
+                  }}
+                />
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', color: '#8b949e', marginBottom: '6px' }}>
+                    Language
+                  </label>
+                  <select
+                    value={newLang}
+                    onChange={(e) => setNewLang(e.target.value)}
+                    style={{
+                      width: '100%',
+                      padding: '8px 12px',
+                      background: '#0d1117',
+                      border: '1px solid #30363d',
+                      borderRadius: '6px',
+                      color: '#c9d1d9',
+                      fontSize: '13px',
+                      boxSizing: 'border-box',
+                    }}
+                  >
+                    <option value="typescript">TypeScript</option>
+                    <option value="javascript">JavaScript</option>
+                    <option value="python">Python</option>
+                    <option value="rust">Rust</option>
+                    <option value="go">Go</option>
+                    <option value="css">CSS</option>
+                    <option value="html">HTML</option>
+                    <option value="sql">SQL</option>
+                    <option value="bash">Bash / Shell</option>
+                    <option value="json">JSON</option>
+                    <option value="markdown">Markdown</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', color: '#8b949e', marginBottom: '6px' }}>
+                    Domain / Source
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. github.com or my-app"
+                    value={newDomain}
+                    onChange={(e) => setNewDomain(e.target.value)}
+                    style={{
+                      width: '100%',
+                      padding: '8px 12px',
+                      background: '#0d1117',
+                      border: '1px solid #30363d',
+                      borderRadius: '6px',
+                      color: '#c9d1d9',
+                      fontSize: '13px',
+                      boxSizing: 'border-box',
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', color: '#8b949e', marginBottom: '6px' }}>
+                  Tags (comma-separated)
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. async, helper, web"
+                  value={newTags}
+                  onChange={(e) => setNewTags(e.target.value)}
+                  style={{
+                    width: '100%',
+                    padding: '8px 12px',
+                    background: '#0d1117',
+                    border: '1px solid #30363d',
+                    borderRadius: '6px',
+                    color: '#c9d1d9',
+                    fontSize: '13px',
+                    boxSizing: 'border-box',
+                  }}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', color: '#8b949e', marginBottom: '6px' }}>
+                  Code Content
+                </label>
+                <textarea
+                  required
+                  rows={8}
+                  placeholder="Paste or write snippet code here..."
+                  value={newCode}
+                  onChange={(e) => setNewCode(e.target.value)}
+                  style={{
+                    width: '100%',
+                    padding: '10px 12px',
+                    background: '#0d1117',
+                    border: '1px solid #30363d',
+                    borderRadius: '6px',
+                    color: '#c9d1d9',
+                    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                    fontSize: '12.5px',
+                    lineHeight: '1.5',
+                    boxSizing: 'border-box',
+                  }}
+                />
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '8px' }}>
+                <button
+                  type="button"
+                  onClick={() => setShowNewModal(false)}
+                  style={{
+                    background: 'transparent',
+                    border: '1px solid #30363d',
+                    color: '#c9d1d9',
+                    padding: '8px 16px',
+                    borderRadius: '6px',
+                    fontSize: '13px',
+                    cursor: 'pointer',
+                  }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  style={{
+                    background: '#00b96c',
+                    border: 'none',
+                    color: '#fff',
+                    padding: '8px 16px',
+                    borderRadius: '6px',
+                    fontSize: '13px',
+                    fontWeight: 500,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Save Snippet
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      <footer
+        className="footer"
+        style={{
+          textAlign: 'center',
+          padding: '20px',
+          color: '#8b949e',
+          fontSize: '12px',
+          borderTop: '1px solid #21262d',
+          marginTop: '32px',
+        }}
+      >
+        <span>
+          KuraCode v{WEB_APP_VERSION} · Zero-Border Senior Developer Snippet Hub & Offline-First Workspace
+        </span>
       </footer>
     </div>
   );

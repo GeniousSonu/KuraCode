@@ -78,16 +78,20 @@ for (const zipName of targetZips) {
 
   console.info(`\nAuditing archive: ${zipName}...`);
 
-  // List zip contents using unzip -l or zipinfo
+  // List zip contents using tar -tf, unzip -l, or zipinfo
   let zipListOutput: string;
   try {
-    zipListOutput = execFileSync("unzip", ["-Z", "-1", zipPath], { encoding: "utf8" });
+    zipListOutput = execFileSync("tar", ["-tf", zipPath], { encoding: "utf8" });
   } catch {
     try {
-      zipListOutput = execFileSync("zipinfo", ["-1", zipPath], { encoding: "utf8" });
-    } catch (e: any) {
-      error(`Unable to read zip contents for ${zipName}: ${e.message}`);
-      continue;
+      zipListOutput = execFileSync("unzip", ["-Z", "-1", zipPath], { encoding: "utf8" });
+    } catch {
+      try {
+        zipListOutput = execFileSync("zipinfo", ["-1", zipPath], { encoding: "utf8" });
+      } catch (e: any) {
+        error(`Unable to read zip contents for ${zipName}: ${e.message}`);
+        continue;
+      }
     }
   }
 
@@ -124,7 +128,12 @@ const sourceZip = `kuracode-source-${version}.zip`;
 const sourcePath = path.join(releaseDir, sourceZip);
 if (fs.existsSync(sourcePath)) {
   console.info(`\nAuditing AMO source archive: ${sourceZip}...`);
-  const srcList = execFileSync("unzip", ["-Z", "-1", sourcePath], { encoding: "utf8" });
+  let srcList: string;
+  try {
+    srcList = execFileSync("tar", ["-tf", sourcePath], { encoding: "utf8" });
+  } catch {
+    srcList = execFileSync("unzip", ["-Z", "-1", sourcePath], { encoding: "utf8" });
+  }
   const srcEntries = srcList.split("\n").filter((e) => e.trim().length > 0);
   
   // Verify source archive does not leak node_modules, build outputs, or actual env files (.env.example is allowed)

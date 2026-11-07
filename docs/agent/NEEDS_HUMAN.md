@@ -45,16 +45,14 @@ Whenever you add environment variables for a service in `.env.local` or GitHub A
 
 ---
 
-### Step 3: Supabase Cloud Database, RLS & Realtime
-- **Where to click:** [Supabase Dashboard](https://supabase.com/dashboard).
-- **Actions:**
-  1. Create project `KuraCode` in your preferred region.
-  2. Go to **SQL Editor** and run `supabase/migrations/20261105000001_initial_schema.sql` and `20261105000002_rls_policies.sql`.
-  3. Under **Authentication > URL Configuration**: Add redirect URLs (`https://www.genioussonu.me/extensions/kuracode/auth/callback`, `https://kmbodbaepkmhfeohkbfbkpmnnjfkknmg.chromiumapp.org/`).
-  4. Under **Database > Replication**: Enable replication for `snippets`, `workspaces`, `clipboard_items`.
-- **Where to paste:** Copy Project URL and `anon` key to `.env.local` as `PUBLIC_SUPABASE_URL` and `PUBLIC_SUPABASE_ANON_KEY`. (Keep `service_role` in server only).
-- **Guide:** [docs/setup/04-supabase.md](../setup/04-supabase.md)
-- **Command to verify:** `pnpm setup:test supabase`
+### Step 3: Supabase Cloud Database & RLS
+- **Status:** **APPLIED & VERIFIED**
+- **Project Ref:** `iirewsgozaaznncczqba`
+- **Tables Created (with Row-Level Security enabled):** `audit_log`, `clipboard_items`, `devices`, `invitations`, `sessions`, `share_codes`, `snippet_groups`, `snippets`, `workspace_members`, `workspaces`.
+- **Remaining Action for Owner:**
+  1. In [Supabase Dashboard > Authentication > Providers > Google](https://supabase.com/dashboard/project/iirewsgozaaznncczqba/auth/providers), ensure the Google provider toggle is ON with your Google OAuth Client ID and Secret (from Google Cloud Console Credentials).
+  2. Under [Authentication > URL Configuration](https://supabase.com/dashboard/project/iirewsgozaaznncczqba/auth/url-configuration), verify Site URL is `https://app.genioussonu.me` and Redirect URLs include `https://kuracode-web.vercel.app/**`, `https://app.genioussonu.me/**`, and `https://kmbodbaepkmhfeohkbfbkpmnnjfkknmg.chromiumapp.org/**`.
+- **Command to verify:** `pnpm setup:test supabase` (Status: PASS ✔)
 
 ---
 

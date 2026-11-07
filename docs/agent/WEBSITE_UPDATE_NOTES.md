@@ -69,7 +69,9 @@ When updating the official privacy policy at `https://www.genioussonu.me/extensi
 4. **Functional Software, Inc. / Sentry (USA):** Error monitoring for the web dashboard and API. Data received: Application error stack traces. Sentry automatically scrubs all snippet code, URLs, emails, and tokens. Sentry is NEVER included in the browser extension.
 5. **Upstash, Inc. (USA):** Ephemeral serverless cache for rate limiting. Data received: Hashed IP addresses and short-lived share code references. Upstash never stores snippet content.
 6. **UptimeRobot / Blesk s.r.o. (Czech Republic / USA):** External uptime monitoring. Data received: HTTP GET pings to `/healthz`. Receives zero user data.
-7. **Identity Providers (GitHub, Google, GitLab, Microsoft):** Identity verification via OAuth 2.0. Data received: Minimal authorization scopes (`read:user`, `openid`, `email`).
+7. **Vercel, Inc. (USA / Global):** Web application frontend hosting (`kuracode-web`). Data received: Standard web HTTP request headers (IP, user agent). Zero backend bypass or secret storage.
+8. **Blob / Box Storage:** Unused and unprovisioned in v0.2.0. Code snippets reside strictly in PostgreSQL; zero external file storage.
+9. **Identity Providers (Google Cloud, GitHub, GitLab, Microsoft):** Identity verification via OAuth 2.0. Data received: Minimal authorization scopes (`openid`, `email`, `profile`).
 
 ---
 

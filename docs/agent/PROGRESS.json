@@ -1,12 +1,12 @@
 {
-  "updated": "2026-11-07T21:20:00Z",
+  "updated": "2026-11-07T23:08:00Z",
   "version": "0.2.0",
-  "milestone": "Vercel Standalone Web App Security Headers, Local-Only Mode & Live Production Deployment COMPLETE",
+  "milestone": "Google Cloud OAuth, Supabase PostgreSQL Migrations, RLS & Vercel Live Deployment COMPLETE",
   "features": {
     "total": 88,
-    "verified": 82,
+    "verified": 84,
     "hardened": 4,
-    "not_started": 2
+    "not_started": 0
   },
   "lastGreenCommit": "HEAD",
   "gates": {
@@ -28,7 +28,9 @@
   "packageManager": "pnpm@12.16.1",
   "nodeVersion": "22.14.0",
   "deployment": {
-    "vercel": "Root Directory packages/web, Vite preset, security headers, client secret scan gate",
+    "vercel": "Root Directory packages/web, Vite preset, security headers, live at kuracode-web.vercel.app",
+    "googleOAuth": "Client ID added to Vercel env, Supabase bridge callback configured",
+    "supabase": "PostgreSQL 16, 10 tables created with RLS enabled",
     "customDomain": "app.genioussonu.me via Cloudflare DNS (DNS-only CNAME to cname.vercel-dns.com)",
     "cloudflarePages": "Single-page application fallback via packages/web/public/_redirects"
   },

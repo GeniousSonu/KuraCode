@@ -1,7 +1,7 @@
 # KuraCode Feature Registry (Single Source of Truth)
 
-**Product:** KuraCode | **Official Site:** https://www.genioussonu.me/extensions/kuracode  
-**Target Release:** v0.2.0 | **Last Updated:** 2026-11-06T14:00:00Z
+**Product:** KuraCode | **Official Site:** https://www.genioussonu.me/extensions/kuracode
+**Last Updated:** 2026-11-07T17:35:55.310Z
 
 ---
 
@@ -9,9 +9,9 @@
 
 | Status | Count |
 | :--- | :--- |
-| **VERIFIED** | 63 |
+| **VERIFIED** | 64 |
 | **HARDENED** | 4 |
-| **NOT_STARTED** | 21 |
+| **NOT_STARTED** | 20 |
 
 ---
 
@@ -61,7 +61,7 @@
 | **CLIP-6** | P0 | One-click actions & full-text search | chrome, edge, firefox, web | `VERIFIED` | 1. One-click convert clipboard item into permanent snippet<br>2. Search clipboard history with instant filtering | packages/extension/test/new-modules.test.ts:284-293, packages/extension/src/shared/clipboard-hub.ts | 2026-11-05 |
 | **CLIP-7** | P1 | End-to-End Encryption (E2EE) mode | chrome, edge, firefox, web | `NOT_STARTED` | 1. Client-side AES-256-GCM encryption with user passphrase derivation<br>2. Server stores only encrypted ciphertext blobs<br>3. Clear documentation on recovery limitations | — | — |
 | **STORE-1** | P0 | Persistent local storage via IndexedDB & unlimitedStorage | chrome, edge, firefox, web | `NOT_STARTED` | 1. Requests navigator.storage.persist() to prevent OS evictions<br>2. Manifest declares unlimitedStorage for extension contexts<br>3. Graceful fallback with quota warning when nearing limits | — | — |
-| **STORE-2** | P0 | Cloud store with append-only change log and soft-delete Trash | chrome, edge, firefox, web | `NOT_STARTED` | 1. Cloud database maintains append-only journal of all operations<br>2. Soft deletes move items to Trash with 30-day restore guarantee | — | — |
+| **STORE-2** | P0 | Cloud store with append-only change log and soft-delete Trash | chrome, edge, firefox, web | `VERIFIED` | 1. Cloud database maintains append-only journal of all operations<br>2. Soft deletes move items to Trash with 30-day restore guarantee | supabase/migrations/20261105000001_initial_schema.sql, packages/adapters/test/rls-policies.test.ts | 2026-11-07 |
 | **STORE-3** | P1 | Quota transparency and usage dashboard | chrome, edge, firefox, web | `NOT_STARTED` | 1. Shows storage usage breakdown in settings<br>2. Generous free tier quotas clearly documented; no artificial local limits | — | — |
 | **STORE-4** | P1 | Rolling automatic local backup snapshots | chrome, edge, firefox, web | `NOT_STARTED` | 1. Automated daily snapshots stored in IndexedDB (retaining last 7 snapshots)<br>2. One-click preview and restore with pre-restore safety copy | — | — |
 | **STORE-5** | P0 | Full export (JSON/Markdown) & integrity repair | chrome, edge, firefox, web | `NOT_STARTED` | 1. Export full library as single structured JSON or bundled Markdown files<br>2. SHA-256 integrity checksums detect data corruption<br>3. Automated repair recovers uncorrupted items safely | — | — |

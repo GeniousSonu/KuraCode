@@ -198,18 +198,18 @@ export class SupabaseDatabaseAdapter implements IDatabaseAdapter {
 
     try {
       const res = await withTimeout(async (signal) => {
-        return fetch(`${this.config.supabaseUrl}/rest/v1/`, {
+        return fetch(`${this.config.supabaseUrl}/auth/v1/health`, {
           method: "GET",
           headers: this.getHeaders(),
           signal,
         });
-      }, 3000);
+      }, 5000);
 
       return {
         ok: res.ok,
         status: res.ok ? "healthy" : "degraded",
         latencyMs: Date.now() - start,
-        message: res.ok ? "Supabase REST endpoint is healthy." : `Supabase returned status ${res.status}`,
+        message: res.ok ? "Supabase endpoint is healthy." : `Supabase returned status ${res.status}`,
       };
     } catch (err: any) {
       return {

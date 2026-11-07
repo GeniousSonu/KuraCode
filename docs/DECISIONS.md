@@ -1,0 +1,62 @@
+# KuraCode Architecture & Technical Decisions (DECISIONS.md)
+
+*Documented Date: November 2026*
+
+---
+
+## 1. Storage Architecture & Service Inventory
+
+### Decision: PostgreSQL (Supabase) as Single Source of Truth
+- **Role:** Primary storage for snippets, workspaces, workspace members, device sessions, and audit logs.
+- **Security:** Strict Row-Level Security (RLS) policies applied to 100% of tables in the `public` schema. Cross-workspace and cross-user queries return empty sets even with guessed IDs.
+- **Data Held:** User IDs, workspace metadata, encrypted/plain code snippets, tags, language metadata.
+- **Retention:** Permanent until deleted by user or workspace owner. Soft-delete and trash recovery supported.
+- **Quotas:** 500 MB free tier database storage, 5 GB egress/month.
+
+### Decision: Upstash Redis for Ephemeral Coordination Only
+- **Role:** Atomic rate-limiting counters (fixed/sliding window) and 15-minute TTL quick-share code lookups.
+- **Invariant:** **NEVER** store snippet content, user PII, or access tokens in Redis.
+- **Fallback:** When Redis credentials are unconfigured or rate limit is reached, system falls back gracefully to in-memory sliding window counters or PostgreSQL counter tables.
+- **Quotas:** 10,000 commands/day free tier.
+
+### Decision: Vercel Blob & Box Storage Kept Unused
+- **Rationale:** KuraCode is an offline-first code snippet manager dealing with structured text, Markdown, and syntax metadata. No heavy binary assets, audio, video, or user file uploads exist in v0.2.0.
+- **Action:** Blob and Box storage remain unprovisioned and unwired. This avoids unnecessary storage costs, minimizes external data processors, and eliminates potential data leak vectors.
+- **Future Expansion Rule:** If file attachments or large avatar images are introduced, they must use private bucket access, signed URLs with < 15-minute expiration, max 2MB size limit, and explicit inclusion in the privacy policy processor list.
+
+---
+
+## 2. Web App Deployment & Monorepo Structure
+
+### Decision: Standalone Vercel Project (No Experimental Services)
+- **Project:** `kuracode-web` (`prj_Y2R2JCtWuXW716zyFMI04SXGCHkq`) in team `kuracodeofficial-3716`.
+- **Root Directory:** `packages/web`.
+- **Framework:** `vite`.
+- **Outside Source Files:** Enabled to allow resolving root `pnpm-lock.yaml` and `@kuracode/config`.
+- **Backend API (`packages/api`):** Separated from Vercel web deployment. Persistent Node server features (mock OIDC, in-memory mail catcher, Turnstile verification) run in dedicated container/worker environments (Railway/Render or Cloudflare Workers) to preserve state without serverless execution timeout limitations.
+
+---
+
+## 3. OAuth & Identity Architecture
+
+### Decision: Google Cloud Console OAuth 2.0 Web Client
+- **Client Configuration:** Google Cloud Console OAuth 2.0 Web Client Credentials.
+- **Scopes:** `openid`, `email`, `profile` strictly.
+- **Redirect URIs:**
+  - Supabase Auth Bridge: `https://iirewsgozaaznncczqba.supabase.co/auth/v1/callback`
+  - Web App Custom Domain: `https://app.genioussonu.me/auth/callback`
+  - Web App Vercel Production: `https://kuracode-web.vercel.app/auth/callback`
+  - Chrome Extension (MV3): `https://kmbodbaepkmhfeohkbfbkpmnnjfkknmg.chromiumapp.org/`
+  - Firefox Add-on: `https://kuracodesahinurislam.extensions.allizom.org/`
+  - Local Development: `http://localhost:5173/auth/callback`
+- **Security:** Google Client Secret is stored exclusively in Supabase backend and `.env.local`; it is **NEVER** exposed to client bundles or git.
+
+---
+
+## 4. Multi-Cloud & Offline-First Invariant
+
+### Decision: Zero-Account Offline Mode
+- The web app and browser extensions remain 100% functional without internet connectivity or external credentials.
+- Snippets persist in browser `IndexedDB` / `chrome.storage.local`.
+- When external cloud services (Supabase, Google, Redis) are configured, cloud sync and real-time features activate transparently without requiring app restarts or code changes.
+
