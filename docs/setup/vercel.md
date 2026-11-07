@@ -103,6 +103,13 @@ These variables are optional. When set in Vercel Project Environment Variables, 
 | `VITE_PUBLIC_MICROSOFT_CLIENT_ID` | Optional | Microsoft Entra ID Application Client ID | `...` |
 | `VITE_PUBLIC_TURNSTILE_SITE_KEY` | Optional | Cloudflare Turnstile public site key | `0x4AAAAAA...` |
 | `VITE_PUBLIC_SENTRY_DSN` | Optional | Sentry client telemetry DSN (error tracking) | `https://...@sentry.io/...` |
+| `VITE_PUBLIC_FIREBASE_API_KEY` | Optional | Firebase Web API key | Configured in Vercel project env |
+| `VITE_PUBLIC_FIREBASE_AUTH_DOMAIN` | Optional | Firebase Auth domain | `kuracode-1.firebaseapp.com` |
+| `VITE_PUBLIC_FIREBASE_PROJECT_ID` | Optional | Firebase project ID | `kuracode-1` |
+| `VITE_PUBLIC_FIREBASE_STORAGE_BUCKET` | Optional | Firebase storage bucket | `kuracode-1.firebasestorage.app` |
+| `VITE_PUBLIC_FIREBASE_MESSAGING_SENDER_ID` | Optional | Firebase messaging sender ID | `197004288754` |
+| `VITE_PUBLIC_FIREBASE_APP_ID` | Optional | Firebase Web App ID | `1:197004288754:web:...` |
+| `VITE_PUBLIC_FIREBASE_MEASUREMENT_ID` | Optional | Google Analytics 4 measurement ID | `G-N1481NLLEF` |
 
 ### Server-Only (FORBIDDEN in Web Client Bundle)
 

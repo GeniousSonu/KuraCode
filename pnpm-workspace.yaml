@@ -4,3 +4,5 @@ allowBuilds:
   esbuild: true
   sharp: true
   libxmljs2: true
+  "@firebase/util": true
+  protobufjs: true

@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { SetupWizard } from './SetupWizard';
 import { isCloudConfigured, isGoogleConfigured, signInWithGoogle, signOut, supabase, type User } from './lib/supabase';
+import { isFirebaseConfigured, analyticsPromise } from './lib/firebase';
+import { logEvent } from 'firebase/analytics';
 import { WEB_APP_VERSION } from './version';
 
 interface Snippet {
@@ -82,8 +84,19 @@ export default function App() {
     }
   }, [snippets]);
 
-  // Auth state listener
+  // Auth state listener & Firebase Analytics page view
   useEffect(() => {
+    if (analyticsPromise) {
+      analyticsPromise.then((analytics) => {
+        if (analytics) {
+          logEvent(analytics, 'page_view', {
+            page_title: 'KuraCode Dashboard',
+            page_location: window.location.href,
+          });
+        }
+      });
+    }
+
     if (!supabase) return;
 
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -154,6 +167,16 @@ export default function App() {
 
     setSnippets([newSnippet, ...snippets]);
 
+    if (analyticsPromise) {
+      analyticsPromise.then((analytics) => {
+        if (analytics) {
+          logEvent(analytics, 'create_snippet', {
+            snippet_language: newLang,
+          });
+        }
+      });
+    }
+
     // Reset and close
     setNewTitle('');
     setNewCode('');
@@ -199,6 +222,21 @@ export default function App() {
           >
             {isCloudConfigured ? '☁ Cloud Connected' : '⚡ Local-Only Mode'}
           </span>
+
+          {isFirebaseConfigured && (
+            <span
+              className="pill"
+              style={{
+                fontSize: '11px',
+                padding: '2px 8px',
+                color: '#ffca28',
+                borderColor: '#ffca2844',
+                background: '#ffca2815',
+              }}
+            >
+              🔥 Firebase
+            </span>
+          )}
 
           <select
             value={activeWorkspace}

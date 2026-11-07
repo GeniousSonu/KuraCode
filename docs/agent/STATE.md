@@ -32,6 +32,11 @@
    - Generated verified release zips in `release/`: `kuracode-chrome-0.2.0.zip`, `kuracode-edge-0.2.0.zip`, `kuracode-firefox-0.2.0.zip`, `kuracode-source-0.2.0.zip`, `kuracode-sbom-0.2.0.json`, `SHA256SUMS.txt`.
    - Documented architectural decisions in `docs/DECISIONS.md`.
    - Documented credential access and rotation in `docs/agent/ACCESS_LOG.md`.
+6. **Firebase Web SDK & Google Analytics Integration:**
+   - Added all 7 Firebase configuration variables across Production, Preview, and Development on Vercel (`prj_Y2R2JCtWuXW716zyFMI04SXGCHkq`).
+   - Integrated Firebase app initialization and analytics in `packages/web/src/lib/firebase.ts`.
+   - Wired conditional browser-only event logging for `page_view` and `create_snippet`.
+   - Maintained store compliance: zero analytics in extension, strictly limited to web dashboard.
 
 ## Verification Evidence
 - Live production endpoint verification: `docs/agent/evidence/deploy/2026-11-07-vercel-kuracode-web.json`

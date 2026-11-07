@@ -88,5 +88,6 @@ To comply with Google Chrome Web Store, Edge Add-ons, and Mozilla AMO privacy di
 | **Upstash Redis** | Rate Limiting | Hashed IP counters, share code keys | **Never stores snippet content.** Keys expire automatically via TTL |
 | **UptimeRobot** | Health Monitoring | HTTP GET `/healthz` pings | Zero user, code, or personal data transmitted |
 | **Vercel** | Web App Hosting (SPA) | Web HTTP requests, client IP, user agent | Static frontend hosting for `packages/web`; zero client secrets or database bypass |
+| **Firebase / Google Analytics** | Web App Telemetry | Anonymized page view events | **Strictly excluded from browser extension.** Operates exclusively on web dashboard (`kuracode-web.vercel.app`) with IP anonymization |
 | **Blob / Box Storage** | Unused / Unprovisioned | None | Not wired or provisioned in v0.2.0; plain-text snippets reside strictly in PostgreSQL |
 | **OAuth Providers** (Google Cloud, GitHub, GitLab, Microsoft) | Single Sign-On | Auth code, user email, profile name | Minimal requested scopes (`openid`, `email`, `profile` only) |

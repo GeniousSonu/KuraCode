@@ -92,6 +92,15 @@ const DEFAULT_CAPABILITIES: Record<string, CapabilityItem> = {
     fallbackStrategy: "Built-in /healthz & /readyz probes",
     guideLink: "docs/setup/08-uptimerobot.md",
   },
+  "analytics.firebase": {
+    name: "analytics.firebase",
+    status: "DISABLED_MISSING_CONFIG",
+    description: "Firebase Web SDK & Google Analytics (Web App only)",
+    requiredVars: ["VITE_PUBLIC_FIREBASE_API_KEY", "VITE_PUBLIC_FIREBASE_PROJECT_ID"],
+    missingVars: ["VITE_PUBLIC_FIREBASE_API_KEY", "VITE_PUBLIC_FIREBASE_PROJECT_ID"],
+    fallbackStrategy: "Zero-telemetry local mode",
+    guideLink: "https://firebase.google.com/docs/web/setup",
+  },
 };
 
 export function SetupWizard() {
@@ -113,6 +122,13 @@ export function SetupWizard() {
       };
       caps["realtime"] = {
         ...caps["realtime"],
+        status: "ENABLED",
+        missingVars: [],
+      };
+    }
+    if (env.VITE_PUBLIC_FIREBASE_API_KEY && env.VITE_PUBLIC_FIREBASE_PROJECT_ID) {
+      caps["analytics.firebase"] = {
+        ...caps["analytics.firebase"],
         status: "ENABLED",
         missingVars: [],
       };
