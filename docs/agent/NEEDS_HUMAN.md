@@ -22,36 +22,26 @@ Whenever you add environment variables for a service in `.env.local` or GitHub A
 
 ---
 
-### Step 2: Web App Deployment (Vercel or Cloudflare Pages)
-
-#### Option A: Vercel (Single Project Monorepo)
-- **Where to click:** [Vercel Dashboard > Add New Project](https://vercel.com/new).
-- **Actions:**
-  1. Select your GitHub repository `KuraCode` and click **Import**.
-  2. In the **Configure Project** screen:
-     - Beside **Root Directory**, click **Edit** and select `packages/web`.
-     - Confirm **"Include source files outside Root Directory in the Build Step"** remains **Checked** (essential for pnpm workspace resolution).
-     - **Framework Preset**: `Vite` (automatically detected).
-     - **Build Command** and **Output Directory**: Leave as default (`pnpm run build` and `dist` configured in `packages/web/vercel.json`).
-  3. Expand **Environment Variables** and add browser-safe variables:
-     - `VITE_PUBLIC_SUPABASE_URL` = `https://iirewsgozaaznncczqba.supabase.co`
-     - `VITE_PUBLIC_SUPABASE_ANON_KEY` = `sb_publishable_kc1feuwAwZGTYG2rZOgFyg_xLbvJok2`
-     - (Add `VITE_PUBLIC_GOOGLE_CLIENT_ID`, `VITE_PUBLIC_GITHUB_CLIENT_ID`, `VITE_PUBLIC_TURNSTILE_SITE_KEY` as obtained).
-     - *Note:* Do NOT enter server-only secrets (e.g. `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`) here.
-  4. Click **Deploy**.
-  5. **Custom Domain (`app.genioussonu.me`):**
-     - In Vercel Project **Settings > Domains**, add `app.genioussonu.me`.
-     - In Cloudflare Dashboard for `genioussonu.me`, add a `CNAME` record: Name `app`, Target `cname.vercel-dns.com`, Proxy Status: **DNS only (Grey Cloud)**.
+### Step 2: Web App Deployment (Vercel) & DNS Setup
+- **Status:** **DEPLOYED & LIVE**
+- **Production URL:** [https://kuracode-web.vercel.app](https://kuracode-web.vercel.app)
+- **Project Name:** `kuracode-web` (`prj_Y2R2JCtWuXW716zyFMI04SXGCHkq`) in team `kuracodeofficial-3716`
+- **Actions Required from Owner (Cloudflare DNS only):**
+  1. Open [Cloudflare Dashboard](https://dash.cloudflare.com/) and select the `genioussonu.me` domain zone.
+  2. Under **DNS > Records**, click **Add record**:
+     - **Record 1 (Subdomain Routing):**
+       - **Type:** `CNAME`
+       - **Name:** `app`
+       - **Target:** `cname.vercel-dns.com`
+       - **Proxy status:** **DNS only (Grey Cloud)**
+       - **TTL:** `Auto`
+     - **Record 2 (Vercel Domain Verification):**
+       - **Type:** `TXT`
+       - **Name:** `_vercel`
+       - **Content:** `vc-domain-verify=app.genioussonu.me,d85e2cf9dac4c65b0868`
+       - **TTL:** `Auto`
+  3. Once DNS propagates, Vercel will auto-issue the SSL certificate and route `https://app.genioussonu.me`.
 - **Guide:** [docs/setup/vercel.md](../setup/vercel.md)
-
-#### Option B: Cloudflare Pages
-- **Where to click:** [Cloudflare Dashboard > Workers & Pages > Create application > Pages](https://dash.cloudflare.com/).
-- **Actions:**
-  1. Add domain `genioussonu.me` and configure SSL to `Full (strict)`.
-  2. Under **Workers & Pages > Pages**: Connect `GeniousSonu/KuraCode` (root: `packages/web`, build: `pnpm --filter @kuracode/web build`, output: `dist`).
-  3. Under **Turnstile**: Add site `KuraCode`, copy Site Key and Secret Key into `.env.local` as `PUBLIC_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`.
-- **Guide:** [docs/setup/cloudflare-pages.md](../setup/cloudflare-pages.md)
-- **Command to verify:** `pnpm setup:test cloudflare`
 
 ---
 

@@ -1,0 +1,52 @@
+{
+  "timestamp": "2026-11-07T16:32:19Z",
+  "project": {
+    "name": "kuracode-web",
+    "id": "prj_Y2R2JCtWuXW716zyFMI04SXGCHkq",
+    "team": "kuracodeofficial-3716",
+    "teamId": "team_Zk3UelvnClGxZZOv9pSxKQ2k",
+    "gitRepo": "GeniousSonu/KuraCode",
+    "branch": "main",
+    "rootDirectory": "packages/web",
+    "framework": "vite"
+  },
+  "deployment": {
+    "id": "dpl_Gm6hA8D6twmgsc6X7dkrJZW8qPaJ",
+    "status": "READY",
+    "url": "https://kuracode-4lthfsp0a-kuracodeofficial-3716.vercel.app",
+    "productionUrl": "https://kuracode-web.vercel.app",
+    "inspectorUrl": "https://vercel.com/kuracodeofficial-3716/kuracode-web/Gm6hA8D6twmgsc6X7dkrJZW8qPaJ"
+  },
+  "customDomain": {
+    "domain": "app.genioussonu.me",
+    "status": "pending_verification",
+    "dnsVerification": {
+      "type": "TXT",
+      "name": "_vercel.genioussonu.me",
+      "value": "vc-domain-verify=app.genioussonu.me,d85e2cf9dac4c65b0868"
+    },
+    "dnsRouting": {
+      "type": "CNAME",
+      "name": "app",
+      "value": "cname.vercel-dns.com",
+      "proxy": "DNS only (grey cloud in Cloudflare)"
+    }
+  },
+  "verification": {
+    "httpStatus": 200,
+    "statusText": "OK",
+    "securityHeaders": {
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "referrer-policy": "strict-origin-when-cross-origin",
+      "permissions-policy": "camera=(), microphone=(), geolocation=()",
+      "strict-transport-security": "max-age=63072000; includeSubDomains; preload"
+    },
+    "spaDeepRoute": {
+      "route": "/setup",
+      "httpStatus": 200,
+      "served": "index.html"
+    }
+  }
+}
+

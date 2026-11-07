@@ -4,6 +4,20 @@ This guide documents how to deploy the KuraCode web application (`packages/web`)
 
 ---
 
+## 0. Active Live Deployment Status
+
+- **Project Name:** `kuracode-web`
+- **Project ID:** `prj_Y2R2JCtWuXW716zyFMI04SXGCHkq`
+- **Team:** `kuracodeofficial-3716` (`team_Zk3UelvnClGxZZOv9pSxKQ2k`)
+- **Git Connected:** `GeniousSonu/KuraCode` (`main` branch)
+- **Framework:** `vite` | **Root Directory:** `packages/web`
+- **Live Production URL:** [https://kuracode-web.vercel.app](https://kuracode-web.vercel.app)
+- **Deployment URL:** [https://kuracode-4lthfsp0a-kuracodeofficial-3716.vercel.app](https://kuracode-4lthfsp0a-kuracodeofficial-3716.vercel.app)
+- **Inspector URL:** [https://vercel.com/kuracodeofficial-3716/kuracode-web/Gm6hA8D6twmgsc6X7dkrJZW8qPaJ](https://vercel.com/kuracodeofficial-3716/kuracode-web/Gm6hA8D6twmgsc6X7dkrJZW8qPaJ)
+- **Verification Evidence:** `docs/agent/evidence/deploy/2026-11-07-vercel-kuracode-web.json` (HTTP 200, all security headers verified, SPA routing `/setup` verified).
+
+---
+
 ## 1. Vercel Project Settings
 
 When importing the repository into Vercel, configure the following project settings:
@@ -157,29 +171,21 @@ When optional environment variables (`VITE_PUBLIC_SUPABASE_URL`, `VITE_PUBLIC_SU
 
 ## 7. Custom Domain Configuration (`app.genioussonu.me`)
 
-To bind `app.genioussonu.me` to your Vercel deployment using Cloudflare for DNS:
+The domain `app.genioussonu.me` has been attached to the `kuracode-web` project. Because `genioussonu.me` is registered/managed externally in Cloudflare, Vercel requires ownership verification via a DNS TXT record alongside the standard CNAME routing record:
 
-### Step 1: Add Domain in Vercel
-1. Go to your project in the [Vercel Dashboard](https://vercel.com/dashboard).
-2. Navigate to **Settings > Domains**.
-3. Enter `app.genioussonu.me` and click **Add**.
-4. Vercel will indicate that DNS verification is pending and display:
-   - **Type:** `CNAME`
-   - **Name:** `app`
-   - **Value:** `cname.vercel-dns.com`
+### Required Cloudflare DNS Records (Zone: `genioussonu.me`)
 
-### Step 2: Add CNAME in Cloudflare (DNS-Only)
-1. Open the [Cloudflare Dashboard](https://dash.cloudflare.com/) and select `genioussonu.me`.
-2. Go to **DNS > Records** and click **Add record**.
-3. Configure the record:
+1. **Subdomain Routing Record (CNAME):**
    - **Type:** `CNAME`
    - **Name:** `app`
    - **Target:** `cname.vercel-dns.com`
-   - **Proxy status:** **DNS only (Grey Cloud)**
-     > [!IMPORTANT]
-     > Keep Proxy status set to **DNS only** (not Proxied/Orange Cloud). This allows Vercel to issue and automatically renew the Let's Encrypt SSL certificate directly without Cloudflare SSL certificate validation conflicts.
+   - **Proxy status:** **DNS only (Grey Cloud)** *(Crucial: do not proxy through Orange Cloud to prevent SSL certificate generation conflicts)*
    - **TTL:** `Auto`
-4. Click **Save**.
 
-### Step 3: Verification
-Return to the Vercel Domains tab. Within 60 seconds, the status will switch to a green checkmark indicating **Valid Configuration** and automatic HTTPS certificate provisioning.
+2. **Domain Ownership Verification Record (TXT):**
+   - **Type:** `TXT`
+   - **Name:** `_vercel` (or `_vercel.genioussonu.me`)
+   - **Content:** `vc-domain-verify=app.genioussonu.me,d85e2cf9dac4c65b0868`
+   - **TTL:** `Auto`
+
+Once both records are saved in Cloudflare, Vercel automatically validates domain ownership, issues the TLS certificate, and routes `https://app.genioussonu.me` to `kuracode-web`.
