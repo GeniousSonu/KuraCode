@@ -82,7 +82,7 @@ To comply with Google Chrome Web Store, Edge Add-ons, and Mozilla AMO privacy di
 | Service Provider | Role / Capability | Data Received | Safeguards / Privacy Policy Invariant |
 | :--- | :--- | :--- | :--- |
 | **Supabase** | Cloud DB & Auth | User ID, email, workspace snippets | Protected by Row-Level Security; 0 data sent in local-only mode |
-| **Cloudflare** | CDN, DNS, Turnstile | IP address, challenge tokens | Turnstile receives 0 snippet code or user identity data |
+| **Cloudflare** | CDN, DNS Routing | IP address | Cloudflare handles DNS and CDN; zero snippet code or user identity data |
 | **Resend** | Transactional Email | Recipient email, invite links | Encrypted in transit; emails queued only upon user request |
 | **Sentry** | Error Tracking (Web/API only) | Exception stack traces | **Strictly excluded from extension.** Automatic regex PII & snippet scrubber |
 | **Upstash Redis** | Rate Limiting | Hashed IP counters, share code keys | **Never stores snippet content.** Keys expire automatically via TTL |

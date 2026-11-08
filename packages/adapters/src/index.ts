@@ -19,7 +19,6 @@ export * from "./ratelimiter/upstash-adapter.ts";
 export * from "./ratelimiter/memory-ratelimiter.ts";
 
 export * from "./captcha/interface.ts";
-export * from "./captcha/turnstile-adapter.ts";
 export * from "./captcha/altcha-adapter.ts";
 export * from "./captcha/stub-captcha.ts";
 

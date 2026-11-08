@@ -34,7 +34,7 @@ Follow these guides in the numbered order below:
 | :---: | :--- | :--- | :---: | :--- |
 | **01** | **GitHub** | Repository branch protection, CI/CD, Releases & GitHub Sign-In | P0 | [01-github.md](./setup/01-github.md) |
 | **02** | **Google Cloud** | Google Sign-In with OAuth 2.0 / OIDC consent screen | P0 | [02-google-cloud.md](./setup/02-google-cloud.md) |
-| **03** | **Cloudflare** | DNS for `genioussonu.me`, Pages hosting, Turnstile bot protection | P0 | [03-cloudflare.md](./setup/03-cloudflare.md) |
+| **03** | **Cloudflare & ALTCHA** | DNS for `genioussonu.me`, status page CNAME, ALTCHA PoW bot protection | P0 | [03-cloudflare.md](./setup/03-cloudflare.md) |
 | **04** | **Supabase** | PostgreSQL 16 database, RLS multi-tenancy, Realtime WebSocket sync | P0 | [04-supabase.md](./setup/04-supabase.md) |
 | **05** | **Resend** | Transactional emails (workspace invites, security alerts, magic links) | P1 | [05-resend.md](./setup/05-resend.md) |
 | **06** | **Sentry** | Error tracking for Web App and Edge API with PII scrubbing | P1 | [06-sentry.md](./setup/06-sentry.md) |

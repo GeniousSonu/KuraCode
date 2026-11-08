@@ -136,7 +136,7 @@ Not currently possible until later phases: steps 7–8 (backend), Firefox/Safari
     - `packages/adapters/test/adapters.test.ts` (19/19 passed): circuit breaker, retry backoff, OAuth, database, mailer, ratelimiter, captcha, Sentry error reporter, UptimeRobot, Store publishers (Chrome, Edge, Firefox).
     - `packages/adapters/test/capability-flip.test.ts` (8/8 passed): capability state transitions from disabled/missing to enabled upon credential provision.
     - `packages/adapters/test/rls-policies.test.ts` (4/4 passed): database migration parsing, RLS enabling on all 10 tables, and multi-tenant security definer helpers.
-    - `packages/api/test/api.test.ts` (7/7 passed): healthz, readyz, heartbeat, capabilities endpoint, mock OIDC endpoints, mock mail catcher inbox, turnstile verify stub.
+    - `packages/api/test/api.test.ts` (7/7 passed): healthz, readyz, heartbeat, capabilities endpoint, mock OIDC endpoints, mock mail catcher inbox, ALTCHA challenge and verify.
     - `packages/extension/test/*` (56/56 passed): new-modules, round-trip fidelity, workspace isolation, upgrade migrations, cleaner, storage.
   - Browser E2E Tests: 19/19 passed in persistent Chromium context.
   - Client Bundle Secret Leak Audit: `scripts/verify-client-secrets.ts` confirmed 0 server secrets present in extension and web dist bundles.

@@ -64,21 +64,30 @@ async function run() {
   }
 
   try {
-    const migrationFiles = [
-      "20261105000001_initial_schema.sql",
-      "20261105000002_rls_policies.sql",
-    ];
-
-    for (const file of migrationFiles) {
-      const filePath = path.resolve(process.cwd(), "supabase/migrations", file);
-      if (!fs.existsSync(filePath)) {
-        console.warn(`Migration file not found: ${filePath}`);
-        continue;
-      }
-      console.info(`\n==> Executing migration: ${file}...`);
-      const sql = fs.readFileSync(filePath, "utf-8");
+    // Check if unified consolidated script exists
+    const consolidatedScript = path.resolve(process.cwd(), "docs/setup/supabase-run-this.sql");
+    if (fs.existsSync(consolidatedScript)) {
+      console.info(`\n==> Executing consolidated schema: docs/setup/supabase-run-this.sql...`);
+      const sql = fs.readFileSync(consolidatedScript, "utf-8");
       await client.query(sql);
-      console.info(`✔ Migration applied cleanly: ${file}`);
+      console.info(`✔ Consolidated schema applied cleanly!`);
+    } else {
+      const migrationFiles = [
+        "20261105000001_initial_schema.sql",
+        "20261105000002_rls_policies.sql",
+      ];
+
+      for (const file of migrationFiles) {
+        const filePath = path.resolve(process.cwd(), "supabase/migrations", file);
+        if (!fs.existsSync(filePath)) {
+          console.warn(`Migration file not found: ${filePath}`);
+          continue;
+        }
+        console.info(`\n==> Executing migration: ${file}...`);
+        const sql = fs.readFileSync(filePath, "utf-8");
+        await client.query(sql);
+        console.info(`✔ Migration applied cleanly: ${file}`);
+      }
     }
 
     // Verify tables

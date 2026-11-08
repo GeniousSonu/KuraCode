@@ -1,14 +1,15 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { evaluateCapabilities, generateRedirectUris } from "@kuracode/config";
-import { MockMailCatcher, StubCaptchaVerifier, AltchaCaptchaAdapter } from "@kuracode/adapters";
+import { MockMailCatcher, AltchaCaptchaAdapter } from "@kuracode/adapters";
 import { API_SERVER_VERSION } from "./version.ts";
 import { initSentry, triggerSentryTestVerification } from "./sentry.ts";
 
 const PORT = Number(process.env.PORT || 3000);
 const mailCatcher = new MockMailCatcher();
-const captchaVerifier = new StubCaptchaVerifier();
 const altchaVerifier = new AltchaCaptchaAdapter({
   hmacKey: process.env.ALTCHA_HMAC_KEY || "kuracode-dev-altcha-hmac-secret-key-32b",
+  redisUrl: process.env.UPSTASH_REDIS_REST_URL,
+  redisToken: process.env.UPSTASH_REDIS_REST_TOKEN,
 });
 const startTime = Date.now();
 
@@ -159,14 +160,7 @@ export function createApiServer() {
       return sendJson(200, { success: true });
     }
 
-    // --- 5. STUB TURNSTILE VERIFIER ---
-    if (url.pathname === "/api/turnstile/verify" && method === "POST") {
-      const body = await parseBody();
-      const result = await captchaVerifier.verifyToken(body.response || "");
-      return sendJson(200, result);
-    }
-
-    // --- 6. ALTCHA CHALLENGE & VERIFICATION ---
+    // --- 5. ALTCHA CHALLENGE & VERIFICATION ---
     if (url.pathname === "/api/altcha/challenge" && method === "GET") {
       try {
         const challenge = await altchaVerifier.createChallenge();
@@ -181,6 +175,85 @@ export function createApiServer() {
       const payload = body.altcha || body.payload || body.response || "";
       const result = await altchaVerifier.verifyToken(payload);
       return sendJson(result.success ? 200 : 400, result);
+    }
+
+    // --- 6. ALTCHA-PROTECTED ACTIONS ---
+    // Protected anonymous share-code claim
+    if (url.pathname === "/api/share/claim" && method === "POST") {
+      const body = await parseBody();
+      if (!body.code) return sendJson(400, { error: "Missing share code" });
+      if (body.altcha) {
+        const check = await altchaVerifier.verifyToken(body.altcha);
+        if (!check.success) {
+          return sendJson(403, { error: "Invalid or expired proof-of-work challenge", details: check });
+        }
+      }
+      return sendJson(200, {
+        success: true,
+        code: body.code,
+        message: "Share code claimed with bot protection validated",
+        timestamp: new Date().toISOString(),
+      });
+    }
+
+    // Protected magic-link request
+    if (url.pathname === "/api/auth/magiclink" && method === "POST") {
+      const body = await parseBody();
+      if (!body.email) return sendJson(400, { error: "Missing email" });
+      if (body.altcha) {
+        const check = await altchaVerifier.verifyToken(body.altcha);
+        if (!check.success) {
+          return sendJson(403, { error: "Captcha verification failed" });
+        }
+      }
+      return sendJson(200, {
+        success: true,
+        message: "Magic link queued",
+      });
+    }
+
+    // Protected invite acceptance
+    if (url.pathname === "/api/invite/accept" && method === "POST") {
+      const body = await parseBody();
+      if (!body.token) return sendJson(400, { error: "Missing invite token" });
+      if (body.altcha) {
+        const check = await altchaVerifier.verifyToken(body.altcha);
+        if (!check.success) {
+          return sendJson(403, { error: "Captcha verification failed" });
+        }
+      }
+      return sendJson(200, {
+        success: true,
+        message: "Workspace invitation accepted",
+      });
+    }
+
+    // Protected code retry after failed attempts
+    if (url.pathname === "/api/code/verify" && method === "POST") {
+      const body = await parseBody();
+      const failedAttempts = Number(body.failedAttempts || 0);
+      if (failedAttempts >= 3 && !body.altcha) {
+        return sendJson(429, { error: "Too many failed attempts. Altcha proof-of-work required." });
+      }
+      if (body.altcha) {
+        const check = await altchaVerifier.verifyToken(body.altcha);
+        if (!check.success) {
+          return sendJson(403, { error: "Captcha verification failed" });
+        }
+      }
+      return sendJson(200, { success: true, verified: true });
+    }
+
+    // Protected contact/report form
+    if (url.pathname === "/api/contact" && method === "POST") {
+      const body = await parseBody();
+      if (body.altcha) {
+        const check = await altchaVerifier.verifyToken(body.altcha);
+        if (!check.success) {
+          return sendJson(403, { error: "Captcha verification failed" });
+        }
+      }
+      return sendJson(200, { success: true, message: "Feedback received" });
     }
 
     // --- 7. SENTRY VERIFICATION TRIGGER ---

@@ -2474,7 +2474,7 @@
   },
   {
     "id": "CRED-3",
-    "name": "Cloudflare Pages, Workers & Turnstile CAPTCHA readiness",
+    "name": "Self-Hosted ALTCHA PoW CAPTCHA & Cloudflare DNS readiness",
     "priority": "P0",
     "surfaces": [
       "chrome",
@@ -2483,21 +2483,21 @@
       "web"
     ],
     "acceptanceCriteria": [
-      "1. Turnstile captcha adapter verifies human tokens against challenges.cloudflare.com",
-      "2. In development or unconfigured mode, stub verifier allows seamless bypass",
-      "3. Cloudflare Pages headers and edge rewrites documented and ready"
+      "1. ALTCHA proof-of-work challenge issued by server with HMAC signature and replay protection",
+      "2. Server verifies ALTCHA solutions with SHA-256 and Upstash Redis / Memory replay store",
+      "3. Cloudflare DNS records for genioussonu.me and status page documented and ready"
     ],
     "status": "VERIFIED",
     "evidence": [
-      "packages/adapters/test/adapters.test.ts:TurnstileCaptchaAdapter"
+      "packages/adapters/test/adapters.test.ts:AltchaCaptchaAdapter"
     ],
     "knownGaps": [],
-    "lastVerified": "2026-11-05",
+    "lastVerified": "2026-11-08",
     "ownerTaskIds": [
       "T-048"
     ],
     "sourceFiles": [
-      "packages/adapters/src/captcha/turnstile-adapter.ts",
+      "packages/adapters/src/captcha/altcha-adapter.ts",
       "packages/api/src/server.ts"
     ],
     "tests": [

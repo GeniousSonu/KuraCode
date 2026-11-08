@@ -19,8 +19,11 @@ This guide configures two aspects of GitHub:
    - **Homepage URL:** `https://www.genioussonu.me/extensions/kuracode`
    - **Application description:** `Code snippet capture, search, and team workspaces.`
    - **Authorization callback URL:**
-     - For Web & Chrome Extension: `https://kmbodbaepkmhfeohkbfbkpmnnjfkknmg.chromiumapp.org/`
-     - *(Note: Supabase can also serve as the callback bridge: `https://<your-project>.supabase.co/auth/v1/callback`)*
+     - Supabase Auth Bridge: `https://iirewsgozaaznncczqba.supabase.co/auth/v1/callback`
+     - Web App Custom Domain: `https://app.genioussonu.me/auth/callback`
+     - Web App Vercel Production: `https://kuracode-web.vercel.app/auth/callback`
+     - Chrome Extension Identity: `https://kmbodbaepkmhfeohkbfbkpmnnjfkknmg.chromiumapp.org/`
+     - Local Development: `http://localhost:5173/auth/callback`
 5. Click **Register application**.
 6. On the application details page:
    - Copy the **Client ID**.

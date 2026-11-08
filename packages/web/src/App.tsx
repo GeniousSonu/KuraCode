@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { SetupWizard } from './SetupWizard';
+import { DownloadPage } from './DownloadPage';
 import { isCloudConfigured, isGoogleConfigured, signInWithGoogle, signOut, supabase, type User } from './lib/supabase';
 import { isFirebaseConfigured, analyticsPromise } from './lib/firebase';
 import { logEvent } from 'firebase/analytics';
@@ -67,6 +68,24 @@ export default function App() {
   const [authLoading, setAuthLoading] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [activeWorkspace, setActiveWorkspace] = useState('Personal Space');
+  const [currentPath, setCurrentPath] = useState(() => {
+    return typeof window !== 'undefined' ? window.location.pathname : '/';
+  });
+
+  useEffect(() => {
+    const handlePopState = () => {
+      setCurrentPath(window.location.pathname);
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  const navigateTo = (path: string) => {
+    if (typeof window !== 'undefined') {
+      window.history.pushState({}, '', path);
+      setCurrentPath(path);
+    }
+  };
 
   // Form state for new snippet
   const [newTitle, setNewTitle] = useState('');
@@ -201,6 +220,10 @@ export default function App() {
     });
   }, [snippets, query, language]);
 
+  if (currentPath === '/download') {
+    return <DownloadPage onNavigateHome={() => navigateTo('/library')} />;
+  }
+
   return (
     <div className="app">
       <header className="topbar">
@@ -258,6 +281,26 @@ export default function App() {
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <button
+            className="ghost-btn"
+            type="button"
+            onClick={() => navigateTo('/download')}
+            style={{
+              fontSize: '12px',
+              background: 'transparent',
+              border: '1px solid #30363d',
+              color: '#38bdf8',
+              padding: '6px 12px',
+              borderRadius: '6px',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+            }}
+          >
+            <span>🧩</span> Get Extension
+          </button>
+
           <button
             className="ghost-btn"
             type="button"

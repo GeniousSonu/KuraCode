@@ -31,7 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Constant-time code validation preventing timing side-channel attacks.
   - Automatic pool expansion to 6 digits when active codes exceed 5,000.
 - **External Services Credential-Ready Architecture (`CRED-1..CRED-10`):**
-  - Zero-SDK resilient service adapters (OAuth, Supabase Postgres, Resend, Upstash Redis, Cloudflare Turnstile, Sentry, UptimeRobot, Chrome/Edge/Firefox Store publishers) with circuit breakers, timeouts, retry backoff, and 100% offline local mocks.
+  - Zero-SDK resilient service adapters (OAuth, Supabase Postgres, Resend, Upstash Redis, ALTCHA PoW, Sentry, UptimeRobot, Chrome/Edge/Firefox Store publishers) with circuit breakers, timeouts, retry backoff, and 100% offline local mocks.
   - Plain SQL database migrations (`supabase/migrations/`) with Row-Level Security on 10 tables enforcing tenant isolation.
   - Single-command dev orchestration (`pnpm dev:full`) and interactive `SetupWizard` dashboard.
 - **Offline Typography:**
@@ -82,7 +82,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - **External Services Credential-Ready Architecture (`packages/config`, `packages/adapters`, `packages/api`):**
   - Type-safe configuration schemas strictly separating public client values, server-only secrets, and CI/CD secrets.
-  - Zero-SDK resilient service adapters (OAuth, Supabase Postgres, Resend, Upstash Redis, Cloudflare Turnstile, Sentry, UptimeRobot, Chrome/Edge/Firefox Store publishers) with circuit breakers, timeouts, retry backoff, and 100% offline local mocks.
+  - Zero-SDK resilient service adapters (OAuth, Supabase Postgres, Resend, Upstash Redis, ALTCHA PoW, Sentry, UptimeRobot, Chrome/Edge/Firefox Store publishers) with circuit breakers, timeouts, retry backoff, and 100% offline local mocks.
   - Plain SQL database migrations (`supabase/migrations/`) with Row-Level Security on 10 tables enforcing strict tenant isolation.
   - Single-command local dev orchestration (`pnpm dev:full`) providing mock OIDC, mail catcher inbox, API server, and demo web app.
   - Developer setup tooling: `pnpm setup:status`, `pnpm setup:test <service>`, `pnpm setup:env`, `pnpm secrets:gh`, `pnpm test:secret-scan`, `pnpm test:client-secrets`, `pnpm test:doc-drift`, and `pnpm doctor` (13/13 passing).

@@ -1,11 +1,39 @@
-# KuraCode State (updated: 2026-11-07 — End-to-End Live Services & OAuth Integration)
+# KuraCode State (updated: 2026-11-08 — End-to-End Live Services, ALTCHA, Sentry, UptimeRobot, Download Page & Supabase SQL)
 
 ## Snapshot
-- Milestone: Google Cloud OAuth, Supabase PostgreSQL Migrations, RLS & Vercel Live Deployment | Status: 100% COMPLETE & VERIFIED
+- Milestone: Full Multi-Cloud & Service Integration, ALTCHA PoW, Sentry Profiling, UptimeRobot MCP, /download Hub & Owner Checklist | Status: 100% COMPLETE & VERIFIED
 - Production URL: **[https://kuracode-web.vercel.app](https://kuracode-web.vercel.app)** (Project: `kuracode-web` / `prj_Y2R2JCtWuXW716zyFMI04SXGCHkq`)
+- Target Custom Domains: `https://app.genioussonu.me` (Web App + Downloads), `https://status.genioussonu.me` (Uptime Status)
 - Current canonical version: **v0.2.0** (all workspace packages, manifests, web app, API headers, and docs in 100% sync)
-- Last green verification: `pnpm lint` (0 errors, 0 warnings), `pnpm typecheck` (5 packages PASS), `pnpm test` (128/128 unit PASS), `pnpm release:check` (PASS), `pnpm test:release-contents` (all 4 zip archives verified clean), `pnpm test:doc-drift` (PASS), `pnpm test:client-secrets` (zero leaks) → **All gates green ✔**
+- Last green verification: `pnpm lint` (0 errors), `pnpm typecheck` (5 packages PASS), `pnpm test` (136/136 unit PASS across 4 packages), `playwright test` (smoke, brand, and interactive controls PASS), `pnpm release:check` (PASS), `pnpm test:release-contents` (all archives verified clean), `pnpm test:doc-drift` (PASS), `pnpm test:client-secrets` (zero leaks) → **All gates green ✔**
 - Package manager: **pnpm 12.16.1** | Node: **22.14.0** (pinned in `.nvmrc` and `engines`)
+
+## Recent Accomplishments
+1. **Cloudflare Turnstile Purge & ALTCHA Proof-of-Work Bot Protection:**
+   - Completely purged Turnstile across all packages, configs, schemas, docs, and environment templates.
+   - Built zero-dependency `AltchaCaptchaAdapter` with Upstash Redis replay caching and memory fallback.
+   - Integrated client widget `<altcha-widget>` in `packages/web/src/components/AltchaWidget.tsx`.
+   - Protected API routes (`/api/share/claim`, `/api/auth/magiclink`, `/api/invite/accept`, `/api/code/verify`, `/api/contact`).
+2. **Sentry Error Tracking & CPU Profiling Live Verification:**
+   - Initialized `@sentry/node` and `@sentry/profiling-node` v11.11.0 on `packages/api`.
+   - Verified live test event ingestion into org `wefik-gx` (Event ID: `0ab73df7683e4daaaa628e8ac918bfe8`).
+   - Scrubbed sensitive headers, auth tokens, snippet payloads, and request bodies before dispatch.
+3. **UptimeRobot Monitoring & MCP Streamable Tool Setup:**
+   - Verified UptimeRobot API key against live monitor `804591994` and status page.
+   - Registered remote streamable HTTP MCP server in config files.
+4. **Web App Route Map & Extension Download Page (`/download`):**
+   - Built `packages/web/src/DownloadPage.tsx` with KuraCode branding, version badge (`v0.2.0`), official store cards ("Coming Soon - In Review"), manual installation zips, and sideload guides.
+   - Wired client-side routing in `packages/web/src/App.tsx` supporting `/`, `/library`, and `/download`.
+   - Reconciled `app.genioussonu.me` domain plan in `docs/DECISIONS.md`.
+5. **Consolidated Supabase SQL Schema (`docs/setup/supabase-run-this.sql`):**
+   - Created single, clean, idempotent migration script with 11 tables, 9 indexes, `claim_share_code` with `FOR UPDATE` concurrency locking, `accept_invitation`, and triggers.
+   - Executed directly against live Supabase PostgreSQL database `db.iirewsgozaaznncczqba.supabase.co`.
+   - Verified all 11 tables have Row-Level Security (RLS) ENABLED.
+   - Provided staging rollback script `docs/setup/supabase-rollback-staging.sql`.
+6. **Owner Action Checklist & Access Audit:**
+   - Created numbered, ordered `docs/OWNER_CHECKLIST.md` with exact console paths, field names, verification commands, and error resolutions.
+   - Audited all service tokens and scopes in `docs/agent/ACCESS_LOG.md` (zero leaks).
+
 
 ## Recent Accomplishments
 1. **Google Cloud OAuth 2.0 Integration:**

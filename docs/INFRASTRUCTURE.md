@@ -10,8 +10,8 @@ This document defines the production hosting, database, authentication, real-tim
 
 ```
                       +-----------------------------+
-                      |       Cloudflare Edge       |
-                      |   DNS + Pages + Turnstile   |
+                      |      Cloudflare Edge / Vercel |
+                      |    DNS + Edge Routing + ALTCHA|
                       +--------------+--------------+
                                      |
                +---------------------+---------------------+
@@ -33,18 +33,16 @@ This document defines the production hosting, database, authentication, real-tim
 
 ## 2. Infrastructure Stack & Verified Free-Tier Quotas
 
-### 2.1 Cloudflare (DNS, Web App Hosting & Edge Protection)
-- **Role:** Web application hosting (React SPA / PWA), DNS management, SSL termination, and Turnstile bot protection for public quick-share code claims.
+### 2.1 Cloudflare & ALTCHA (DNS, Edge Routing & PoW Protection)
+- **Role:** Web application DNS management, SSL termination, and self-hosted ALTCHA proof-of-work bot protection for public quick-share code claims.
 - **Verified Free-Tier Limits (Nov 2026):**
-  - **Cloudflare Pages:** Unlimited requests, 500 builds per month, 100 custom domains, unlimited bandwidth.
-  - **Cloudflare Turnstile:** 1,000,000 challenge evaluations per month free.
+  - **Cloudflare DNS:** Unlimited queries, Anycast global routing.
+  - **ALTCHA PoW:** Self-hosted open-source proof-of-work; unlimited evaluations, zero third-party tracking or per-request charges.
   - **Cloudflare Workers (Edge API):** 100,000 requests per day, 10ms CPU time per request.
-- **Limit Behavior:** Soft throttle with notification; Turnstile responds with 429 if rate limits exceeded.
+- **Limit Behavior:** Soft throttle with notification; server applies IP sliding-window throttling if abnormal traffic occurs.
 - **Upgrade Path:** Cloudflare Workers Paid (\$5/month for 10M requests).
 - **Environment Variables:**
-  - `CF_PAGES_PROJECT_NAME`
-  - `CF_TURNSTILE_SITE_KEY`
-  - `CF_TURNSTILE_SECRET_KEY`
+  - `ALTCHA_HMAC_KEY`
 
 ---
 
@@ -117,7 +115,7 @@ KuraCode guarantees uninterrupted core functionality even when external cloud se
 | **Upstash Redis (`ratelimit.redis`)** | 10k daily command limit reached | In-memory sliding window or PostgreSQL counter table | *"Rate limit operational (local fallback active). System functioning normally."* |
 | **Resend (`email.send`)** | 100 emails/day limit reached | Direct invitation link copying (no email dispatched) | *"Email delivery reached daily quota. An invite link has been generated for you to copy directly."* |
 | **Magic Links (`auth.magiclink`)** | Resend unavailable | Disabled; prompts user to sign in with OAuth or use offline mode | *"Magic link sign-in unavailable. Please use GitHub or Google sign-in, or continue offline."* |
-| **Cloudflare Turnstile (`captcha`)** | 1M challenge quota reached | Strict IP rate limiting and exponential lockout | *"Security verification operating in strict rate-limiting mode."* |
+| **ALTCHA (`captcha`)** | Unconfigured key | Local sliding-window IP rate limiting | *"Security verification operating in local rate-limiting mode."* |
 | **Sentry (`errors.sentry`)** | 5,000 monthly errors reached | Local structured logging; exportable diagnostic bundle from Settings | *"Error reporting running locally. Diagnostic bundle available in Settings."* |
 | **UptimeRobot (`uptime.status`)** | Unconfigured | Internal `/healthz` and `/readyz` HTTP liveness probes | *"Status reported via internal health endpoints."* |
 | **Store APIs (`store.*`)** | API credentials absent in CI | Dry-run validation only; produces validated signed release archives | *"[DRY_RUN] Artifacts packaged cleanly for manual store upload."* |

@@ -33,7 +33,7 @@
 - **Root Directory:** `packages/web`.
 - **Framework:** `vite`.
 - **Outside Source Files:** Enabled to allow resolving root `pnpm-lock.yaml` and `@kuracode/config`.
-- **Backend API (`packages/api`):** Separated from Vercel web deployment. Persistent Node server features (mock OIDC, in-memory mail catcher, Turnstile verification) run in dedicated container/worker environments (Railway/Render or Cloudflare Workers) to preserve state without serverless execution timeout limitations.
+- **Backend API (`packages/api`):** Separated from Vercel web deployment. Persistent Node server features (mock OIDC, in-memory mail catcher, ALTCHA proof-of-work verification) run in dedicated container/worker environments (Railway/Render or Cloudflare Workers) to preserve state without serverless execution timeout limitations.
 
 ---
 
@@ -59,4 +59,29 @@
 - The web app and browser extensions remain 100% functional without internet connectivity or external credentials.
 - Snippets persist in browser `IndexedDB` / `chrome.storage.local`.
 - When external cloud services (Supabase, Google, Redis) are configured, cloud sync and real-time features activate transparently without requiring app restarts or code changes.
+
+---
+
+## 5. Hostname, Routing Reconciliation & OAuth Architecture
+
+### Decision: Unified `app.genioussonu.me` Routing Map
+Reconciles the owner's domain plan for extensions and plugin download marketplace without fragmenting hostnames or breaking existing OAuth redirect URIs:
+- `genioussonu.me` / `www.genioussonu.me`: Unchanged. Root marketing and `/extensions/kuracode` project landing page.
+- `app.genioussonu.me`: Unified KuraCode Web App & Distribution Hub (Vercel Project `kuracode-web`):
+  - `/` and `/library`: Web App dashboard, snippet manager, multi-workspace isolation.
+  - `/download`: Extension downloads, official store status badges (Chrome, Edge, Firefox), manual test zips (`kuracode-chrome-v0.2.0.zip`, `kuracode-firefox-v0.2.0.zip`), sideload guides, and upcoming plugins marketplace preview.
+  - `/auth/callback`: Dedicated OAuth callback endpoint.
+  - `/share/:code`: Anonymous snippet claim and view.
+- `status.genioussonu.me`: Status page (CNAME to `stats.uptimerobot.com`).
+
+### Decision: GitHub OAuth App over GitHub App
+- Standardized on GitHub OAuth App for user authentication and snippet export (`read:user`, `user:email`, `gist`).
+- Avoids the operational overhead of installing GitHub Apps across personal organizations for simple login.
+- **Account-Takeover Defense:** Identity linking between Google, GitHub, and email requires verified email confirmation. Unverified third-party emails are never automatically linked to existing accounts.
+
+### Decision: ALTCHA Replaces Cloudflare Turnstile
+- Removed all Cloudflare Turnstile keys and dependencies.
+- Standardized on self-hosted ALTCHA proof-of-work (`altcha-lib/v1`).
+- Eliminates external vendor outages and provides zero-cookie, GDPR-compliant bot protection with Upstash Redis replay caching.
+
 

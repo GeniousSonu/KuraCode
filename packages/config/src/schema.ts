@@ -21,9 +21,6 @@ export const PublicConfigSchema = z.object({
   PUBLIC_SUPABASE_URL: z.string().url().optional(),
   PUBLIC_SUPABASE_ANON_KEY: z.string().optional(),
 
-  // Public Cloudflare Turnstile Site Key
-  PUBLIC_TURNSTILE_SITE_KEY: z.string().optional(),
-
   // Public Sentry DSN (Web App only - NEVER extension)
   PUBLIC_SENTRY_DSN: z.string().url().optional(),
 
@@ -67,10 +64,7 @@ export const ServerConfigSchema = z.object({
   UPSTASH_REDIS_REST_URL: z.string().url().optional(),
   UPSTASH_REDIS_REST_TOKEN: z.string().min(1).optional(),
 
-  // Cloudflare Turnstile secret verification key
-  TURNSTILE_SECRET_KEY: z.string().min(1).optional(),
-
-  // Altcha HMAC secret key for open-source self-hosted captcha
+  // Altcha HMAC secret key for open-source self-hosted proof-of-work captcha
   ALTCHA_HMAC_KEY: z.string().min(1).optional(),
 
   // Session & JWT signing secrets

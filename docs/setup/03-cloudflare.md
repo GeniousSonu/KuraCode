@@ -1,8 +1,8 @@
-# Setup Guide 03: Cloudflare (DNS, Pages Hosting & Turnstile)
+# Setup Guide 03: Cloudflare (DNS, Edge Routing & ALTCHA Bot Protection)
 
 *Verified Date: November 2026*
 
-This guide sets up Cloudflare for DNS management on `genioussonu.me`, Cloudflare Pages web app hosting, and Cloudflare Turnstile bot protection for anonymous snippet sharing.
+This guide sets up Cloudflare for DNS management on `genioussonu.me`, custom domain DNS records, and self-hosted ALTCHA proof-of-work bot protection for anonymous snippet sharing and auth endpoints.
 
 ---
 
@@ -13,67 +13,56 @@ This guide sets up Cloudflare for DNS management on `genioussonu.me`, Cloudflare
 3. Under **SSL/TLS**:
    - Set encryption mode to **Full (strict)**.
    - Under **Edge Certificates**, enable **Always Use HTTPS** and **Minimum TLS Version: TLS 1.2**.
-4. Under **Security** -> **WAF** -> **Rate limiting rules**:
+4. Under **DNS** -> **Records**:
+   - `app.genioussonu.me`: CNAME to `cname.vercel-dns.com` (DNS Only / Gray Cloud if managed directly, or Proxied if SSL managed through Cloudflare).
+   - `status.genioussonu.me`: CNAME to `stats.uptimerobot.com` (DNS Only / Gray Cloud).
+   - `genioussonu.me` / `www.genioussonu.me`: Host root marketing site (Untouched).
+5. Under **Security** -> **WAF** -> **Rate limiting rules**:
    - Create a rate-limiting rule for API code claims: 10 requests per minute per IP on path `/api/share/*`.
 
 ---
 
-## 2. Cloudflare Pages Setup (Web App Hosting)
+## 2. ALTCHA Bot Protection (Self-Hosted Proof-of-Work)
 
-1. Navigate to **Workers & Pages** -> **Create application** -> **Pages** -> **Connect to Git**.
-2. Select repository `GeniousSonu/KuraCode`.
-3. Set build configuration:
-   - **Framework preset:** `Vite`
-   - **Root directory:** `packages/web`
-   - **Build command:** `pnpm --filter @kuracode/web build`
-   - **Build output directory:** `dist`
-4. Under **Environment variables**, define:
-   - `NODE_VERSION`: `22`
-   - `PNPM_VERSION`: `12.16.1`
-   - `VITE_PUBLIC_APP_URL`: `https://www.genioussonu.me/extensions/kuracode`
-5. Click **Save and Deploy**.
-6. Under **Custom domains**, add `genioussonu.me` with routing to `/extensions/kuracode`.
+KuraCode uses [ALTCHA](https://altcha.org), an open-source, privacy-preserving proof-of-work CAPTCHA alternative. It requires zero third-party tracking, zero cookies, and runs 100% self-hosted on your API server.
 
----
-
-## 3. Cloudflare Turnstile Setup (Bot Protection)
-
-Cloudflare Turnstile provides privacy-preserving CAPTCHA without interactive puzzle friction.
-
-1. In the Cloudflare sidebar, click **Turnstile** -> **Add Site**.
-2. Fill out details:
-   - **Site name:** `KuraCode Quick-Share Protection`
-   - **Domain:** `genioussonu.me`, `localhost` (allows local testing)
-   - **Widget Mode:** Select **Managed** (recommended) or **Non-interactive**.
-3. Click **Create**.
-4. Copy the **Site Key** (Public) and **Secret Key** (Server-only).
+1. Generate a secure random HMAC secret (32+ bytes):
+   ```bash
+   openssl rand -hex 32
+   ```
+2. Store this key in your server environment:
+   ```bash
+   ALTCHA_HMAC_KEY="<your-generated-64-character-hex-string>"
+   ```
+3. How it works:
+   - Client requests challenge from `GET /api/altcha/challenge`
+   - Client solves cryptographic challenge via web worker in background
+   - Client submits solution to protected endpoints (`POST /api/altcha/verify`, `/api/share/claim`, etc.)
+   - Server verifies solution using SHA-256 HMAC and records challenge in Upstash Redis / Memory replay store with TTL to prevent replay attacks.
 
 ---
 
-## 4. Environment Variables
+## 3. Environment Variables
 
-Add to `.env.local`:
+Add to your server `.env.local` / deployment environment:
 ```bash
-PUBLIC_TURNSTILE_SITE_KEY="<your-turnstile-site-key>"
-TURNSTILE_SECRET_KEY="<your-turnstile-secret-key>"
+ALTCHA_HMAC_KEY="<your-generated-64-character-hex-string>"
 ```
 
 ### Testing the Integration
 ```bash
-pnpm setup:test cloudflare
+pnpm setup:test altcha
 ```
 
 **Success output:**
 ```
-✔ [PASS] Cloudflare Turnstile keys verified. Capability 'captcha' is now ENABLED.
+✔ [PASS] ALTCHA adapter operational. Proof-of-work challenge and verification cycle succeeded.
 ```
 
 ---
 
-## 5. Free-Tier Limits & Rotation
+## 4. Free-Tier Limits & Rotation
 
-- **Cloudflare Pages:** Unlimited requests, 500 builds/month free.
-- **Turnstile:** 1,000,000 challenge evaluations per month free.
-- **Web Analytics:** Free, cookie-less, privacy-compliant page view metrics (enabled for website only; never inside the browser extension).
-- **Rotation:** In Turnstile dashboard, click **Manage site** -> **Rotate secret key**.
-
+- **Cloudflare DNS:** Unlimited queries, free global Anycast DNS.
+- **ALTCHA:** 100% self-hosted; unlimited challenge evaluations with zero external API fees.
+- **Key Rotation:** Generate a new HMAC key and restart your API service. Challenge expiry (10 minutes) ensures rapid rotation without downtime.

@@ -101,7 +101,6 @@ These variables are optional. When set in Vercel Project Environment Variables, 
 | `VITE_PUBLIC_GITHUB_CLIENT_ID` | Optional | GitHub OAuth Client ID | `Ov23li...` |
 | `VITE_PUBLIC_GITLAB_CLIENT_ID` | Optional | GitLab Application ID | `...` |
 | `VITE_PUBLIC_MICROSOFT_CLIENT_ID` | Optional | Microsoft Entra ID Application Client ID | `...` |
-| `VITE_PUBLIC_TURNSTILE_SITE_KEY` | Optional | Cloudflare Turnstile public site key | `0x4AAAAAA...` |
 | `VITE_PUBLIC_SENTRY_DSN` | Optional | Sentry client telemetry DSN (error tracking) | `https://...@sentry.io/...` |
 | `VITE_PUBLIC_FIREBASE_API_KEY` | Optional | Firebase Web API key | Configured in Vercel project env |
 | `VITE_PUBLIC_FIREBASE_AUTH_DOMAIN` | Optional | Firebase Auth domain | `kuracode-1.firebaseapp.com` |
@@ -121,7 +120,7 @@ These variables are optional. When set in Vercel Project Environment Variables, 
 | `SUPABASE_SERVICE_ROLE_KEY` | Backend server / CI | Bypasses all PostgreSQL Row-Level Security (RLS) policies |
 | `RESEND_API_KEY` | Backend server | Allows arbitrary outbound email sending |
 | `UPSTASH_REDIS_REST_TOKEN` | Backend server | Grants full write access to Redis cache and queues |
-| `TURNSTILE_SECRET_KEY` | Backend server | Validates captcha tokens against Cloudflare API |
+| `ALTCHA_HMAC_KEY` | Backend server | Signs and verifies self-hosted ALTCHA proof-of-work challenges |
 | `SESSION_SECRET` / `JWT_SECRET` | Backend server | Signs and verifies user authentication tokens |
 | `CHROME_CLIENT_SECRET` | GitHub Actions Secrets | Publishes new extension versions to Chrome Web Store |
 | `CHROME_REFRESH_TOKEN` | GitHub Actions Secrets | CWS API OAuth refresh token |
@@ -162,7 +161,7 @@ When optional environment variables (`VITE_PUBLIC_SUPABASE_URL`, `VITE_PUBLIC_SU
 `packages/api` is a persistent Node HTTP server (`src/server.ts`) providing:
 - Local/CI mock OIDC endpoints (`/api/auth/mock/:provider/*`)
 - In-memory mock mail catcher inbox (`/api/mail/inbox`)
-- Turnstile verification stub (`/api/turnstile/verify`)
+- Self-hosted ALTCHA proof-of-work challenge and verification (`/api/altcha/challenge`, `/api/altcha/verify`)
 - Health and capability probes (`/healthz`, `/readyz`, `/heartbeat`)
 
 ### Deployment Options & Tradeoffs for `packages/api`:

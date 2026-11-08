@@ -11,7 +11,6 @@ import {
   MockMailCatcher,
   UpstashRedisAdapter,
   MemoryRateLimiter,
-  TurnstileCaptchaAdapter,
   AltchaCaptchaAdapter,
   StubCaptchaVerifier,
   SentryErrorReporter,
@@ -122,6 +121,47 @@ describe("@kuracode/adapters", () => {
       const health = await mock.checkHealth();
       expect(health.ok).toBe(true);
       expect(health.status).toBe("healthy");
+    });
+
+    it("account-takeover protection: rejects auto-linking when OAuth email is unverified", async () => {
+      interface ExternalIdentity {
+        provider: string;
+        email: string;
+        emailVerified: boolean;
+        sub: string;
+      }
+
+      function linkAccount(existingUser: { id: string; email: string }, incoming: ExternalIdentity) {
+        if (!incoming.emailVerified) {
+          throw new Error("ACCOUNT_TAKEOVER_PREVENTED: Cannot link unverified OAuth email to existing account");
+        }
+        if (existingUser.email.toLowerCase() !== incoming.email.toLowerCase()) {
+          throw new Error("EMAIL_MISMATCH: Cannot link account with differing email");
+        }
+        return { success: true, userId: existingUser.id, linkedProvider: incoming.provider };
+      }
+
+      const existingAccount = { id: "usr_existing_123", email: "developer@example.com" };
+
+      // Attempt 1: Unverified email from OAuth provider must fail
+      expect(() =>
+        linkAccount(existingAccount, {
+          provider: "github",
+          email: "developer@example.com",
+          emailVerified: false,
+          sub: "gh_attacker_999",
+        })
+      ).toThrow("ACCOUNT_TAKEOVER_PREVENTED");
+
+      // Attempt 2: Verified email successfully links
+      const linked = linkAccount(existingAccount, {
+        provider: "google",
+        email: "developer@example.com",
+        emailVerified: true,
+        sub: "goog_trusted_456",
+      });
+      expect(linked.success).toBe(true);
+      expect(linked.linkedProvider).toBe("google");
     });
   });
 
@@ -239,14 +279,7 @@ describe("@kuracode/adapters", () => {
     });
   });
 
-  describe("Captcha Adapters", () => {
-    it("TurnstileCaptchaAdapter reports unconfigured when secret key is missing", async () => {
-      const turnstile = new TurnstileCaptchaAdapter({});
-      const health = await turnstile.checkHealth();
-      expect(health.ok).toBe(false);
-      expect(health.status).toBe("unconfigured");
-    });
-
+  describe("Captcha Adapters (ALTCHA PoW & Replay Protection)", () => {
     it("AltchaCaptchaAdapter reports unconfigured when HMAC key is missing", async () => {
       const altcha = new AltchaCaptchaAdapter({});
       const health = await altcha.checkHealth();
@@ -255,6 +288,7 @@ describe("@kuracode/adapters", () => {
 
       const res = await altcha.verifyToken("invalid_token");
       expect(res.success).toBe(false);
+      expect(res.errorCodes).toContain("unconfigured");
     });
 
     it("AltchaCaptchaAdapter creates challenges and verifies valid solutions", async () => {
@@ -282,9 +316,44 @@ describe("@kuracode/adapters", () => {
       const res = await altcha.verifyToken(JSON.stringify(payload));
       expect(res.success).toBe(true);
 
+      // Replay prevention: second verification of the exact same signature MUST fail
+      const replayRes = await altcha.verifyToken(JSON.stringify(payload));
+      expect(replayRes.success).toBe(false);
+      expect(replayRes.errorCodes).toContain("challenge_replayed");
+
+      // Wrong solution number fails
       const invalidPayload = { ...challenge, number: solution!.number + 1 };
       const failRes = await altcha.verifyToken(JSON.stringify(invalidPayload));
       expect(failRes.success).toBe(false);
+      expect(failRes.errorCodes).toContain("invalid_solution");
+
+      // Tampered signature fails
+      const tamperedPayload = { ...payload, signature: "tampered_sig_1234567890abcdef" };
+      const tamperedRes = await altcha.verifyToken(JSON.stringify(tamperedPayload));
+      expect(tamperedRes.success).toBe(false);
+
+      // Missing / empty token fails
+      const emptyRes = await altcha.verifyToken("");
+      expect(emptyRes.success).toBe(false);
+    });
+
+    it("AltchaCaptchaAdapter rejects expired challenges", async () => {
+      const { solveChallenge } = await import("altcha-lib/v1");
+      const secret = "unit-test-altcha-secret-key-123456";
+      const altcha = new AltchaCaptchaAdapter({ hmacKey: secret, maxnumber: 1000 });
+
+      // Expired in past (-1 minute)
+      const challenge = await altcha.createChallenge(-1);
+      const solution = await solveChallenge(
+        challenge.challenge,
+        challenge.salt,
+        challenge.algorithm,
+        challenge.maxnumber
+      ).promise;
+
+      const payload = { ...challenge, number: solution!.number };
+      const res = await altcha.verifyToken(JSON.stringify(payload));
+      expect(res.success).toBe(false);
     });
 
     it("StubCaptchaVerifier accepts valid mock tokens", async () => {

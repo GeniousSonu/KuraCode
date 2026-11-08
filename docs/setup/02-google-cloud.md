@@ -42,13 +42,17 @@ This guide sets up the Google Cloud project, OAuth consent screen, and OAuth 2.0
 3. **Application type:** Select **Web application**.
 4. **Name:** `KuraCode Client`
 5. **Authorized JavaScript origins:**
+   - `https://app.genioussonu.me`
+   - `https://kuracode-web.vercel.app`
    - `https://www.genioussonu.me`
    - `http://localhost:5173`
    - `http://localhost:3000`
 6. **Authorized redirect URIs:**
-   - Web App: `https://www.genioussonu.me/extensions/kuracode/auth/callback`
+   - Supabase Auth Bridge: `https://iirewsgozaaznncczqba.supabase.co/auth/v1/callback`
+   - Web App Custom Domain: `https://app.genioussonu.me/auth/callback`
+   - Web App Vercel Production: `https://kuracode-web.vercel.app/auth/callback`
    - Chrome Extension Identity: `https://kmbodbaepkmhfeohkbfbkpmnnjfkknmg.chromiumapp.org/`
-   - Supabase Bridge: `https://<your-project-id>.supabase.co/auth/v1/callback`
+   - Local Development: `http://localhost:5173/auth/callback`
 7. Click **Create**.
 8. Copy the **Client ID** and **Client Secret**.
 

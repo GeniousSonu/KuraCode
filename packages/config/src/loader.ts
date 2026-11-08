@@ -52,7 +52,6 @@ export function generateConfigReport(raw: Record<string, unknown> = process.env)
     "PUBLIC_MICROSOFT_CLIENT_ID",
     "PUBLIC_SUPABASE_URL",
     "PUBLIC_SUPABASE_ANON_KEY",
-    "PUBLIC_TURNSTILE_SITE_KEY",
     "PUBLIC_SENTRY_DSN",
   ];
 
@@ -65,7 +64,7 @@ export function generateConfigReport(raw: Record<string, unknown> = process.env)
     "RESEND_API_KEY",
     "UPSTASH_REDIS_REST_URL",
     "UPSTASH_REDIS_REST_TOKEN",
-    "TURNSTILE_SECRET_KEY",
+    "ALTCHA_HMAC_KEY",
     "SESSION_SECRET",
     "JWT_SECRET",
     "CHROME_REFRESH_TOKEN",

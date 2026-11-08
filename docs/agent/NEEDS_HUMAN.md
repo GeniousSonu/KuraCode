@@ -90,8 +90,8 @@ Whenever you add environment variables for a service in `.env.local` or GitHub A
 
 ---
 
-### Step 7: Cloudflare Turnstile Verification
-- Covered in Step 2. Verify with: `pnpm setup:test cloudflare`
+### Step 7: ALTCHA Proof-of-Work Verification
+- Self-hosted bot protection. Verify with: `pnpm setup:test altcha`
 
 ---
 

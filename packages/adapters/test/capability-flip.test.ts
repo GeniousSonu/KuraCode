@@ -69,23 +69,15 @@ describe("Dynamic Capability Switcher & Graceful Fallback", () => {
     expect(withoutUpstash["ratelimit.redis"].status).toBe("DEGRADED");
   });
 
-  it("dynamically flips 'captcha' to ENABLED when Turnstile site key and secret are supplied", () => {
-    const withTurnstile = evaluateCapabilities({
-      PUBLIC_TURNSTILE_SITE_KEY: "0x4AAAAAA...",
-      TURNSTILE_SECRET_KEY: "0x4AAAAAA...",
-    });
-    expect(withTurnstile["captcha"].status).toBe("ENABLED");
-
-    // When removed, falls back to DEGRADED (IP rate limiting)
-    const withoutTurnstile = evaluateCapabilities({});
-    expect(withoutTurnstile["captcha"].status).toBe("DEGRADED");
-  });
-
   it("dynamically flips 'captcha' to ENABLED when Altcha HMAC key is supplied", () => {
     const withAltcha = evaluateCapabilities({
       ALTCHA_HMAC_KEY: "secret_altcha_hmac_key_123",
     });
     expect(withAltcha["captcha"].status).toBe("ENABLED");
+
+    // When removed, falls back to DEGRADED (IP rate limiting)
+    const withoutAltcha = evaluateCapabilities({});
+    expect(withoutAltcha["captcha"].status).toBe("DEGRADED");
   });
 
   it("dynamically flips 'errors.sentry' to ENABLED when Sentry DSN is supplied", () => {

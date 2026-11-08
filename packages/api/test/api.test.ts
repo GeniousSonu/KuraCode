@@ -96,16 +96,6 @@ describe("@kuracode/api (Liveness, Readiness, Mock OIDC, Mail Catcher)", () => {
     expect(inboxData.emails[0].to).toBe("developer@example.com");
   });
 
-  it("Stub Turnstile verifies tokens cleanly", async () => {
-    const res = await fetch(`${BASE}/api/turnstile/verify`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ response: "sample_token" }),
-    });
-    const data = (await res.json()) as any;
-    expect(data.success).toBe(true);
-  });
-
   it("GET /api/altcha/challenge and POST /api/altcha/verify succeed end-to-end", async () => {
     const { solveChallenge } = await import("altcha-lib/v1");
 
