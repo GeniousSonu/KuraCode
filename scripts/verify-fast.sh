@@ -22,5 +22,8 @@ pnpm build:firefox
 echo "5. Version Integrity"
 node --experimental-strip-types scripts/version-integrity.ts
 
+echo "6. Shipped Bundle Cleanliness"
+node --experimental-strip-types scripts/verify-shipped-clean.ts
+
 printf "\n\033[1;32m✔ Fast pre-push verification green!\033[0m\n\n"
 

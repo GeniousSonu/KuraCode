@@ -62,7 +62,23 @@
 
 ---
 
-## 5. Hostname, Routing Reconciliation & OAuth Architecture
+## 6. Google Sign-In Architecture: PKCE Redirect vs Google Identity Services (GIS)
+
+### Decision: Retain Native PKCE OAuth Redirect; Reject GIS Script Injection
+- **Evaluation:** We evaluated the Google Identity Services (GIS) client library (`signInWithIdToken` with One Tap / Google Button).
+- **Comparison:**
+  - *GIS (`signInWithIdToken`):* Requires injecting external remote script `https://accounts.google.com/gsi/client` into the DOM. This violates the project's strict zero-remote-executable-code policy, breaks offline operation, and fails browser extension Content Security Policies (Chrome Web Store and Mozilla AMO strictly forbid remote scripts in MV3).
+  - *Native PKCE Redirect (`signInWithOAuth`):* Uses native browser HTTP redirects with standard OAuth 2.0 PKCE flow. Involves zero external runtime JavaScript, preserves strict local-first CSP, and operates identically in both web and browser extension contexts.
+- **Outcome:** Retain standard Supabase PKCE OAuth redirect. Brand recognition is solved via Google Cloud Console brand verification and optional Supabase custom domain (`auth.genioussonu.me`), without compromising extension store policy compliance or CSP security.
+
+---
+
+## 7. Public Repository & Source Mentions Cleanliness
+
+### Decision: Zero Public Source Code or Repository Exposure
+- **Policy:** KuraCode public web pages (`/download`, `/`, footers, manifests, and extension UI) must contain zero links to `github.com/GeniousSonu/KuraCode`, zero "open source" claims, and zero source map files in public releases.
+- **Support Path:** Issue tracking links are replaced with in-app problem reporting and official documentation support links (`https://www.genioussonu.me/extensions/kuracode#support`).
+- **Honesty Note:** Removing public repository links is a brand hygiene and distribution choice, not an access control or security boundary. Real security relies on Row-Level Security (RLS) on 100% of database tables, strict environment token separation, zero server secrets in client bundles, and distributed rate limiting. Extension JavaScript remains inspectable by end-users after installation.
 
 ### Decision: Unified `app.genioussonu.me` Routing Map
 Reconciles the owner's domain plan for extensions and plugin download marketplace without fragmenting hostnames or breaking existing OAuth redirect URIs:

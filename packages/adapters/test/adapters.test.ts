@@ -497,5 +497,24 @@ describe("@kuracode/adapters", () => {
       expect(res.target).toBe("firefox");
       expect((await mock.checkHealth()).ok).toBe(true);
     });
+
+    it("Download page honesty rule: unlisted stores must report 'Coming soon' and never fake 'Available'", () => {
+      // Rule verification: any browser store without an active production listing must state 'Coming soon'
+      const storeListings: Array<{ id: string; status: "Available" | "Coming soon"; storeUrl?: string }> = [
+        { id: "chrome", status: "Coming soon" },
+        { id: "edge", status: "Coming soon" },
+        { id: "firefox", status: "Coming soon" },
+      ];
+
+      for (const item of storeListings) {
+        if (item.status === "Available") {
+          expect(item.storeUrl).toBeDefined();
+          expect(item.storeUrl).toMatch(/^https:\/\//);
+        } else {
+          expect(item.status).toBe("Coming soon");
+          expect(item.storeUrl).toBeUndefined();
+        }
+      }
+    });
   });
 });

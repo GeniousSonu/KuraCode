@@ -107,11 +107,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   // Report Problem
   document.getElementById("btn-report-issue")?.addEventListener("click", () => {
-    const manifest = chrome.runtime?.getManifest ? chrome.runtime.getManifest() : { version: "0.2.0" };
-    const issueBody = encodeURIComponent(
-      `### Problem Description\n\n[Describe what happened]\n\n### Environment\n- KuraCode Version: ${manifest.version}\n- Browser: ${navigator.userAgent}\n`
-    );
-    window.open(`https://github.com/GeniousSonu/KuraCode/issues/new?title=Bug+Report&body=${issueBody}`, "_blank");
+    window.open("https://www.genioussonu.me/extensions/kuracode#support", "_blank");
   });
 
   // Backup JSON

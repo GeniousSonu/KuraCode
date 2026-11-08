@@ -17,6 +17,7 @@
     "package": "npm run build:chrome"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.0",
     "@playwright/test": "^1.64.1",
     "@types/chrome": "^0.0.280",
     "axe-core": "^4.14.0",

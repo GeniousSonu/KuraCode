@@ -70,30 +70,77 @@ pnpm setup:test supabase
 
 ---
 
-## 3. Google Cloud Console (OAuth 2.0 Credentials)
+## 3. Google Cloud Console (OAuth 2.0 Credentials & Branding) — [OWNER_MUST_DO]
 
-Configures the web app and Chrome extension Google sign-in.
+Configures the web app and Chrome extension Google sign-in and eliminates `<project-ref>.supabase.co` on the consent dialog.
 
-### Actions:
-1. Open [Google Cloud Console > Credentials](https://console.cloud.google.com/apis/credentials) for project `KuraCode`.
-2. Under **OAuth consent screen**:
-   - Ensure User Type is **External**, App name is `KuraCode`, scopes are `openid, .../userinfo.email, .../userinfo.profile`.
-   - Authorized domains: `genioussonu.me`, `supabase.co`, `vercel.app`.
-3. Under **Credentials > OAuth 2.0 Client IDs**:
-   - Select or edit your Web Client ID (`606145653297-cuppiufpeh2h977h5csd3vbofdlqlgj7.apps.googleusercontent.com`):
-   - **Authorized JavaScript origins:**
-     - `https://app.genioussonu.me`
-     - `https://kuracode-web.vercel.app`
-     - `https://www.genioussonu.me`
-     - `http://localhost:5173`
-     - `http://localhost:3000`
-   - **Authorized redirect URIs:**
-     - `https://iirewsgozaaznncczqba.supabase.co/auth/v1/callback`
-     - `https://app.genioussonu.me/auth/callback`
-     - `https://kuracode-web.vercel.app/auth/callback`
-     - `https://kmbodbaepkmhfeohkbfbkpmnnjfkknmg.chromiumapp.org/`
-     - `http://localhost:5173/auth/callback`
-4. Save changes.
+### 3.1 Domain Ownership Verification (Google Search Console)
+1. Open [Google Search Console](https://search.google.com/search-console) signed in with the same account that owns your Google Cloud project.
+2. Ensure domain `genioussonu.me` is verified.
+3. If unverified, add a TXT DNS record in Cloudflare:
+   - Type: `TXT` | Name: `@` | Content: `google-site-verification=...`
+
+### 3.2 Google Auth Platform & Branding Setup
+1. Open [Google Cloud Console > APIs & Services > OAuth consent screen](https://console.cloud.google.com/apis/credentials/consent) for project `KuraCode`.
+2. Under **App information**:
+   - **App name:** `KuraCode` (Exact name)
+   - **User support email:** Select your developer email address.
+   - **App logo:** Click **Upload Logo** and upload `brand/generated/oauth/google-app-logo-120x120.png` (exact 120x120 square PNG).
+3. Under **App domain**:
+   - **Application home page:** `https://www.genioussonu.me/extensions/kuracode`
+   - **Application privacy policy link:** `https://www.genioussonu.me/extensions/kuracode/privacy`
+   - **Application terms of service link:** `https://www.genioussonu.me/extensions/kuracode/terms`
+4. Under **Authorized domains**:
+   - Add `genioussonu.me`.
+5. Under **Developer contact information**:
+   - Enter your email address.
+6. Click **Save and Continue**.
+
+### 3.3 Non-Sensitive Scopes Verification
+1. Under **Scopes**, click **Add or Remove Scopes**.
+2. Select strictly non-sensitive identity scopes:
+   - `openid`
+   - `.../auth/userinfo.email`
+   - `.../auth/userinfo.profile`
+   *(Do NOT select any sensitive or restricted scopes)*.
+3. Click **Update** and **Save and Continue**.
+
+### 3.4 Publishing Status & Brand Verification
+1. Under **Publishing status**, click **Publish App** to move out of Testing into Production.
+2. Under **Verification status**, click **Submit for Verification**.
+3. **What Google Asks During Verification:**
+   - Verifies domain ownership of `genioussonu.me` via Search Console.
+   - Crawls privacy policy and terms links to verify they return HTTP 200 and clearly display "KuraCode".
+   - Because only `openid, email, profile` are requested, **NO third-party CASA security assessment or security fee is required**. Approval typically takes 1–3 business days.
+
+### 3.5 OAuth 2.0 Web Client Credentials
+Under **Credentials > OAuth 2.0 Client IDs**, select Web Client ID:
+- **Authorized JavaScript origins:**
+  - `https://app.genioussonu.me`
+  - `https://kuracode-web.vercel.app`
+  - `https://www.genioussonu.me`
+  - `http://localhost:5173`
+  - `http://localhost:3000`
+- **Authorized redirect URIs:**
+  - `https://iirewsgozaaznncczqba.supabase.co/auth/v1/callback`
+  - `https://app.genioussonu.me/auth/callback`
+  - `https://kuracode-web.vercel.app/auth/callback`
+  - `https://kmbodbaepkmhfeohkbfbkpmnnjfkknmg.chromiumapp.org/`
+  - `http://localhost:5173/auth/callback`
+
+### 3.6 Paid Alternative: Supabase Custom Domain (Optional)
+If you want Google's consent dialog to show `auth.genioussonu.me` instead of `iirewsgozaaznncczqba.supabase.co`:
+- **Plan & Price (Verified Nov 2026):** Supabase Pro plan ($25/mo). 1 custom domain included on Pro.
+- **DNS Record (Cloudflare):** Add `CNAME auth` -> `iirewsgozaaznncczqba.supabase.co` (**DNS only / Gray Cloud**).
+- **Supabase Dashboard:** Go to **Project Settings > Custom Domains**, add `auth.genioussonu.me`, and verify certificate.
+- **Google Cloud Console:** Add `https://auth.genioussonu.me/auth/v1/callback` to Authorized redirect URIs.
+- **Switching in Code (100% Config-Driven):**
+  Update `.env.local` and Vercel Environment Variables:
+  ```bash
+  PUBLIC_SUPABASE_URL="https://auth.genioussonu.me"
+  VITE_PUBLIC_SUPABASE_URL="https://auth.genioussonu.me"
+  ```
+  The KuraCode web app and extension dynamically read this URL from config with zero code modifications needed.
 
 ### Verification Command:
 ```bash

@@ -32,6 +32,7 @@
     "dev:full": "node scripts/dev-full.mjs",
     "test:secret-scan": "node --experimental-strip-types scripts/test-planted-secret.ts",
     "test:client-secrets": "node --experimental-strip-types scripts/verify-client-secrets.ts",
+    "test:shipped-clean": "node --experimental-strip-types scripts/verify-shipped-clean.ts",
     "test:doc-drift": "node --experimental-strip-types scripts/check-doc-drift.ts",
     "test:version-integrity": "node --experimental-strip-types scripts/version-integrity.ts",
     "test:release-contents": "node --experimental-strip-types scripts/verify-release-contents.ts",

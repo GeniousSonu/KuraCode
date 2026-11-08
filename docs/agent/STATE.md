@@ -1,14 +1,32 @@
-# KuraCode State (updated: 2026-11-08 — Upstash Redis Operational, GitHub OAuth, ALTCHA & Multi-Cloud)
+# KuraCode State (updated: 2026-11-08 — Google Branding, /download Redesign & Zero Source Exposure)
 
 ## Snapshot
-- Milestone: Full Multi-Cloud & Service Integration, Upstash Redis (`assured-tortoise-115421`), GitHub OAuth (`Ov23liAnyWfPpHYX9vOT`), ALTCHA PoW, Sentry, UptimeRobot & Vercel | Status: 100% COMPLETE & VERIFIED
+- Milestone: Google Sign-In Branding (`docs/setup/google.md`), /download Redesign & Pre-rendering, Shipped Cleanliness Audit (`scripts/verify-shipped-clean.ts`), and Axe AA Accessibility | Status: 100% COMPLETE & VERIFIED
 - Production URL: **[https://kuracode-web.vercel.app](https://kuracode-web.vercel.app)** (Project: `kuracode-web` / `prj_Y2R2JCtWuXW716zyFMI04SXGCHkq`)
 - Target Custom Domains: `https://app.genioussonu.me` (Web App + Downloads), `https://status.genioussonu.me` (Uptime Status)
 - Current canonical version: **v0.2.0** (all workspace packages, manifests, web app, API headers, and docs in 100% sync)
-- Last green verification: `pnpm lint` (0 errors), `pnpm typecheck` (5 packages PASS), `pnpm test` (137/137 unit PASS across 4 packages), `playwright test` (smoke, brand, and interactive controls PASS), `pnpm release:check` (PASS), `pnpm test:release-contents` (all archives verified clean), `pnpm test:doc-drift` (PASS), `pnpm test:client-secrets` (zero leaks) → **All gates green ✔**
+- Last green verification: `pnpm lint` (0 errors), `pnpm typecheck` (5 packages PASS), `pnpm test` (138/138 unit PASS across 4 packages), `playwright test` (login branding, download page, axe accessibility PASS), `test:shipped-clean` (PASS), `pnpm test:client-secrets` (zero leaks) → **All gates green ✔**
 - Package manager: **pnpm 12.16.1** | Node: **22.14.0** (pinned in `.nvmrc` and `engines`)
 
 ## Recent Accomplishments
+1. **Google OAuth Branding & Domain Alignment:**
+   - Generated exact 120x120 square PNG logo (`brand/generated/oauth/google-app-logo-120x120.png`) from master SVG without alteration.
+   - Documented exact `OWNER_MUST_DO` steps in `docs/OWNER_CHECKLIST.md` for Search Console domain verification, OAuth branding, non-sensitive scopes, and Brand Verification review.
+   - Documented paid alternative (Supabase Pro custom domain `auth.genioussonu.me`, $25/mo) with 100% config-driven switching instructions.
+   - Evaluated and logged architectural decision in `docs/DECISIONS.md`: Retained native PKCE OAuth redirect; rejected Google Identity Services (GIS) script injection to protect strict offline CSP and store policies.
+2. **Download Page Redesign & Pre-rendering (`/download`):**
+   - Conducted baseline audit and captured before-screenshots (`docs/agent/DOWNLOAD_AUDIT.md`, `docs/agent/evidence/design/download-before/`).
+   - Redesigned `packages/web/src/DownloadPage.tsx` with sentence-case hierarchy, authentic SVG browser icons, honest "Coming soon" store badges, compact info strip, 3 factual reassurance checks, and collapsed `<details>` tester section with verified SHA-256 sums and self-hosted zips (`/downloads/kuracode-chrome-0.2.0.zip` and `/downloads/kuracode-firefox-0.2.0.zip`).
+   - Built static pre-renderer (`scripts/prerender-download.ts`) outputting `dist/download/index.html` with unique title, meta description, canonical link, SoftwareApplication JSON-LD schema, sitemap, and robots.txt.
+   - Captured full after-screenshots (`docs/agent/evidence/design/download-after/`) across desktop (1280), tablet (768), and mobile (375) in light and dark modes.
+3. **Public Repository & Source Mentions Clean-up:**
+   - Purged all `github.com/GeniousSonu/KuraCode` links, "open source" claims, and issue-tracker references from shipped web and extension code.
+   - Configured `homepage_url` in `manifest.json` and `manifest.firefox.json` to `https://www.genioussonu.me/extensions/kuracode`.
+   - Disabled public source map emission in `packages/web/vite.config.ts` and `packages/extension/build.mjs`.
+   - Built automated CI check (`scripts/verify-shipped-clean.ts` / `pnpm test:shipped-clean`) integrated into pre-push gates.
+4. **Automated Verification:**
+   - Authored Playwright E2E suite (`packages/extension/e2e/login-and-download.spec.ts`) asserting KuraCode branding, absence of internal project URLs, store honesty, and zero critical/serious Axe accessibility violations.
+   - Updated website coordination guide in `docs/agent/WEBSITE_UPDATE_NOTES.md`.
 1. **Upstash Redis & Server JWT Configuration:**
    - Configured `UPSTASH_REDIS_REST_URL` (`https://assured-tortoise-115421.upstash.io`) and `UPSTASH_REDIS_REST_TOKEN` in `.env.local`.
    - Verified live Redis ping: `pnpm setup:test upstash` -> `✔ [ENABLED] UPSTASH: Upstash Redis ping successful (940ms)`.

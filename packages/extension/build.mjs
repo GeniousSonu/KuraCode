@@ -37,13 +37,15 @@ const entries = {
   options: path.join(src, "options", "main.ts"),
 };
 
+const isWatch = process.argv.includes("--watch");
+
 const options = {
   entryPoints: entries,
   bundle: true,
   format: "iife",
   target: ["chrome114"],
   outdir: out,
-  sourcemap: true,
+  sourcemap: isWatch ? "inline" : false,
   logLevel: "info",
   legalComments: "none",
 };

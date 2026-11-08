@@ -32,7 +32,7 @@ const INITIAL_SNIPPETS: Snippet[] = [
     language: 'javascript',
     code: `function debounce<T extends (...args: any[]) => void>(fn: T, wait = 200) {\n  let t: ReturnType<typeof setTimeout>;\n  return (...args: Parameters<T>) => {\n    clearTimeout(t);\n    t = setTimeout(() => fn(...args), wait);\n  };\n}`,
     tags: ['debounce', 'utility'],
-    domain: 'github.com',
+    domain: 'developer.mozilla.org',
     updatedAt: '1d ago',
   },
   {
@@ -665,7 +665,7 @@ export default function App() {
                   </label>
                   <input
                     type="text"
-                    placeholder="e.g. github.com or my-app"
+                    placeholder="e.g. developer.mozilla.org or my-app"
                     value={newDomain}
                     onChange={(e) => setNewDomain(e.target.value)}
                     style={{

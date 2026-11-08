@@ -3,11 +3,10 @@
 **Target Release:** v0.2.0 (Zero-Border Redesign, Real-time Sync, Workspaces & Credential Architecture)  
 **Date:** November 2026  
 **Changelog Anchor:** `#v0-2-0`  
-**Direct Download Links:**
-- Chromium (Chrome/Edge/Brave): `https://github.com/GeniousSonu/KuraCode/releases/latest/download/kuracode-chrome-0.2.0.zip`
-- Firefox: `https://github.com/GeniousSonu/KuraCode/releases/latest/download/kuracode-firefox-0.2.0.zip`
-- Source Code (AMO): `https://github.com/GeniousSonu/KuraCode/releases/latest/download/kuracode-source-0.2.0.zip`
-- Checksums: `https://github.com/GeniousSonu/KuraCode/releases/latest/download/SHA256SUMS.txt`
+**Direct Download Links (Self-Hosted on app.genioussonu.me):**
+- Chromium (Chrome/Edge/Brave): `https://app.genioussonu.me/downloads/kuracode-chrome-0.2.0.zip`
+- Firefox: `https://app.genioussonu.me/downloads/kuracode-firefox-0.2.0.zip`
+- Checksums: `https://app.genioussonu.me/downloads/SHA256SUMS.txt`
 
 ---
 
@@ -105,4 +104,16 @@ When updating the official privacy policy at `https://www.genioussonu.me/extensi
 ### 5.3 Responsive Code Viewer & Copy Fidelity
 - Code previews support user-toggleable Word Wrap (`white-space: pre-wrap`) and optional non-selectable line numbers.
 - Copying always produces byte-exact code matching the original text without line number contamination.
+
+---
+
+## 6. Repository Link Removal & Google OAuth Branding
+
+1. **Remove All Public GitHub Repository Links:**
+   - Remove `github.com/GeniousSonu/KuraCode` links from the website footer, navigation, and docs.
+   - Replace "GitHub Repository" or "View on GitHub" with "Download Extension" (linking to `https://app.genioussonu.me/download`) or "Support" (linking to `#support`).
+   - Remove "open source" claims from marketing copy.
+2. **Google OAuth Verification Alignment:**
+   - Ensure `https://www.genioussonu.me/extensions/kuracode/privacy` and `https://www.genioussonu.me/extensions/kuracode/terms` are published and return HTTP 200.
+   - These pages must display "KuraCode" prominently to ensure Google Cloud brand verification succeeds.
 

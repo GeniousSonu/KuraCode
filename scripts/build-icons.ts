@@ -169,6 +169,9 @@ async function build() {
       .toBuffer(),
   );
 
+  // ---- OAuth Branding (Google Cloud Console 120x120 square PNG, unaltered master logo) ----
+  await save("oauth/google-app-logo-120x120.png", await renderArtwork(120));
+
   // ---- Docs / README svgs (mark; no invented wordmark) ----
   await save("docs/logo-mark.svg", tightMaster);
   await save("docs/logo-light.svg", tightMaster);
