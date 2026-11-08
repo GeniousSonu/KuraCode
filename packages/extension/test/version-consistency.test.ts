@@ -55,6 +55,14 @@ describe("Version Consistency Check Across Workspaces", () => {
     }
   });
 
+  it("ensures packages/extension/manifest.edge.json matches manifest version", () => {
+    const manifest = JSON.parse(fs.readFileSync(path.join(root, "packages/extension/manifest.edge.json"), "utf8"));
+    expect(manifest.version).toBe(expectedInfo.manifestVersion);
+    if (expectedInfo.versionName) {
+      expect(manifest.version_name).toBe(expectedInfo.versionName);
+    }
+  });
+
   it("ensures packages/extension/manifest.firefox.json matches manifest version", () => {
     const manifest = JSON.parse(fs.readFileSync(path.join(root, "packages/extension/manifest.firefox.json"), "utf8"));
     expect(manifest.version).toBe(expectedInfo.manifestVersion);

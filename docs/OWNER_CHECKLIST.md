@@ -49,6 +49,7 @@ The unified idempotent database schema (`docs/setup/supabase-run-this.sql`) has 
      - `https://app.genioussonu.me/**`
      - `https://kuracode-web.vercel.app/**`
      - `https://kmbodbaepkmhfeohkbfbkpmnnjfkknmg.chromiumapp.org/**`
+     - `https://fagdlcciolamdbbfndgjibihkgoicink.chromiumapp.org/**`
      - `http://localhost:5173/**`
      - `http://localhost:3000/**`
 4. Open [Authentication > Providers > Google](https://supabase.com/dashboard/project/iirewsgozaaznncczqba/auth/providers):
@@ -261,7 +262,7 @@ Pre-built, validated, clean release packages are located in `release/`:
 
 ### Actions:
 1. **Chrome Web Store:** Open [Chrome Developer Dashboard](https://chrome.google.com/webstore/devconsole), click **New Item**, and upload `release/kuracode-chrome-0.2.0.zip`.
-2. **Microsoft Edge:** Open [Partner Center](https://partner.microsoft.com/dashboard/microsoftedge/overview), click **Create new extension**, and upload `release/kuracode-edge-0.2.0.zip`.
+2. **Microsoft Edge:** Open [Partner Center](https://partner.microsoft.com/dashboard/microsoftedge/overview), select Product `d6ed537b-0c92-4fec-a913-85e2146b2b0f` (Store ID `0RDCKDW32D90`, CRX ID `fagdlcciolamdbbfndgjibihkgoicink`), and upload `release/kuracode-edge-0.2.0.zip`. Listing: `https://microsoftedge.microsoft.com/addons/detail/kuracode/0RDCKDW32D90`.
 3. **Firefox AMO:** Open [Mozilla Add-ons Developer Hub](https://addons.mozilla.org/developers/addon/submit/distribution), select **On this site**, and upload `release/kuracode-firefox-0.2.0.zip`.
 4. After initial manual approval, automated CI releases can be enabled via `pnpm secrets:gh`.
 

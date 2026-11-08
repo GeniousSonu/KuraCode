@@ -141,17 +141,24 @@ const prerenderedBody = `
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-bottom: 16px;">
             <div style="padding: 12px; background: var(--bg-app, #0c0d10); border: 1px solid var(--border-default, rgba(255,255,255,0.14)); border-radius: 6px;">
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                <span style="font-weight: 600; font-size: 13px;">Chrome / Edge / Brave</span>
+                <span style="font-weight: 600; font-size: 13px;">Chrome / Brave</span>
                 <a href="/downloads/kuracode-chrome-0.2.0.zip" download style="color: var(--brand-primary, #00b96c); text-decoration: none; font-size: 12px; font-weight: 500;">Download ZIP</a>
               </div>
-              <div style="font-size: 11px; font-family: monospace; color: var(--text-secondary, #94a3b8); word-break: break-all;">SHA256: beddb89c55a4c4f067b41704c7339a9390923ffa3f4065a92b36de363d0daff1</div>
+              <div style="font-size: 11px; font-family: monospace; color: var(--text-secondary, #94a3b8); word-break: break-all;">SHA256: 4c62b012070fb9a3f9d614905dfa7b7f01cf6f39f53f9616f0b1d8ef3ca4ce43</div>
+            </div>
+            <div style="padding: 12px; background: var(--bg-app, #0c0d10); border: 1px solid var(--border-default, rgba(255,255,255,0.14)); border-radius: 6px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                <span style="font-weight: 600; font-size: 13px;">Microsoft Edge</span>
+                <a href="/downloads/kuracode-edge-0.2.0.zip" download style="color: var(--brand-primary, #00b96c); text-decoration: none; font-size: 12px; font-weight: 500;">Download ZIP</a>
+              </div>
+              <div style="font-size: 11px; font-family: monospace; color: var(--text-secondary, #94a3b8); word-break: break-all;">SHA256: f9d0c983975958dfdb433d361857795d02b3dbb3e50cbced0fc084948913210f</div>
             </div>
             <div style="padding: 12px; background: var(--bg-app, #0c0d10); border: 1px solid var(--border-default, rgba(255,255,255,0.14)); border-radius: 6px;">
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                 <span style="font-weight: 600; font-size: 13px;">Firefox Developer / Nightly</span>
                 <a href="/downloads/kuracode-firefox-0.2.0.zip" download style="color: var(--brand-primary, #00b96c); text-decoration: none; font-size: 12px; font-weight: 500;">Download ZIP</a>
               </div>
-              <div style="font-size: 11px; font-family: monospace; color: var(--text-secondary, #94a3b8); word-break: break-all;">SHA256: 48ac3c85e74d5e305e06da9238297e20a415258fedafaaddda75a31c9541204d</div>
+              <div style="font-size: 11px; font-family: monospace; color: var(--text-secondary, #94a3b8); word-break: break-all;">SHA256: 00b4d876baf3cb60421f8d2a71b0a12000a83b4306b4c9ffa03723f2f5557ab5</div>
             </div>
           </div>
         </div>

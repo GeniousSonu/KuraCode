@@ -91,9 +91,11 @@ const chromeZip = path.join(release, `kuracode-chrome-${version}.zip`);
 const chromeBytes = await zipDirectory(chromeDir, chromeZip);
 console.info(`  ✓ Chrome bundle: ${path.basename(chromeZip)} (${chromeBytes} bytes)`);
 
-// 2. Edge MV3 (standard Chromium format)
+// 2. Edge MV3 (standard Chromium format with Edge CRX key)
+const edgeDir = path.join(root, "packages/extension/.output/edge-mv3");
+const edgeSourceDir = fs.existsSync(edgeDir) ? edgeDir : chromeDir;
 const edgeZip = path.join(release, `kuracode-edge-${version}.zip`);
-const edgeBytes = await zipDirectory(chromeDir, edgeZip);
+const edgeBytes = await zipDirectory(edgeSourceDir, edgeZip);
 console.info(`  ✓ Edge bundle:   ${path.basename(edgeZip)} (${edgeBytes} bytes)`);
 
 // 3. Firefox MV3
@@ -147,9 +149,11 @@ console.info(`  ✓ Checksums:     SHA256SUMS.txt (${checksumLines.length} files
 const webPublicDownloads = path.join(root, "packages/web/public/downloads");
 await mkdir(webPublicDownloads, { recursive: true });
 fs.copyFileSync(chromeZip, path.join(webPublicDownloads, `kuracode-chrome-${version}.zip`));
+fs.copyFileSync(edgeZip, path.join(webPublicDownloads, `kuracode-edge-${version}.zip`));
 fs.copyFileSync(firefoxZip, path.join(webPublicDownloads, `kuracode-firefox-${version}.zip`));
 const testerChecksums = [
   `${sha256File(chromeZip)}  kuracode-chrome-${version}.zip`,
+  `${sha256File(edgeZip)}  kuracode-edge-${version}.zip`,
   `${sha256File(firefoxZip)}  kuracode-firefox-${version}.zip`,
 ].join("\n") + "\n";
 await writeFile(path.join(webPublicDownloads, "SHA256SUMS.txt"), testerChecksums, "utf8");

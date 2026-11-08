@@ -20,13 +20,15 @@ const target =
   argIndex("--target") !== -1
     ? process.argv[argIndex("--target") + 1]
     : "chrome";
-if (target !== "chrome" && target !== "firefox") {
-  console.error(`[kura] unknown target "${target}" (expected chrome|firefox)`);
+if (target !== "chrome" && target !== "firefox" && target !== "edge") {
+  console.error(`[kura] unknown target "${target}" (expected chrome|firefox|edge)`);
   process.exit(1);
 }
 const out =
   target === "firefox"
     ? path.join(root, ".output", "firefox-mv3")
+    : target === "edge"
+    ? path.join(root, ".output", "edge-mv3")
     : path.join(root, ".output", "chrome-mv3");
 
 const entries = {
@@ -69,6 +71,8 @@ async function copyStatic() {
   const manifestSrc =
     target === "firefox"
       ? path.join(root, "manifest.firefox.json")
+      : target === "edge"
+      ? path.join(root, "manifest.edge.json")
       : path.join(root, "manifest.json");
   await cp(manifestSrc, path.join(out, "manifest.json"), { force: true });
   await cp(

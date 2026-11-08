@@ -3,6 +3,7 @@ import type { PublicConfig } from "./schema.ts";
 export interface RedirectUriSet {
   webAppRedirectUri: string;
   chromiumExtensionRedirectUri: string;
+  edgeExtensionRedirectUri: string;
   firefoxExtensionRedirectUri: string;
   supabaseAuthCallbackUri: string;
   authorizedOrigins: string[];
@@ -16,11 +17,13 @@ export function generateRedirectUris(config: Partial<PublicConfig> = {}): Redire
   const appUrl = config.APP_BASE_URL || config.PUBLIC_APP_URL || "https://app.genioussonu.me";
   const hubUrl = config.HUB_BASE_URL || "https://app.genioussonu.me";
   const chromeExtId = config.PUBLIC_CHROME_EXTENSION_ID || "kmbodbaepkmhfeohkbfbkpmnnjfkknmg";
+  const edgeExtId = config.PUBLIC_EDGE_EXTENSION_ID || "fagdlcciolamdbbfndgjibihkgoicink";
   const firefoxExtId = config.PUBLIC_FIREFOX_EXTENSION_ID || "kuracode@sahinur.islam";
   const supabaseUrl = config.PUBLIC_SUPABASE_URL || "https://your-project-id.supabase.co";
 
   // Chromium WebAuthFlow format: https://<extension-id>.chromiumapp.org/
   const chromiumExtensionRedirectUri = `https://${chromeExtId}.chromiumapp.org/`;
+  const edgeExtensionRedirectUri = `https://${edgeExtId}.chromiumapp.org/`;
   
   // Firefox identity redirect URI
   const firefoxSanitizedId = firefoxExtId.replace(/[@.]/g, "");
@@ -40,6 +43,7 @@ export function generateRedirectUris(config: Partial<PublicConfig> = {}): Redire
       "http://localhost:5173",
       "http://localhost:3000",
       `chrome-extension://${chromeExtId}`,
+      `chrome-extension://${edgeExtId}`,
     ])
   );
 
@@ -53,6 +57,7 @@ export function generateRedirectUris(config: Partial<PublicConfig> = {}): Redire
       "http://localhost:5173",
       "http://localhost:3000",
       `chrome-extension://${chromeExtId}`,
+      `chrome-extension://${edgeExtId}`,
       "moz-extension://*",
     ])
   );
@@ -60,6 +65,7 @@ export function generateRedirectUris(config: Partial<PublicConfig> = {}): Redire
   return {
     webAppRedirectUri,
     chromiumExtensionRedirectUri,
+    edgeExtensionRedirectUri,
     firefoxExtensionRedirectUri,
     supabaseAuthCallbackUri,
     authorizedOrigins,

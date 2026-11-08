@@ -8,9 +8,17 @@
   - Public Status: `https://status.genioussonu.me`
 - Current canonical version: **v0.2.0** (all workspace packages, manifests, web app, API headers, and docs in 100% sync)
 - Verified Release Checksums (v0.2.0):
-  - `kuracode-chrome-0.2.0.zip`: `beddb89c55a4c4f067b41704c7339a9390923ffa3f4065a92b36de363d0daff1`
-  - `kuracode-firefox-0.2.0.zip`: `48ac3c85e74d5e305e06da9238297e20a415258fedafaaddda75a31c9541204d`
-- Last green verification: `pnpm lint` (0 errors), `pnpm typecheck` (5 packages PASS), `pnpm test` (144/144 unit PASS across 4 packages), `playwright test` (login branding, download page, axe accessibility PASS, 2-user walkthrough PASS), `test:shipped-clean` (PASS), `pnpm test:client-secrets` (zero leaks) → **All gates green ✔**
+  - `kuracode-chrome-0.2.0.zip`: `4c62b012070fb9a3f9d614905dfa7b7f01cf6f39f53f9616f0b1d8ef3ca4ce43`
+  - `kuracode-edge-0.2.0.zip`: `f9d0c983975958dfdb433d361857795d02b3dbb3e50cbced0fc084948913210f`
+  - `kuracode-firefox-0.2.0.zip`: `00b4d876baf3cb60421f8d2a71b0a12000a83b4306b4c9ffa03723f2f5557ab5`
+- Microsoft Edge Add-ons Configuration:
+  - Product ID: `d6ed537b-0c92-4fec-a913-85e2146b2b0f`
+  - Store ID: `0RDCKDW32D90`
+  - CRX ID: `fagdlcciolamdbbfndgjibihkgoicink`
+  - Redirect URI: `https://fagdlcciolamdbbfndgjibihkgoicink.chromiumapp.org/`
+  - Public Key: Embedded in `packages/extension/manifest.edge.json` for deterministic unpacked / CRX ID generation
+  - Vercel Environment: Added across Production, Preview, and Development
+- Last green verification: `pnpm lint` (0 errors), `pnpm typecheck` (5 packages PASS), `pnpm test` (145/145 unit PASS across 4 packages), `playwright test` (login branding, download page, axe accessibility PASS), `test:shipped-clean` (PASS), `pnpm test:client-secrets` (zero leaks) → **All gates green ✔**
 - Package manager: **pnpm 12.16.1** | Node: **22.14.0** (pinned in `.nvmrc` and `engines`)
 
 ## Recent Accomplishments

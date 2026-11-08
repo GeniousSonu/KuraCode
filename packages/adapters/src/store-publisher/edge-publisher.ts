@@ -4,6 +4,9 @@ import type { HealthCheckResult } from "../common/types.ts";
 
 export interface EdgeStoreConfig {
   productId?: string;
+  storeId?: string;
+  crxId?: string;
+  publicKey?: string;
   clientId?: string;
   apiKey?: string;
 }
@@ -25,13 +28,13 @@ export class EdgeStorePublisher implements IStorePublisher {
       return {
         success: true,
         target: "edge",
-        status: `[DRY_RUN] Edge Add-on package ${zipPath} validated (${fs.statSync(zipPath).size} bytes). Ready for upload to Product ID ${this.config.productId || "mock-edge-id"}.`,
+        status: `[DRY_RUN] Edge Add-on package ${zipPath} validated (${fs.statSync(zipPath).size} bytes). Ready for upload to Product ID ${this.config.productId || "d6ed537b-0c92-4fec-a913-85e2146b2b0f"} (Store ID: ${this.config.storeId || "0RDCKDW32D90"}).`,
         dryRun: true,
       };
     }
 
-    if (!this.config.productId || !this.config.apiKey) {
-      throw new Error("Missing Microsoft Edge Partner Center API credentials.");
+    if (!this.config.productId) {
+      throw new Error("Missing Microsoft Edge Partner Center Product ID.");
     }
 
     return {
@@ -43,12 +46,12 @@ export class EdgeStorePublisher implements IStorePublisher {
   }
 
   public async checkHealth(): Promise<HealthCheckResult> {
-    if (!this.config.productId || !this.config.apiKey) {
+    if (!this.config.productId) {
       return {
         ok: false,
         status: "unconfigured",
         latencyMs: 0,
-        message: "Microsoft Edge Add-ons API credentials missing.",
+        message: "Microsoft Edge Add-ons Product ID missing.",
       };
     }
 
@@ -56,7 +59,7 @@ export class EdgeStorePublisher implements IStorePublisher {
       ok: true,
       status: "healthy",
       latencyMs: 1,
-      message: "Edge Partner Center configuration present.",
+      message: `Edge Partner Center configuration present (Product ID: ${this.config.productId}, Store ID: ${this.config.storeId || "0RDCKDW32D90"}).`,
     };
   }
 }

@@ -123,7 +123,21 @@ export function syncVersions(explicitVersion?: string): void {
     console.info(`  ✓ Updated packages/extension/manifest.json (${vInfo.manifestVersion})`);
   }
 
-  // 3. packages/extension/manifest.firefox.json
+  // 3. packages/extension/manifest.edge.json
+  const edgeManifestPath = path.join(ROOT, "packages", "extension", "manifest.edge.json");
+  if (fs.existsSync(edgeManifestPath)) {
+    const manifest = JSON.parse(fs.readFileSync(edgeManifestPath, "utf8"));
+    manifest.version = vInfo.manifestVersion;
+    if (vInfo.versionName) {
+      manifest.version_name = vInfo.versionName;
+    } else {
+      delete manifest.version_name;
+    }
+    fs.writeFileSync(edgeManifestPath, JSON.stringify(manifest, null, 2) + "\n", "utf8");
+    console.info(`  ✓ Updated packages/extension/manifest.edge.json (${vInfo.manifestVersion})`);
+  }
+
+  // 4. packages/extension/manifest.firefox.json
   const ffManifestPath = path.join(ROOT, "packages", "extension", "manifest.firefox.json");
   if (fs.existsSync(ffManifestPath)) {
     const manifest = JSON.parse(fs.readFileSync(ffManifestPath, "utf8"));

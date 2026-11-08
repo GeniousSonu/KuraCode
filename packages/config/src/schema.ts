@@ -15,6 +15,10 @@ export const PublicConfigSchema = z.object({
   PUBLIC_APP_URL: z.string().url().default("https://app.genioussonu.me"),
   PUBLIC_API_URL: z.string().url().default("http://localhost:3000"),
   PUBLIC_CHROME_EXTENSION_ID: z.string().optional().default("kmbodbaepkmhfeohkbfbkpmnnjfkknmg"),
+  PUBLIC_EDGE_EXTENSION_ID: z.string().optional().default("fagdlcciolamdbbfndgjibihkgoicink"),
+  PUBLIC_EDGE_STORE_ID: z.string().optional().default("0RDCKDW32D90"),
+  PUBLIC_EDGE_PRODUCT_ID: z.string().optional().default("d6ed537b-0c92-4fec-a913-85e2146b2b0f"),
+  PUBLIC_EDGE_PUBLIC_KEY: z.string().optional().default("MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqy64ckMlI6wUh0bM/NV3I/yhs3f7ICmp+1yQMzG81PwhlU1R9GUrBEntTMBvCSkz84gp/0l3q8c2qZlfd1PI0Zts5l2qm9VybbWM94nNZr9F0aDfLWxkWHUWaxs8rkRMhMSj7YIlrJpwMPL29viIE3EyEJWGzjyyAFLpLzUpkAfhMe0JJKkby1+tsKBBr570BrvF3RkBC7DyPG8acxwxMhkpudQnqk1rMN+Y/Wwezh2dIBjmrP22GIru8pIBBTHQzWrloW9BgptgxGOTscIT6d/0Y1uAFcKAlo15PVELFeSbqeban0AwCRZGjPE3iXZidBV+DVt/EY5vZVJLOA02nwIDAQAB"),
   PUBLIC_FIREFOX_EXTENSION_ID: z.string().optional().default("kuracode@sahinur.islam"),
   
   // Public OAuth Client IDs
@@ -100,6 +104,9 @@ export const CiConfigSchema = z.object({
   CHROME_REFRESH_TOKEN: z.string().optional(),
 
   EDGE_PRODUCT_ID: z.string().optional(),
+  EDGE_STORE_ID: z.string().optional(),
+  EDGE_CRX_ID: z.string().optional(),
+  EDGE_PUBLIC_KEY: z.string().optional(),
   EDGE_CLIENT_ID: z.string().optional(),
   EDGE_API_KEY: z.string().optional(),
 

@@ -44,6 +44,10 @@ if (fs.existsSync(redirectDocPath)) {
     console.error(`\x1b[31m✗ redirect-uris.md does not contain current Chromium redirect URI: ${uris.chromiumExtensionRedirectUri}\x1b[0m`);
     hasErrors = true;
   }
+  if (!docContent.includes(uris.edgeExtensionRedirectUri)) {
+    console.error(`\x1b[31m✗ redirect-uris.md does not contain current Edge redirect URI: ${uris.edgeExtensionRedirectUri}\x1b[0m`);
+    hasErrors = true;
+  }
   if (!docContent.includes(uris.webAppRedirectUri)) {
     console.error(`\x1b[31m✗ redirect-uris.md does not contain current web app redirect URI: ${uris.webAppRedirectUri}\x1b[0m`);
     hasErrors = true;

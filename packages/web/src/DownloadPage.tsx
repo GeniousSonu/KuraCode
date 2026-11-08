@@ -45,6 +45,7 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onNavigateHome }) =>
       id: 'edge',
       name: 'Microsoft Edge',
       status: 'Coming soon',
+      storeUrl: 'https://microsoftedge.microsoft.com/addons/detail/kuracode/0RDCKDW32D90',
       storeName: 'Edge Add-ons',
       icon: (
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -338,7 +339,7 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onNavigateHome }) =>
                   borderRadius: 6,
                 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                    <span style={{ fontWeight: 600, fontSize: 13 }}>Chrome / Edge / Brave</span>
+                    <span style={{ fontWeight: 600, fontSize: 13 }}>Chrome / Brave</span>
                     <a
                       href={`/downloads/kuracode-chrome-${WEB_APP_VERSION}.zip`}
                       download
@@ -348,10 +349,10 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onNavigateHome }) =>
                     </a>
                   </div>
                   <div style={{ fontSize: 11, fontFamily: 'monospace', color: 'var(--text-secondary, #94a3b8)', wordBreak: 'break-all' }}>
-                    SHA256: beddb89c55a4c4f067b41704c7339a9390923ffa3f4065a92b36de363d0daff1
+                    SHA256: 4c62b012070fb9a3f9d614905dfa7b7f01cf6f39f53f9616f0b1d8ef3ca4ce43
                   </div>
                   <button
-                    onClick={() => copyChecksum('beddb89c55a4c4f067b41704c7339a9390923ffa3f4065a92b36de363d0daff1', 'chrome')}
+                    onClick={() => copyChecksum('4c62b012070fb9a3f9d614905dfa7b7f01cf6f39f53f9616f0b1d8ef3ca4ce43', 'chrome')}
                     style={{
                       background: 'none',
                       border: 'none',
@@ -374,6 +375,42 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onNavigateHome }) =>
                   borderRadius: 6,
                 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                    <span style={{ fontWeight: 600, fontSize: 13 }}>Microsoft Edge</span>
+                    <a
+                      href={`/downloads/kuracode-edge-${WEB_APP_VERSION}.zip`}
+                      download
+                      style={{ color: 'var(--brand-primary, #00b96c)', textDecoration: 'none', fontSize: 12, fontWeight: 500 }}
+                    >
+                      Download ZIP
+                    </a>
+                  </div>
+                  <div style={{ fontSize: 11, fontFamily: 'monospace', color: 'var(--text-secondary, #94a3b8)', wordBreak: 'break-all' }}>
+                    SHA256: f9d0c983975958dfdb433d361857795d02b3dbb3e50cbced0fc084948913210f
+                  </div>
+                  <button
+                    onClick={() => copyChecksum('f9d0c983975958dfdb433d361857795d02b3dbb3e50cbced0fc084948913210f', 'edge')}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      color: 'var(--text-secondary, #94a3b8)',
+                      cursor: 'pointer',
+                      fontSize: 11,
+                      padding: 0,
+                      marginTop: 4,
+                      textDecoration: 'underline',
+                    }}
+                  >
+                    {copiedSha === 'edge' ? 'Copied' : 'Copy checksum'}
+                  </button>
+                </div>
+
+                <div style={{
+                  padding: 12,
+                  background: 'var(--bg-app, #0c0d10)',
+                  border: '1px solid var(--border-default, rgba(255,255,255,0.14))',
+                  borderRadius: 6,
+                }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
                     <span style={{ fontWeight: 600, fontSize: 13 }}>Firefox Developer / Nightly</span>
                     <a
                       href={`/downloads/kuracode-firefox-${WEB_APP_VERSION}.zip`}
@@ -384,10 +421,10 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onNavigateHome }) =>
                     </a>
                   </div>
                   <div style={{ fontSize: 11, fontFamily: 'monospace', color: 'var(--text-secondary, #94a3b8)', wordBreak: 'break-all' }}>
-                    SHA256: 48ac3c85e74d5e305e06da9238297e20a415258fedafaaddda75a31c9541204d
+                    SHA256: 00b4d876baf3cb60421f8d2a71b0a12000a83b4306b4c9ffa03723f2f5557ab5
                   </div>
                   <button
-                    onClick={() => copyChecksum('48ac3c85e74d5e305e06da9238297e20a415258fedafaaddda75a31c9541204d', 'firefox')}
+                    onClick={() => copyChecksum('00b4d876baf3cb60421f8d2a71b0a12000a83b4306b4c9ffa03723f2f5557ab5', 'firefox')}
                     style={{
                       background: 'none',
                       border: 'none',

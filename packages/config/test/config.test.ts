@@ -52,6 +52,8 @@ describe("@kuracode/config", () => {
       expect(res.config?.API_BASE_URL).toBe("https://api.genioussonu.me");
       expect(res.config?.STATUS_URL).toBe("https://status.genioussonu.me");
       expect(res.config?.PUBLIC_APP_URL).toBe("https://app.genioussonu.me");
+      expect(res.config?.PUBLIC_EDGE_EXTENSION_ID).toBe("fagdlcciolamdbbfndgjibihkgoicink");
+      expect(res.config?.PUBLIC_EDGE_STORE_ID).toBe("0RDCKDW32D90");
 
       const report = generateConfigReport({});
       expect(report.environment).toBe("development");
@@ -131,13 +133,16 @@ describe("@kuracode/config", () => {
     it("generates valid Chromium and web redirect URIs matching extension ID and single domain", () => {
       const uris = generateRedirectUris({
         PUBLIC_CHROME_EXTENSION_ID: "kmbodbaepkmhfeohkbfbkpmnnjfkknmg",
+        PUBLIC_EDGE_EXTENSION_ID: "fagdlcciolamdbbfndgjibihkgoicink",
         APP_BASE_URL: "https://app.genioussonu.me",
         HUB_BASE_URL: "https://app.genioussonu.me",
       });
 
       expect(uris.chromiumExtensionRedirectUri).toBe("https://kmbodbaepkmhfeohkbfbkpmnnjfkknmg.chromiumapp.org/");
+      expect(uris.edgeExtensionRedirectUri).toBe("https://fagdlcciolamdbbfndgjibihkgoicink.chromiumapp.org/");
       expect(uris.webAppRedirectUri).toBe("https://app.genioussonu.me/auth/callback");
       expect(uris.authorizedOrigins).toContain("https://app.genioussonu.me");
+      expect(uris.authorizedOrigins).toContain("chrome-extension://fagdlcciolamdbbfndgjibihkgoicink");
       expect(uris.corsOrigins).toContain("https://app.genioussonu.me");
     });
   });

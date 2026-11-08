@@ -7,6 +7,7 @@
   "scripts": {
     "build": "node build.mjs --target chrome",
     "build:chrome": "node build.mjs --target chrome",
+    "build:edge": "node build.mjs --target edge",
     "build:firefox": "node build.mjs --target firefox",
     "dev": "node build.mjs --target chrome --watch",
     "dev:chrome": "node build.mjs --target chrome --watch",

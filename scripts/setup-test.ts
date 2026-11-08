@@ -165,7 +165,10 @@ async function testService(service: string): Promise<HealthCheckResult> {
     }
     case "edge": {
       const publisher = new EdgeStorePublisher({
-        productId: process.env.EDGE_PRODUCT_ID,
+        productId: process.env.EDGE_PRODUCT_ID || process.env.PUBLIC_EDGE_PRODUCT_ID,
+        storeId: process.env.EDGE_STORE_ID || process.env.PUBLIC_EDGE_STORE_ID,
+        crxId: process.env.EDGE_CRX_ID || process.env.PUBLIC_EDGE_EXTENSION_ID,
+        publicKey: process.env.EDGE_PUBLIC_KEY || process.env.PUBLIC_EDGE_PUBLIC_KEY,
         clientId: process.env.EDGE_CLIENT_ID,
         apiKey: process.env.EDGE_API_KEY,
       });

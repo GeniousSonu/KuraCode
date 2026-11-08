@@ -36,13 +36,33 @@ This guide sets up official developer accounts for the three primary browser ext
 
 - **Account Signup:** [Microsoft Partner Center](https://partner.microsoft.com/dashboard/microsoftedge)
 - **Registration Fee:** Free.
+- **Configured Store Identifiers:**
+  - **Product ID:** `d6ed537b-0c92-4fec-a913-85e2146b2b0f`
+  - **Store ID:** `0RDCKDW32D90`
+  - **CRX ID (Extension ID):** `fagdlcciolamdbbfndgjibihkgoicink`
+  - **Store Listing URL:** `https://microsoftedge.microsoft.com/addons/detail/kuracode/0RDCKDW32D90`
+  - **Identity Redirect URI (OAuth):** `https://fagdlcciolamdbbfndgjibihkgoicink.chromiumapp.org/`
+  - **Public Key (PEM):**
+    ```
+    -----BEGIN PUBLIC KEY-----
+    MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqy64ckMlI6wUh0bM/NV3
+    I/yhs3f7ICmp+1yQMzG81PwhlU1R9GUrBEntTMBvCSkz84gp/0l3q8c2qZlfd1PI
+    0Zts5l2qm9VybbWM94nNZr9F0aDfLWxkWHUWaxs8rkRMhMSj7YIlrJpwMPL29viI
+    E3EyEJWGzjyyAFLpLzUpkAfhMe0JJKkby1+tsKBBr570BrvF3RkBC7DyPG8acxwx
+    MhkpudQnqk1rMN+Y/Wwezh2dIBjmrP22GIru8pIBBTHQzWrloW9BgptgxGOTscIT
+    6d/0Y1uAFcKAlo15PVELFeSbqeban0AwCRZGjPE3iXZidBV+DVt/EY5vZVJLOA02
+    nwIDAQAB
+    -----END PUBLIC KEY-----
+    ```
 - **Initial Submission:**
-  - Package: [`release/kuracode-edge-0.1.0.zip`](file:///home/dayshift/Pictures/extension%20tool/release/kuracode-edge-0.1.0.zip)
+  - Package: [`release/kuracode-edge-0.2.0.zip`](file:///g:/Code-Works/KuraCode/release/kuracode-edge-0.2.0.zip)
   - Store Asset: `brand/generated/store/edge-300.png`.
 - **Automated Publishing API:**
   - Go to Partner Center -> Settings -> Developer settings -> API keys.
   - Map to GitHub Environment `edge-addons`:
-    - `EDGE_PRODUCT_ID`
+    - `EDGE_PRODUCT_ID` (`d6ed537b-0c92-4fec-a913-85e2146b2b0f`)
+    - `EDGE_STORE_ID` (`0RDCKDW32D90`)
+    - `EDGE_CRX_ID` (`fagdlcciolamdbbfndgjibihkgoicink`)
     - `EDGE_CLIENT_ID`
     - `EDGE_API_KEY`
 

@@ -13,7 +13,8 @@ When configuring your OAuth 2.0 Web Client in [Google Cloud Console Credentials]
 | **Official Site Redirect** | `https://www.genioussonu.me/extensions/kuracode/auth/callback` | Canonical landing page OAuth redirect callback |
 | **Supabase Auth (Required)** | `https://iirewsgozaaznncczqba.supabase.co/auth/v1/callback` | Required by Supabase to complete Google sign-in |
 | **Vercel Production Web App** | `https://kuracode-web.vercel.app/auth/callback` | Standalone Vercel deployment callback |
-| **Chrome / Edge Extension** | `https://kmbodbaepkmhfeohkbfbkpmnnjfkknmg.chromiumapp.org/` | `chrome.identity.launchWebAuthFlow` callback |
+| **Chrome Extension** | `https://kmbodbaepkmhfeohkbfbkpmnnjfkknmg.chromiumapp.org/` | Chrome `chrome.identity.launchWebAuthFlow` callback |
+| **Microsoft Edge Extension** | `https://fagdlcciolamdbbfndgjibihkgoicink.chromiumapp.org/` | Edge `chrome.identity.launchWebAuthFlow` callback |
 | **Firefox Add-on** | `https://kuracodesahinurislam.extensions.allizom.org/` | Firefox WebAuthFlow callback |
 | **Local Web Dev** | `http://localhost:5173/auth/callback` | Local Vite dev server |
 
@@ -25,6 +26,7 @@ Add the following under **Authorized JavaScript origins** in Google Cloud Consol
 - `https://iirewsgozaaznncczqba.supabase.co`
 - `http://localhost:5173`
 - `chrome-extension://kmbodbaepkmhfeohkbfbkpmnnjfkknmg`
+- `chrome-extension://fagdlcciolamdbbfndgjibihkgoicink`
 
 ## 3. Supabase Auth Configuration
 
@@ -40,5 +42,6 @@ In [Supabase Dashboard > Authentication > URL Configuration](https://supabase.co
   - `https://app.genioussonu.me/**`
   - `https://kuracode-web.vercel.app/**`
   - `https://kmbodbaepkmhfeohkbfbkpmnnjfkknmg.chromiumapp.org/**`
+  - `https://fagdlcciolamdbbfndgjibihkgoicink.chromiumapp.org/**`
   - `https://kuracodesahinurislam.extensions.allizom.org/**`
   - `http://localhost:5173/**`
