@@ -114,6 +114,13 @@ export function SetupWizard() {
         missingVars: [],
       };
     }
+    if (env.VITE_PUBLIC_GITHUB_CLIENT_ID) {
+      caps["auth.github"] = {
+        ...caps["auth.github"],
+        status: "ENABLED",
+        missingVars: [],
+      };
+    }
     if (env.VITE_PUBLIC_SUPABASE_URL && env.VITE_PUBLIC_SUPABASE_ANON_KEY) {
       caps["db.cloud"] = {
         ...caps["db.cloud"],

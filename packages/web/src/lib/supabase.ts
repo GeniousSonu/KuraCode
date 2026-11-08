@@ -11,6 +11,7 @@ const supabaseKey = env.VITE_PUBLIC_SUPABASE_ANON_KEY;
  */
 export const isCloudConfigured = Boolean(supabaseUrl && supabaseKey);
 export const isGoogleConfigured = Boolean(env.VITE_PUBLIC_GOOGLE_CLIENT_ID);
+export const isGitHubConfigured = Boolean(env.VITE_PUBLIC_GITHUB_CLIENT_ID);
 
 /**
  * Supabase client instance or null if unconfigured (local-only mode).
@@ -25,6 +26,19 @@ export async function signInWithGoogle(): Promise<{ error: Error | null }> {
   }
   const { error } = await supabase.auth.signInWithOAuth({
     provider: "google",
+    options: {
+      redirectTo: `${window.location.origin}/auth/callback`,
+    },
+  });
+  return { error: error ? new Error(error.message) : null };
+}
+
+export async function signInWithGitHub(): Promise<{ error: Error | null }> {
+  if (!supabase) {
+    return { error: new Error("Cloud authentication is not configured.") };
+  }
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: "github",
     options: {
       redirectTo: `${window.location.origin}/auth/callback`,
     },

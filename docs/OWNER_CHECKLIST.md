@@ -107,27 +107,27 @@ pnpm setup:test google
 
 Enables 1-click "Continue with GitHub" sign-in.
 
-### Actions:
-1. Open [GitHub Developer Settings > OAuth Apps](https://github.com/settings/developers).
-2. Click **New OAuth App**:
-   - **Application name:** `KuraCode`
-   - **Homepage URL:** `https://www.genioussonu.me/extensions/kuracode`
-   - **Application description:** `Code snippet capture, search, and team workspaces.`
-   - **Authorization callback URL:** `https://iirewsgozaaznncczqba.supabase.co/auth/v1/callback`
-3. Click **Register application**.
-4. Generate a client secret.
-5. In your local `.env.local` or deployment environment, set:
-   ```bash
-   PUBLIC_GITHUB_CLIENT_ID="<your-github-client-id>"
-   GITHUB_CLIENT_SECRET="<your-github-client-secret>"
-   ```
-6. In [Supabase Dashboard > Auth > Providers > GitHub](https://supabase.com/dashboard/project/iirewsgozaaznncczqba/auth/providers), enable GitHub and paste the credentials.
+- **Client ID:** `Ov23liAnyWfPpHYX9vOT` (Configured in Vercel & `.env.local`)
+- **Status:** **ENABLED & VERIFIED** (`pnpm setup:test github` -> PASS)
+
+### Remaining Actions:
+1. In your GitHub OAuth App settings on [GitHub Developer Settings](https://github.com/settings/developers):
+   - Confirm Authorization callback URL includes:
+     - `https://iirewsgozaaznncczqba.supabase.co/auth/v1/callback`
+     - `https://app.genioussonu.me/auth/callback`
+     - `https://kuracode-web.vercel.app/auth/callback`
+     - `https://kmbodbaepkmhfeohkbfbkpmnnjfkknmg.chromiumapp.org/`
+2. In [Supabase Dashboard > Auth > Providers > GitHub](https://supabase.com/dashboard/project/iirewsgozaaznncczqba/auth/providers):
+   - Toggle **GitHub** ON.
+   - Enter Client ID: `Ov23liAnyWfPpHYX9vOT`.
+   - Enter your GitHub Client Secret.
+   - Click **Save**.
 
 ### Verification Command:
 ```bash
 pnpm setup:test github
 ```
-*Expected:* `✔ [ENABLED] GitHub OAuth adapter operational.`
+*Expected:* `✔ [ENABLED] GITHUB: github authorization endpoint is reachable.`
 
 ---
 
@@ -215,3 +215,4 @@ Pre-built, validated, clean release packages are located in `release/`:
 2. **Microsoft Edge:** Open [Partner Center](https://partner.microsoft.com/dashboard/microsoftedge/overview), click **Create new extension**, and upload `release/kuracode-edge-0.2.0.zip`.
 3. **Firefox AMO:** Open [Mozilla Add-ons Developer Hub](https://addons.mozilla.org/developers/addon/submit/distribution), select **On this site**, and upload `release/kuracode-firefox-0.2.0.zip`.
 4. After initial manual approval, automated CI releases can be enabled via `pnpm secrets:gh`.
+

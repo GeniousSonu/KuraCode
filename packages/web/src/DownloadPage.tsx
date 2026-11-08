@@ -370,3 +370,4 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onNavigateHome }) =>
     </div>
   );
 };
+

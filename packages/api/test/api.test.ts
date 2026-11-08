@@ -4,13 +4,20 @@ import type { Server } from "node:http";
 
 describe("@kuracode/api (Liveness, Readiness, Mock OIDC, Mail Catcher)", () => {
   let server: Server;
-  const PORT = 3456;
-  const BASE = `http://localhost:${PORT}`;
+  let PORT = 0;
+  let BASE = "";
 
   beforeAll(async () => {
-    process.env.PORT = String(PORT);
     server = createApiServer();
-    await new Promise<void>((resolve) => server.listen(PORT, resolve));
+    await new Promise<void>((resolve) => {
+      server.listen(0, () => {
+        const addr = server.address();
+        PORT = typeof addr === "object" && addr ? addr.port : 3456;
+        BASE = `http://localhost:${PORT}`;
+        process.env.PORT = String(PORT);
+        resolve();
+      });
+    });
   });
 
   afterAll(async () => {

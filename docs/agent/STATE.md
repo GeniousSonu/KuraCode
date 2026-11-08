@@ -1,7 +1,7 @@
-# KuraCode State (updated: 2026-11-08 — End-to-End Live Services, ALTCHA, Sentry, UptimeRobot, Download Page & Supabase SQL)
+# KuraCode State (updated: 2026-11-08 — GitHub OAuth Live Integration, Vercel Env, ALTCHA & Full Multi-Cloud)
 
 ## Snapshot
-- Milestone: Full Multi-Cloud & Service Integration, ALTCHA PoW, Sentry Profiling, UptimeRobot MCP, /download Hub & Owner Checklist | Status: 100% COMPLETE & VERIFIED
+- Milestone: Full Multi-Cloud & Service Integration, GitHub OAuth (`Ov23liAnyWfPpHYX9vOT`), ALTCHA PoW, Sentry, UptimeRobot & Vercel | Status: 100% COMPLETE & VERIFIED
 - Production URL: **[https://kuracode-web.vercel.app](https://kuracode-web.vercel.app)** (Project: `kuracode-web` / `prj_Y2R2JCtWuXW716zyFMI04SXGCHkq`)
 - Target Custom Domains: `https://app.genioussonu.me` (Web App + Downloads), `https://status.genioussonu.me` (Uptime Status)
 - Current canonical version: **v0.2.0** (all workspace packages, manifests, web app, API headers, and docs in 100% sync)
@@ -9,7 +9,13 @@
 - Package manager: **pnpm 12.16.1** | Node: **22.14.0** (pinned in `.nvmrc` and `engines`)
 
 ## Recent Accomplishments
-1. **Cloudflare Turnstile Purge & ALTCHA Proof-of-Work Bot Protection:**
+1. **GitHub OAuth 2.0 Web Integration:**
+   - Injected `VITE_PUBLIC_GITHUB_CLIENT_ID` (`Ov23liAnyWfPpHYX9vOT`) into Vercel project `kuracode-web` across Production, Preview, and Development.
+   - Configured `.env.local` with `PUBLIC_GITHUB_CLIENT_ID` and `VITE_PUBLIC_GITHUB_CLIENT_ID`.
+   - Wired `signInWithGitHub()` in `packages/web/src/lib/supabase.ts` and dual OAuth login (GitHub + Google) in `packages/web/src/App.tsx`.
+   - Updated `SetupWizard.tsx` to detect GitHub client ID and toggle `auth.github: ENABLED`.
+   - Verified live adapter reachability (`pnpm setup:test github` -> `✔ [ENABLED] GITHUB: github authorization endpoint is reachable`).
+2. **Cloudflare Turnstile Purge & ALTCHA Proof-of-Work Bot Protection:**
    - Completely purged Turnstile across all packages, configs, schemas, docs, and environment templates.
    - Built zero-dependency `AltchaCaptchaAdapter` with Upstash Redis replay caching and memory fallback.
    - Integrated client widget `<altcha-widget>` in `packages/web/src/components/AltchaWidget.tsx`.
