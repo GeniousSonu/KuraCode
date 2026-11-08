@@ -257,6 +257,23 @@ describe("@kuracode/adapters", () => {
       expect(health.status).toBe("unconfigured");
     });
 
+    it("UpstashRedisAdapter executes limit and health check when configured", async () => {
+      const url = process.env.UPSTASH_REDIS_REST_URL;
+      const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+      if (!url || !token) return;
+
+      const limiter = new UpstashRedisAdapter({ url, token });
+      const health = await limiter.checkHealth();
+      expect(health.ok).toBe(true);
+
+      const testId = `test_run_${Date.now()}`;
+      const res = await limiter.limit(testId, 5, 30);
+      expect(res.success).toBe(true);
+      expect(res.remaining).toBe(4);
+
+      await limiter.deleteKey(`ratelimit:${testId}`);
+    });
+
     it("MemoryRateLimiter enforces sliding window limits and key TTL", async () => {
       const limiter = new MemoryRateLimiter();
       // Allow 2 requests per 10 seconds

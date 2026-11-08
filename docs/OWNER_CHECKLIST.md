@@ -190,16 +190,17 @@ pnpm setup:test altcha
 
 ---
 
-## 8. Resend & Upstash Redis (Optional Enhancements)
+## 8. Upstash Redis & Resend
 
-- **Resend (Email invites):** When ready for transactional emails, generate an API key at [Resend.com](https://resend.com/) and set `RESEND_API_KEY` in `.env.local`. Until then, direct link copying is active.
-- **Upstash (Distributed rate limit cache):** Create a database at [Upstash.com](https://console.upstash.com/) and set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` in `.env.local`. Until then, local sliding-window in-memory rate limiting is active.
+- **Upstash Redis:** **ENABLED & OPERATIONAL** (`https://assured-tortoise-115421.upstash.io`). Configured in `.env.local` with live ping verified (940ms). Backs atomic rate-limiting counters and ALTCHA proof-of-work replay cache with TTL.
+- **Resend (Email invites):** When ready for transactional emails, generate an API key at [Resend.com](https://resend.com/) and set `RESEND_API_KEY` in `.env.local`. Until then, direct invitation link copying is active.
 
 ### Verification Commands:
 ```bash
-pnpm setup:test resend
 pnpm setup:test upstash
+pnpm setup:test resend
 ```
+*Expected for Upstash:* `✔ [ENABLED] UPSTASH: Upstash Redis ping successful.`
 
 ---
 

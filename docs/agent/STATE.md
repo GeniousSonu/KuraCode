@@ -1,15 +1,21 @@
-# KuraCode State (updated: 2026-11-08 — GitHub OAuth Live Integration, Vercel Env, ALTCHA & Full Multi-Cloud)
+# KuraCode State (updated: 2026-11-08 — Upstash Redis Operational, GitHub OAuth, ALTCHA & Multi-Cloud)
 
 ## Snapshot
-- Milestone: Full Multi-Cloud & Service Integration, GitHub OAuth (`Ov23liAnyWfPpHYX9vOT`), ALTCHA PoW, Sentry, UptimeRobot & Vercel | Status: 100% COMPLETE & VERIFIED
+- Milestone: Full Multi-Cloud & Service Integration, Upstash Redis (`assured-tortoise-115421`), GitHub OAuth (`Ov23liAnyWfPpHYX9vOT`), ALTCHA PoW, Sentry, UptimeRobot & Vercel | Status: 100% COMPLETE & VERIFIED
 - Production URL: **[https://kuracode-web.vercel.app](https://kuracode-web.vercel.app)** (Project: `kuracode-web` / `prj_Y2R2JCtWuXW716zyFMI04SXGCHkq`)
 - Target Custom Domains: `https://app.genioussonu.me` (Web App + Downloads), `https://status.genioussonu.me` (Uptime Status)
 - Current canonical version: **v0.2.0** (all workspace packages, manifests, web app, API headers, and docs in 100% sync)
-- Last green verification: `pnpm lint` (0 errors), `pnpm typecheck` (5 packages PASS), `pnpm test` (136/136 unit PASS across 4 packages), `playwright test` (smoke, brand, and interactive controls PASS), `pnpm release:check` (PASS), `pnpm test:release-contents` (all archives verified clean), `pnpm test:doc-drift` (PASS), `pnpm test:client-secrets` (zero leaks) → **All gates green ✔**
+- Last green verification: `pnpm lint` (0 errors), `pnpm typecheck` (5 packages PASS), `pnpm test` (137/137 unit PASS across 4 packages), `playwright test` (smoke, brand, and interactive controls PASS), `pnpm release:check` (PASS), `pnpm test:release-contents` (all archives verified clean), `pnpm test:doc-drift` (PASS), `pnpm test:client-secrets` (zero leaks) → **All gates green ✔**
 - Package manager: **pnpm 12.16.1** | Node: **22.14.0** (pinned in `.nvmrc` and `engines`)
 
 ## Recent Accomplishments
-1. **GitHub OAuth 2.0 Web Integration:**
+1. **Upstash Redis & Server JWT Configuration:**
+   - Configured `UPSTASH_REDIS_REST_URL` (`https://assured-tortoise-115421.upstash.io`) and `UPSTASH_REDIS_REST_TOKEN` in `.env.local`.
+   - Verified live Redis ping: `pnpm setup:test upstash` -> `✔ [ENABLED] UPSTASH: Upstash Redis ping successful (940ms)`.
+   - Flipped `ratelimit.redis` capability to `ENABLED` (now 9 out of 16 core capabilities enabled).
+   - Configured `JWT_SECRET`, `JWT_ISSUER` (`user:20302497:726`), and `SESSION_SECRET` for server-side token verification.
+   - Connected `AltchaCaptchaAdapter` to Upstash Redis for distributed replay attack prevention with 600-second TTL.
+2. **GitHub OAuth 2.0 Web Integration:**
    - Injected `VITE_PUBLIC_GITHUB_CLIENT_ID` (`Ov23liAnyWfPpHYX9vOT`) into Vercel project `kuracode-web` across Production, Preview, and Development.
    - Configured `.env.local` with `PUBLIC_GITHUB_CLIENT_ID` and `VITE_PUBLIC_GITHUB_CLIENT_ID`.
    - Wired `signInWithGitHub()` in `packages/web/src/lib/supabase.ts` and dual OAuth login (GitHub + Google) in `packages/web/src/App.tsx`.

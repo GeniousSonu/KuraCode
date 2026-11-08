@@ -21,7 +21,8 @@ This document audits all third-party integrations, credentials, service scopes, 
 | `SENTRY_DSN` | Sentry.io | Ingestion DSN (Org: `wefik-gx`) | `.env.local`, Server API | Server-Only Secret | ✔ Zero leak detected |
 | `ALTCHA_HMAC_KEY` | ALTCHA PoW | 32-byte SHA-256 HMAC Secret | `.env.local`, Server API | Server-Only Secret | ✔ Zero leak detected |
 | `RESEND_API_KEY` | Resend | Transactional Email | `.env.local` (Optional) | Server-Only Secret | ✔ Zero leak detected |
-| `UPSTASH_REDIS_REST_TOKEN` | Upstash Redis | Redis REST Token | `.env.local` (Optional) | Server-Only Secret | ✔ Zero leak detected |
+| `UPSTASH_REDIS_REST_TOKEN` | Upstash Redis | Redis REST Token (`assured-tortoise...`) | `.env.local` | Server-Only Secret | ✔ Zero leak detected |
+| `JWT_SECRET` / `JWT_ISSUER` | JWT Signatures | Server Token Signatures (`user:20302497:726`) | `.env.local` | Server-Only Secret | ✔ Zero leak detected |
 
 ---
 

@@ -70,6 +70,7 @@ export const ServerConfigSchema = z.object({
   // Session & JWT signing secrets
   SESSION_SECRET: z.string().min(16).default("dev-insecure-session-secret-change-in-prod"),
   JWT_SECRET: z.string().min(16).default("dev-insecure-jwt-secret-change-in-prod"),
+  JWT_ISSUER: z.string().optional(),
 
   // Sentry Server DSN & Auth Token (for release upload)
   SENTRY_SERVER_DSN: z.string().url().optional(),
