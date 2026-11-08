@@ -1,11 +1,14 @@
 # KuraCode Official Website & Landing Page Update Notes
+
 **Canonical URL:** `https://www.genioussonu.me/extensions/kuracode`  
-**Target Release:** v0.2.0 (Zero-Border Redesign, Real-time Sync, Workspaces & Credential Architecture)  
+**Target Release:** v0.3.0 (Unified Snippet Architecture, Duplicate Handling, Unsorted View & Trash Retention)  
 **Date:** November 2026  
-**Changelog Anchor:** `#v0-2-0`  
+**Changelog Anchor:** `#v0-3-0`  
 **Direct Download Links (Self-Hosted on app.genioussonu.me):**
-- Chromium (Chrome/Edge/Brave): `https://app.genioussonu.me/downloads/kuracode-chrome-0.2.0.zip`
-- Firefox: `https://app.genioussonu.me/downloads/kuracode-firefox-0.2.0.zip`
+
+- Chromium (Chrome/Edge/Brave): `https://app.genioussonu.me/downloads/kuracode-chrome-0.3.0.zip`
+- Microsoft Edge: `https://app.genioussonu.me/downloads/kuracode-edge-0.3.0.zip`
+- Firefox: `https://app.genioussonu.me/downloads/kuracode-firefox-0.3.0.zip`
 - Checksums: `https://app.genioussonu.me/downloads/SHA256SUMS.txt`
 
 ---
@@ -30,7 +33,9 @@ Replace previous baseline assets with the newly captured high-fidelity evidence 
 Update the site's Privacy Policy page (`/extensions/kuracode/privacy`) to reflect new optional cloud capabilities while preserving our absolute local-first guarantee:
 
 ### Core Declarations:
+
 1. **Local-First & Offline Independence:**
+
    - KuraCode does not require an account. 100% of local features (web capture, instant copy, local search, syntax cleaning, export) work completely offline without transmitting any snippet data.
 2. **Account & Cloud Sync (Optional):**
    - Cloud sync is strictly opt-in. When a user connects Google, GitHub, or Microsoft identities, snippet sync occurs via encrypted channels.
@@ -76,12 +81,15 @@ When updating the official privacy policy at `https://www.genioussonu.me/extensi
 ## 5. Feature Highlights Copy (Ready to Paste)
 
 ### Headline:
+
 > **The Senior Developer's Code Snippet Hub & Cross-Device Scratchpad**
 
 ### Subheadline:
+
 > Instant capture from Stack Overflow, GitHub, and docs. Clean formatting, semantic auto-titles, 4-digit quick-share codes, and encrypted cross-device sync. 100% offline-ready.
 
 ### 4 Key Value Props:
+
 1. **High-Density Compact Popup:** Fits 4+ code snippets at a glance without clutter. Semantic titles automatically generated from AST tokens (no more ambiguous raw code titles).
 2. **One-Click Primary Action:** Prominent 1-click copy with animated checkmark feedback. Secondary actions neatly organized in a 3-dot overflow menu with 8-second undo Trash.
 3. **4-Digit Quick Share & Team Workspaces:** Share any snippet in 2 seconds via temporary 4-digit codes, or collaborate in team Workspaces with strict tenant isolation and 6-digit invite codes (`KURA-xxxx`).
@@ -92,15 +100,18 @@ When updating the official privacy policy at `https://www.genioussonu.me/extensi
 ## 5. Workspaces, Typography & Code Viewer Enhancements
 
 ### 5.1 Workspaces & Unified Join Entry (`/join/<code>`)
+
 - Update the documentation and FAQ to refer strictly to **Workspaces** (not workplaces).
 - Direct join links (`https://www.genioussonu.me/extensions/kuracode/join/<code>`) automatically preview the workspace name, inviter, and role before confirming.
 - Brute-force protection locks out automated guessing after 5 failed attempts.
 
 ### 5.2 Zero-Tracking Bundled Typography
+
 - Emphasize in the privacy FAQ that KuraCode bundles local open-licensed fonts (Inter for UI, JetBrains Mono for code).
 - **Zero requests to Google Fonts or third-party CDNs.** Complete offline privacy and compliance with GDPR/German font ruling standards.
 
 ### 5.3 Responsive Code Viewer & Copy Fidelity
+
 - Code previews support user-toggleable Word Wrap (`white-space: pre-wrap`) and optional non-selectable line numbers.
 - Copying always produces byte-exact code matching the original text without line number contamination.
 
