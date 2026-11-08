@@ -47,11 +47,11 @@ describe("@kuracode/config", () => {
     it("validates default public config safely with config-driven hosts", () => {
       const res = validatePublicConfig({});
       expect(res.success).toBe(true);
-      expect(res.config?.APP_BASE_URL).toBe("https://kuracode.genioussonu.me");
+      expect(res.config?.APP_BASE_URL).toBe("https://app.genioussonu.me");
       expect(res.config?.HUB_BASE_URL).toBe("https://app.genioussonu.me");
       expect(res.config?.API_BASE_URL).toBe("https://api.genioussonu.me");
       expect(res.config?.STATUS_URL).toBe("https://status.genioussonu.me");
-      expect(res.config?.PUBLIC_APP_URL).toBe("https://kuracode.genioussonu.me");
+      expect(res.config?.PUBLIC_APP_URL).toBe("https://app.genioussonu.me");
 
       const report = generateConfigReport({});
       expect(report.environment).toBe("development");
@@ -60,17 +60,17 @@ describe("@kuracode/config", () => {
 
     it("generates correct strongly-typed app and hub URLs via getAppUrls", () => {
       const urls = getAppUrls({
-        APP_BASE_URL: "https://kuracode.genioussonu.me",
+        APP_BASE_URL: "https://app.genioussonu.me",
         HUB_BASE_URL: "https://app.genioussonu.me",
       });
 
-      expect(urls.appBaseUrl).toBe("https://kuracode.genioussonu.me");
+      expect(urls.appBaseUrl).toBe("https://app.genioussonu.me");
       expect(urls.hubBaseUrl).toBe("https://app.genioussonu.me");
-      expect(urls.dashboardUrl).toBe("https://kuracode.genioussonu.me/");
-      expect(urls.loginUrl).toBe("https://kuracode.genioussonu.me/login");
-      expect(urls.authCallbackUrl).toBe("https://kuracode.genioussonu.me/auth/callback");
-      expect(urls.joinUrl("INVITE-123")).toBe("https://kuracode.genioussonu.me/join/INVITE-123");
-      expect(urls.shareUrl("snip-456")).toBe("https://kuracode.genioussonu.me/s/snip-456");
+      expect(urls.dashboardUrl).toBe("https://app.genioussonu.me/");
+      expect(urls.loginUrl).toBe("https://app.genioussonu.me/login");
+      expect(urls.authCallbackUrl).toBe("https://app.genioussonu.me/auth/callback");
+      expect(urls.joinUrl("INVITE-123")).toBe("https://app.genioussonu.me/join/INVITE-123");
+      expect(urls.shareUrl("snip-456")).toBe("https://app.genioussonu.me/s/snip-456");
       expect(urls.homeUrl).toBe("https://app.genioussonu.me/extensions/kuracode");
       expect(urls.downloadUrl).toBe("https://app.genioussonu.me/download");
       expect(urls.privacyUrl).toBe("https://app.genioussonu.me/privacy");
@@ -128,18 +128,16 @@ describe("@kuracode/config", () => {
   });
 
   describe("Redirect URIs Generator", () => {
-    it("generates valid Chromium and web redirect URIs matching extension ID and host split", () => {
+    it("generates valid Chromium and web redirect URIs matching extension ID and single domain", () => {
       const uris = generateRedirectUris({
         PUBLIC_CHROME_EXTENSION_ID: "kmbodbaepkmhfeohkbfbkpmnnjfkknmg",
-        APP_BASE_URL: "https://kuracode.genioussonu.me",
+        APP_BASE_URL: "https://app.genioussonu.me",
         HUB_BASE_URL: "https://app.genioussonu.me",
       });
 
       expect(uris.chromiumExtensionRedirectUri).toBe("https://kmbodbaepkmhfeohkbfbkpmnnjfkknmg.chromiumapp.org/");
-      expect(uris.webAppRedirectUri).toBe("https://kuracode.genioussonu.me/auth/callback");
-      expect(uris.authorizedOrigins).toContain("https://kuracode.genioussonu.me");
+      expect(uris.webAppRedirectUri).toBe("https://app.genioussonu.me/auth/callback");
       expect(uris.authorizedOrigins).toContain("https://app.genioussonu.me");
-      expect(uris.corsOrigins).toContain("https://kuracode.genioussonu.me");
       expect(uris.corsOrigins).toContain("https://app.genioussonu.me");
     });
   });

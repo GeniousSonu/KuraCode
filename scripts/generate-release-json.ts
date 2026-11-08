@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Release Feed Generator (release.json)
- * Generates the public machine-readable distribution feed at https://kuracode.genioussonu.me/release.json
+ * Generates the public machine-readable distribution feed at https://app.genioussonu.me/release.json
  * Single Source of Truth: package.json, manifests, and @kuracode/config.
  */
 import fs from "node:fs";

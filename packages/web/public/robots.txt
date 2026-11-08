@@ -1,2 +1,6 @@
 User-agent: *
-Disallow: /
+Allow: /
+Allow: /download
+Disallow: /api/
+
+Sitemap: https://app.genioussonu.me/sitemap.xml

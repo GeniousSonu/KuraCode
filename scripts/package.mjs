@@ -143,4 +143,16 @@ const checksumFile = path.join(release, "SHA256SUMS.txt");
 await writeFile(checksumFile, checksumLines.join("\n") + "\n", "utf8");
 console.info(`  ✓ Checksums:     SHA256SUMS.txt (${checksumLines.length} files)`);
 
+// 7. Sync tester downloads to packages/web/public/downloads/
+const webPublicDownloads = path.join(root, "packages/web/public/downloads");
+await mkdir(webPublicDownloads, { recursive: true });
+fs.copyFileSync(chromeZip, path.join(webPublicDownloads, `kuracode-chrome-${version}.zip`));
+fs.copyFileSync(firefoxZip, path.join(webPublicDownloads, `kuracode-firefox-${version}.zip`));
+const testerChecksums = [
+  `${sha256File(chromeZip)}  kuracode-chrome-${version}.zip`,
+  `${sha256File(firefoxZip)}  kuracode-firefox-${version}.zip`,
+].join("\n") + "\n";
+await writeFile(path.join(webPublicDownloads, "SHA256SUMS.txt"), testerChecksums, "utf8");
+console.info(`  ✓ Web Downloads: Synced tester zips and SHA256SUMS.txt to web/public/downloads/`);
+
 console.info(`\n[package] All release artifacts generated cleanly in release/\n`);

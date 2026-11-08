@@ -52,7 +52,7 @@ export function getAppUrls(config?: Partial<PublicConfig>): AppUrls {
     getEnvVar("VITE_APP_BASE_URL") ||
     getEnvVar("PUBLIC_APP_URL") ||
     getEnvVar("VITE_PUBLIC_APP_URL") ||
-    "https://kuracode.genioussonu.me"
+    "https://app.genioussonu.me"
   ).replace(/\/$/, "");
 
   const hubBase = (

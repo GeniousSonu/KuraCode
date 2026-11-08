@@ -1,13 +1,15 @@
-# KuraCode State (updated: 2026-11-08 — Host Split to kuracode.genioussonu.me & Hub Preparation)
+# KuraCode State (updated: 2026-11-08 — Single Domain Consolidation on app.genioussonu.me)
 
 ## Snapshot
-- Milestone: KURACODE-HOST-SPLIT-001 (Config-Driven Host Split, Product Hub Hand-off, Release Feed, Contracts & Facts) | Status: 100% COMPLETE & VERIFIED
+- Milestone: KURACODE-SINGLE-DOMAIN-CONSOLIDATION (Single Authoritative Host on app.genioussonu.me, Tester Zips Sync & Verified Checksums) | Status: 100% COMPLETE & VERIFIED
 - Target Hosts:
-  - Functional Web App: **[https://kuracode.genioussonu.me](https://kuracode.genioussonu.me)** (Vercel Project `kuracode-web`)
-  - Product Hub: **[https://app.genioussonu.me](https://app.genioussonu.me)** (Dedicated catalog & docs for extensions and plugins)
+  - Unified Functional Web App & Download Hub: **[https://app.genioussonu.me](https://app.genioussonu.me)** (Vercel Project `kuracode-web`)
   - API Gateway: `https://api.genioussonu.me`
   - Public Status: `https://status.genioussonu.me`
 - Current canonical version: **v0.2.0** (all workspace packages, manifests, web app, API headers, and docs in 100% sync)
+- Verified Release Checksums (v0.2.0):
+  - `kuracode-chrome-0.2.0.zip`: `beddb89c55a4c4f067b41704c7339a9390923ffa3f4065a92b36de363d0daff1`
+  - `kuracode-firefox-0.2.0.zip`: `48ac3c85e74d5e305e06da9238297e20a415258fedafaaddda75a31c9541204d`
 - Last green verification: `pnpm lint` (0 errors), `pnpm typecheck` (5 packages PASS), `pnpm test` (144/144 unit PASS across 4 packages), `playwright test` (login branding, download page, axe accessibility PASS, 2-user walkthrough PASS), `test:shipped-clean` (PASS), `pnpm test:client-secrets` (zero leaks) → **All gates green ✔**
 - Package manager: **pnpm 12.16.1** | Node: **22.14.0** (pinned in `.nvmrc` and `engines`)
 

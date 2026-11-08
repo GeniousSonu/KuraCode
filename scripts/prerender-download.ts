@@ -144,14 +144,14 @@ const prerenderedBody = `
                 <span style="font-weight: 600; font-size: 13px;">Chrome / Edge / Brave</span>
                 <a href="/downloads/kuracode-chrome-0.2.0.zip" download style="color: var(--brand-primary, #00b96c); text-decoration: none; font-size: 12px; font-weight: 500;">Download ZIP</a>
               </div>
-              <div style="font-size: 11px; font-family: monospace; color: var(--text-secondary, #94a3b8); word-break: break-all;">SHA256: e8c697299bcdd3747ce83a6a8845c2e65fb9f0ac5e3ee1227cf7a55a743bed76</div>
+              <div style="font-size: 11px; font-family: monospace; color: var(--text-secondary, #94a3b8); word-break: break-all;">SHA256: beddb89c55a4c4f067b41704c7339a9390923ffa3f4065a92b36de363d0daff1</div>
             </div>
             <div style="padding: 12px; background: var(--bg-app, #0c0d10); border: 1px solid var(--border-default, rgba(255,255,255,0.14)); border-radius: 6px;">
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                 <span style="font-weight: 600; font-size: 13px;">Firefox Developer / Nightly</span>
                 <a href="/downloads/kuracode-firefox-0.2.0.zip" download style="color: var(--brand-primary, #00b96c); text-decoration: none; font-size: 12px; font-weight: 500;">Download ZIP</a>
               </div>
-              <div style="font-size: 11px; font-family: monospace; color: var(--text-secondary, #94a3b8); word-break: break-all;">SHA256: 5abb85e43331859c22646f85e7bbdaf4bf1e73eed57f7e0ae6d2aa22cd6f7749</div>
+              <div style="font-size: 11px; font-family: monospace; color: var(--text-secondary, #94a3b8); word-break: break-all;">SHA256: 48ac3c85e74d5e305e06da9238297e20a415258fedafaaddda75a31c9541204d</div>
             </div>
           </div>
         </div>

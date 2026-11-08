@@ -102,17 +102,17 @@ Reconciles the owner's domain plan for extensions and plugin download marketplac
 
 ---
 
-### Decision: Host Split Topology (KURACODE-HOST-SPLIT-001)
+### Decision: Single Consolidated Domain Topology on `app.genioussonu.me`
 
 - **Date**: 2026-11-08
-- **Context**: The owner designated `app.genioussonu.me` as the central Product Hub for all WordPress plugins and browser extensions. The functional KuraCode web app (dashboard, library, invites, `/join/*`, `/s/*`, settings, PWA) requires its own dedicated host.
+- **Context**: The owner explicitly consolidated all services onto `app.genioussonu.me` to avoid multi-domain sprawl, operational friction, and DNS confusion ("only app.genioussonu.me is enough. now kuracode one no need, make everything on app one").
 - **Decision**:
-  1. Functional Web App assigned to `https://kuracode.genioussonu.me` (Vercel project `kuracode-web`).
-  2. Product Hub assigned to `https://app.genioussonu.me` (Vercel project `app-site`).
-  3. All hosts are strictly config-driven via `APP_BASE_URL`, `HUB_BASE_URL`, `API_BASE_URL`, and `STATUS_URL` in `@kuracode/config`. Hardcoded `genioussonu.me` hostnames are strictly blocked by CI (`packages/config/test/no-hardcoded-hosts.test.ts`).
-  4. Web app host is marked private (`noindex, nofollow` headers and meta, `robots.txt` disallow-all).
-  5. Machine-readable distribution feed `https://kuracode.genioussonu.me/release.json` is generated at build time and served with CORS origin allowing `https://app.genioussonu.me`.
-  6. Functional routes historically on `app.genioussonu.me` (`/join/*`, `/login`, `/auth/*`, `/s/*`, etc.) are mapped to 308 permanent redirects in `shared/contracts/legacy-routes.md`.
+  1. `app.genioussonu.me` serves both the unified functional KuraCode web app (`/`, `/library`, `/login`, `/auth/*`, `/join/*`, `/s/*`, `/settings`, PWA) AND the distribution & download experience (`/download`), plus release metadata (`/release.json`).
+  2. `kuracode.genioussonu.me` is removed from active routing defaults and consolidated onto `app.genioussonu.me`.
+  3. All hosts remain strictly config-driven via `APP_BASE_URL` and `HUB_BASE_URL` in `@kuracode/config` (both defaulting to `https://app.genioussonu.me`).
+  4. Public routes (`/` and `/download`) are indexed via updated `sitemap.xml` and `robots.txt` on `app.genioussonu.me`.
+  5. Distribution artifacts (`kuracode-chrome-0.2.0.zip`, `kuracode-firefox-0.2.0.zip`) and `SHA256SUMS.txt` are hosted deterministically on `app.genioussonu.me/downloads/`.
+  6. Supabase URL configuration, Google OAuth credentials, and redirect URIs designate `https://app.genioussonu.me` as primary.
 
 
 
