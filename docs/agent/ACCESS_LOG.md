@@ -12,6 +12,7 @@ This document audits all third-party integrations, credentials, service scopes, 
 | `GOOGLE_CLIENT_SECRET` | Google Cloud OAuth | `openid`, `email`, `profile` | `.env.local`, Supabase Auth Dashboard | Server-Only Secret | ✔ Zero leak detected |
 | `VITE_PUBLIC_GOOGLE_CLIENT_ID` | Google Cloud OAuth | Public Client ID | `.env.local`, Vercel Web Project | Public Build Var | ✔ Permitted |
 | `VITE_PUBLIC_GITHUB_CLIENT_ID` | GitHub OAuth | Public Client ID (`Ov23li...`) | `.env.local`, Vercel Web Project | Public Build Var | ✔ Permitted |
+| `GITHUB_CLIENT_SECRET` | GitHub OAuth | Client Secret | `.env.local`, Vercel Server, Supabase Dashboard | Server-Only Secret | ✔ Zero leak detected |
 | `VITE_PUBLIC_FIREBASE_*` | Firebase / GA4 | Analytics (`G-N1481NLLEF`) | `.env.local`, Vercel Web Project | Public Build Var | ✔ Permitted |
 | `SUPABASE_DB_PASSWORD` | Supabase Postgres | Database admin / migration runner | `.env.local` | Server-Only Secret | ✔ Zero leak detected |
 | `VITE_PUBLIC_SUPABASE_URL` | Supabase Cloud | API URL (`iirewsgozaaznncczqba`) | `.env.local`, Vercel Web Project | Public Build Var | ✔ Permitted |

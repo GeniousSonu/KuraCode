@@ -15,9 +15,10 @@
    - Flipped `ratelimit.redis` capability to `ENABLED` (now 9 out of 16 core capabilities enabled).
    - Configured `JWT_SECRET`, `JWT_ISSUER` (`user:20302497:726`), and `SESSION_SECRET` for server-side token verification.
    - Connected `AltchaCaptchaAdapter` to Upstash Redis for distributed replay attack prevention with 600-second TTL.
-2. **GitHub OAuth 2.0 Web Integration:**
+2. **GitHub OAuth 2.0 Web & Secret Integration:**
    - Injected `VITE_PUBLIC_GITHUB_CLIENT_ID` (`Ov23liAnyWfPpHYX9vOT`) into Vercel project `kuracode-web` across Production, Preview, and Development.
-   - Configured `.env.local` with `PUBLIC_GITHUB_CLIENT_ID` and `VITE_PUBLIC_GITHUB_CLIENT_ID`.
+   - Injected `GITHUB_CLIENT_SECRET` into Vercel project `kuracode-web` as a server Secret environment variable.
+   - Configured root `.env.local` and `packages/api/.env.local` with `GITHUB_CLIENT_SECRET`.
    - Wired `signInWithGitHub()` in `packages/web/src/lib/supabase.ts` and dual OAuth login (GitHub + Google) in `packages/web/src/App.tsx`.
    - Updated `SetupWizard.tsx` to detect GitHub client ID and toggle `auth.github: ENABLED`.
    - Verified live adapter reachability (`pnpm setup:test github` -> `✔ [ENABLED] GITHUB: github authorization endpoint is reachable`).

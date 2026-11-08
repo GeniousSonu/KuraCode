@@ -108,6 +108,7 @@ pnpm setup:test google
 Enables 1-click "Continue with GitHub" sign-in.
 
 - **Client ID:** `Ov23liAnyWfPpHYX9vOT` (Configured in Vercel & `.env.local`)
+- **Client Secret:** Configured in Vercel Server & `.env.local`
 - **Status:** **ENABLED & VERIFIED** (`pnpm setup:test github` -> PASS)
 
 ### Remaining Actions:
