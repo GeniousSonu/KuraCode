@@ -34,7 +34,9 @@ This document defines the production hosting, database, authentication, real-tim
 ## 2. Infrastructure Stack & Verified Free-Tier Quotas
 
 ### 2.1 Cloudflare & ALTCHA (DNS, Edge Routing & PoW Protection)
+
 - **Role:** Web application DNS management, SSL termination, and self-hosted ALTCHA proof-of-work bot protection for public quick-share code claims.
+
 - **Verified Free-Tier Limits (Nov 2026):**
   - **Cloudflare DNS:** Unlimited queries, Anycast global routing.
   - **ALTCHA PoW:** Self-hosted open-source proof-of-work; unlimited evaluations, zero third-party tracking or per-request charges.
@@ -47,6 +49,7 @@ This document defines the production hosting, database, authentication, real-tim
 ---
 
 ### 2.2 Supabase (Database, Auth & Realtime Sync)
+
 - **Role:** Managed PostgreSQL 16 database with Row-Level Security (RLS) for tenant isolation, OAuth 2.0 / PKCE authentication, and WebSocket-based Realtime synchronization for workspaces.
 - **Verified Free-Tier Limits (Nov 2026):**
   - **Database Storage:** 500 MB PostgreSQL database.
@@ -74,6 +77,7 @@ This document defines the production hosting, database, authentication, real-tim
 ---
 
 ### 2.3 Resend / Postmark (Transactional Emails & Workspace Invites)
+
 - **Role:** Sending workspace invitation emails and login magic links.
 - **Verified Free-Tier Limits (Nov 2026):**
   - **Resend:** 3,000 emails per month (100 emails per day), 1 custom domain.
@@ -86,6 +90,7 @@ This document defines the production hosting, database, authentication, real-tim
 ---
 
 ### 2.4 Upstash Redis (Rate Limiting & Quick-Code Ephemeral Cache)
+
 - **Role:** Atomic rate limiting and 15-minute TTL storage for 4-digit quick-share codes.
 - **Verified Free-Tier Limits (Nov 2026):**
   - **Commands:** 10,000 commands per day.
@@ -99,6 +104,7 @@ This document defines the production hosting, database, authentication, real-tim
 ---
 
 ### 2.5 GitHub Actions (CI/CD Quality Gates & Release Packaging)
+
 - **Role:** Automated PR verification, nightly cross-browser testing, SBOM generation, and store release artifact builds.
 - **Verified Limits:** 2,000 free minutes per month for private repositories; unlimited for public.
 
