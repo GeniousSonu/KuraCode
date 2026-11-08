@@ -64,7 +64,7 @@
     "@kuracode/adapters": "workspace:*",
     "@kuracode/config": "workspace:*",
     "@types/pg": "^8.23.1",
-    "archiver": "^7.0.1",
+    "archiver": "^8.0.0",
     "eslint": "^10.14.0",
     "globals": "^17.14.0",
     "husky": "^9.1.7",
