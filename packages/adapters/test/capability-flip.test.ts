@@ -102,5 +102,12 @@ describe("Dynamic Capability Switcher & Graceful Fallback", () => {
     const withoutUptime = evaluateCapabilities({});
     expect(withoutUptime["uptime.status"].status).toBe("DEGRADED");
   });
+
+  it("dynamically flips 'uptime.status' to ENABLED when UptimeRobot API key is supplied", () => {
+    const withUptimeKey = evaluateCapabilities({
+      UPTIMEROBOT_API_KEY: "ur_read_only_key_123",
+    });
+    expect(withUptimeKey["uptime.status"].status).toBe("ENABLED");
+  });
 });
 

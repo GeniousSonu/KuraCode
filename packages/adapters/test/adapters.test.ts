@@ -17,6 +17,7 @@ import {
   NoopErrorReporter,
   scrubErrorPayload,
   MockStatusReporter,
+  UptimeRobotReporter,
   ChromeStorePublisher,
   MockStorePublisher,
 } from "../src/index.ts";
@@ -293,6 +294,62 @@ describe("@kuracode/adapters", () => {
       expect(readiness.liveness).toBe(true);
       expect(readiness.readiness).toBe(true);
       expect(readiness.capabilities["auth.github"]).toBe("ENABLED");
+    });
+
+    it("UptimeRobotReporter returns unconfigured when neither heartbeat nor apiKey is provided", async () => {
+      const reporter = new UptimeRobotReporter({ getCapabilities: () => ({}) });
+      const health = await reporter.checkHealth();
+      expect(health.ok).toBe(false);
+      expect(health.status).toBe("unconfigured");
+    });
+
+    it("UptimeRobotReporter verifies heartbeat url with GET request", async () => {
+      const originalFetch = globalThis.fetch;
+      globalThis.fetch = (async (url: string) => {
+        expect(url).toBe("https://heartbeat.uptimerobot.com/test-id");
+        return { ok: true, status: 200 } as any;
+      }) as any;
+
+      try {
+        const reporter = new UptimeRobotReporter({
+          heartbeatUrl: "https://heartbeat.uptimerobot.com/test-id",
+          getCapabilities: () => ({}),
+        });
+        const health = await reporter.checkHealth();
+        expect(health.ok).toBe(true);
+        expect(health.status).toBe("healthy");
+      } finally {
+        globalThis.fetch = originalFetch;
+      }
+    });
+
+    it("UptimeRobotReporter verifies apiKey against getAccountDetails", async () => {
+      const originalFetch = globalThis.fetch;
+      globalThis.fetch = (async (url: string, opts: any) => {
+        expect(url).toBe("https://api.uptimerobot.com/v2/getAccountDetails");
+        expect(opts.method).toBe("POST");
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            stat: "ok",
+            account: { email: "owner@kuracode.app", total_monitors_count: 2 },
+          }),
+        } as any;
+      }) as any;
+
+      try {
+        const reporter = new UptimeRobotReporter({
+          apiKey: "u123456-abcdef",
+          getCapabilities: () => ({}),
+        });
+        const health = await reporter.checkHealth();
+        expect(health.ok).toBe(true);
+        expect(health.status).toBe("healthy");
+        expect(health.message).toContain("UptimeRobot API key verified");
+      } finally {
+        globalThis.fetch = originalFetch;
+      }
     });
   });
 

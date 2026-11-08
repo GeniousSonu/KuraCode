@@ -189,14 +189,25 @@ export function evaluateCapabilities(env: Partial<FullEnv> = process.env as any)
       "Local structured console logging and diagnostic bundle export",
       "docs/setup/06-sentry.md"
     ),
-    "uptime.status": check(
-      "uptime.status",
-      "External uptime monitoring and public status page via UptimeRobot",
-      "DISABLE_UPTIME_STATUS",
-      ["UPTIMEROBOT_HEARTBEAT_URL"],
-      "Built-in /healthz and /readyz liveness/readiness probes",
-      "docs/setup/08-uptimerobot.md"
-    ),
+    "uptime.status": (() => {
+      const base = check(
+        "uptime.status",
+        "External uptime monitoring and public status page via UptimeRobot",
+        "DISABLE_UPTIME_STATUS",
+        ["UPTIMEROBOT_HEARTBEAT_URL"],
+        "Built-in /healthz and /readyz liveness/readiness probes",
+        "docs/setup/08-uptimerobot.md"
+      );
+      if (base.status === "DISABLED_BY_OWNER") return base;
+      if (env.UPTIMEROBOT_API_KEY && env.UPTIMEROBOT_API_KEY.trim() !== "") {
+        return {
+          ...base,
+          status: "ENABLED",
+          missingVars: [],
+        };
+      }
+      return base;
+    })(),
     "store.chrome": check(
       "store.chrome",
       "Automated publication to Chrome Web Store via Chrome Web Store API",

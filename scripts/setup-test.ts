@@ -118,6 +118,7 @@ async function testService(service: string): Promise<HealthCheckResult> {
     case "uptimerobot": {
       const adapter = new UptimeRobotReporter({
         heartbeatUrl: process.env.UPTIMEROBOT_HEARTBEAT_URL,
+        apiKey: process.env.UPTIMEROBOT_API_KEY,
         getCapabilities: () => ({}),
       });
       return adapter.checkHealth();

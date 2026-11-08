@@ -9,6 +9,9 @@
     },
     "vercel": {
       "serverUrl": "https://mcp.vercel.com"
+    },
+    "uptimerobot": {
+      "url": "https://mcp.uptimerobot.com/mcp"
     }
   }
 }
