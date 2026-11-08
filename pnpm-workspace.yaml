@@ -6,3 +6,4 @@ allowBuilds:
   libxmljs2: true
   "@firebase/util": true
   protobufjs: true
+  "@sentry/node-cpu-profiler": true

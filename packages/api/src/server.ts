@@ -2,6 +2,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { evaluateCapabilities, generateRedirectUris } from "@kuracode/config";
 import { MockMailCatcher, StubCaptchaVerifier, AltchaCaptchaAdapter } from "@kuracode/adapters";
 import { API_SERVER_VERSION } from "./version.ts";
+import { initSentry, triggerSentryTestVerification } from "./sentry.ts";
 
 const PORT = Number(process.env.PORT || 3000);
 const mailCatcher = new MockMailCatcher();
@@ -12,6 +13,7 @@ const altchaVerifier = new AltchaCaptchaAdapter({
 const startTime = Date.now();
 
 export function createApiServer() {
+  initSentry();
   const uris = generateRedirectUris();
 
   return createServer(async (req: IncomingMessage, res: ServerResponse) => {
@@ -179,6 +181,16 @@ export function createApiServer() {
       const payload = body.altcha || body.payload || body.response || "";
       const result = await altchaVerifier.verifyToken(payload);
       return sendJson(result.success ? 200 : 400, result);
+    }
+
+    // --- 7. SENTRY VERIFICATION TRIGGER ---
+    if (url.pathname === "/api/sentry/test-error" && method === "POST") {
+      const result = await triggerSentryTestVerification();
+      return sendJson(200, {
+        success: true,
+        message: "Test error and trace captured by Sentry",
+        ...result,
+      });
     }
 
     // Not found

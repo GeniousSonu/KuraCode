@@ -136,5 +136,15 @@ describe("@kuracode/api (Liveness, Readiness, Mock OIDC, Mail Catcher)", () => {
     const verifyData = (await verifyRes.json()) as any;
     expect(verifyData.success).toBe(true);
   });
+
+  it("POST /api/sentry/test-error executes verification span and captures exception", async () => {
+    const res = await fetch(`${BASE}/api/sentry/test-error`, {
+      method: "POST",
+    });
+    expect(res.status).toBe(200);
+    const data = (await res.json()) as any;
+    expect(data.success).toBe(true);
+    expect(data.spanName).toBe("My First Test Span");
+  });
 });
 
