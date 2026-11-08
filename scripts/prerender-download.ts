@@ -25,7 +25,7 @@ const structuredData = {
   "name": "KuraCode",
   "operatingSystem": "All",
   "applicationCategory": "DeveloperApplication",
-  "softwareVersion": "0.2.0",
+  "softwareVersion": "0.3.0",
   "offers": {
     "@type": "Offer",
     "price": "0",
@@ -110,7 +110,7 @@ const prerenderedBody = `
     <p style="font-size: 13px; color: var(--text-secondary, #94a3b8); margin: 0 0 32px 4px;">For Brave, Opera, Vivaldi, and Arc, use the Chrome version. Safari: Planned.</p>
 
     <section aria-label="Version information" style="display: flex; flex-wrap: wrap; align-items: center; gap: 20px; padding: 12px 16px; background: var(--bg-surface, #14171c); border: 1px solid var(--border-subtle, rgba(255,255,255,0.08)); border-radius: 6px; font-size: 12px; color: var(--text-secondary, #94a3b8); margin-bottom: 32px;">
-      <div><span style="color: var(--text-secondary, #94a3b8); margin-right: 6px;">Version</span><span style="color: var(--text-primary, #f1f5f9); font-weight: 500;">v0.2.0</span></div>
+      <div><span style="color: var(--text-secondary, #94a3b8); margin-right: 6px;">Version</span><span style="color: var(--text-primary, #f1f5f9); font-weight: 500;">v0.3.0</span></div>
       <div><span style="color: var(--text-secondary, #94a3b8); margin-right: 6px;">Release date</span><span style="color: var(--text-primary, #f1f5f9);">November 2026</span></div>
       <div><span style="color: var(--text-secondary, #94a3b8); margin-right: 6px;">Compatibility</span><span>Chromium 114+, Firefox 115+</span></div>
       <div style="margin-left: auto;"><a href="${urls.changelogUrl}" target="_blank" rel="noreferrer" style="color: var(--brand-primary, #00b96c); text-decoration: none; font-weight: 500;">What's new</a></div>
@@ -135,30 +135,30 @@ const prerenderedBody = `
 
     <section aria-label="Manual tester builds" style="margin-bottom: 48px;">
       <details style="background: var(--bg-surface, #14171c); border: 1px solid var(--border-subtle, rgba(255,255,255,0.08)); border-radius: 6px; padding: 12px 16px; font-size: 13px;">
-        <summary style="font-weight: 500; cursor: pointer; color: var(--text-secondary, #94a3b8); outline: none;">Manual install for testers (v0.2.0)</summary>
+        <summary style="font-weight: 500; cursor: pointer; color: var(--text-secondary, #94a3b8); outline: none;">Manual install for testers (v0.3.0)</summary>
         <div style="margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border-subtle, rgba(255,255,255,0.08));">
           <p style="margin: 0 0 16px 0; font-size: 12px; color: var(--text-secondary, #94a3b8);">For testing only. Sideloaded extensions do not update automatically.</p>
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-bottom: 16px;">
             <div style="padding: 12px; background: var(--bg-app, #0c0d10); border: 1px solid var(--border-default, rgba(255,255,255,0.14)); border-radius: 6px;">
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                 <span style="font-weight: 600; font-size: 13px;">Chrome / Brave</span>
-                <a href="/downloads/kuracode-chrome-0.2.0.zip" download style="color: var(--brand-primary, #00b96c); text-decoration: none; font-size: 12px; font-weight: 500;">Download ZIP</a>
+                <a href="/downloads/kuracode-chrome-0.3.0.zip" download style="color: var(--brand-primary, #00b96c); text-decoration: none; font-size: 12px; font-weight: 500;">Download ZIP</a>
               </div>
-              <div style="font-size: 11px; font-family: monospace; color: var(--text-secondary, #94a3b8); word-break: break-all;">SHA256: 927a288a9032d64fc22ededc050be9f710f3d86291c68fe5840c53adb95f9f8a</div>
+              <div style="font-size: 11px; font-family: monospace; color: var(--text-secondary, #94a3b8); word-break: break-all;">SHA256: 500b62a81fad8f8c5699be530a34fd1ee7d4e047808e11d1bc301f47fe8b2125</div>
             </div>
             <div style="padding: 12px; background: var(--bg-app, #0c0d10); border: 1px solid var(--border-default, rgba(255,255,255,0.14)); border-radius: 6px;">
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                 <span style="font-weight: 600; font-size: 13px;">Microsoft Edge</span>
-                <a href="/downloads/kuracode-edge-0.2.0.zip" download style="color: var(--brand-primary, #00b96c); text-decoration: none; font-size: 12px; font-weight: 500;">Download ZIP</a>
+                <a href="/downloads/kuracode-edge-0.3.0.zip" download style="color: var(--brand-primary, #00b96c); text-decoration: none; font-size: 12px; font-weight: 500;">Download ZIP</a>
               </div>
-              <div style="font-size: 11px; font-family: monospace; color: var(--text-secondary, #94a3b8); word-break: break-all;">SHA256: 481eb84f9fcb8b7db334e8cd8daff7f527232855759b21a1a020dcab31a315e3</div>
+              <div style="font-size: 11px; font-family: monospace; color: var(--text-secondary, #94a3b8); word-break: break-all;">SHA256: 53774a15945a33da0e6b2c98419ead7ea747359bf3c4b6a5526c449eb81424ea</div>
             </div>
             <div style="padding: 12px; background: var(--bg-app, #0c0d10); border: 1px solid var(--border-default, rgba(255,255,255,0.14)); border-radius: 6px;">
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                 <span style="font-weight: 600; font-size: 13px;">Firefox Developer / Nightly</span>
-                <a href="/downloads/kuracode-firefox-0.2.0.zip" download style="color: var(--brand-primary, #00b96c); text-decoration: none; font-size: 12px; font-weight: 500;">Download ZIP</a>
+                <a href="/downloads/kuracode-firefox-0.3.0.zip" download style="color: var(--brand-primary, #00b96c); text-decoration: none; font-size: 12px; font-weight: 500;">Download ZIP</a>
               </div>
-              <div style="font-size: 11px; font-family: monospace; color: var(--text-secondary, #94a3b8); word-break: break-all;">SHA256: 7f40aabf9c9e9c66a3a1d607fd941b2343877c954d320c3a6b03257cf5cdfa2d</div>
+              <div style="font-size: 11px; font-family: monospace; color: var(--text-secondary, #94a3b8); word-break: break-all;">SHA256: 485c277e1f6db6405000328b82515e778eb40ebd6099a21cd6b1fc0482e08bf2</div>
             </div>
           </div>
         </div>

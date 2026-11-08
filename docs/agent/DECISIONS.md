@@ -171,4 +171,18 @@
   5. *Cloudflare Pages Compatibility:* Provided `packages/web/public/_redirects` (`/* /index.html 200`) for seamless zero-code host switching.
 
 
+## #18 Unified Snippet Model & Elimination of Background Clipboard Capture (MODEL-001)
+
+- Date: 2026-11-09 | Status: accepted
+- Context: Establishing a single, unambiguous mental model across all KuraCode clients, extension surfaces, APIs, and the planned desktop app.
+- Decision:
+  1. *Single Content Type:* KuraCode has ONE content type: **Snippets**, saved on purpose and kept until deleted. Zero automatic clipboard history anywhere.
+  2. *Explicit User Gestures:* Clipboard reading occurs strictly upon explicit user click or hotkey. Zero background listeners or polling.
+  3. *Duplicate Detection (`DUP-*`):* Normalizes line endings and whitespace for comparison only, hashes within the active workspace, and displays an "Already saved" dialog with [Open], [Save anyway], and [Cancel].
+  4. *Unsorted Smart View (`UNS-*`):* Computed view of unassigned snippets in the active workspace.
+  5. *Trash Retention (`TRASH-*`):* Moving to Trash initiates an 8s undo window. Retention period (7, 30 default, 90 days) applies strictly to deleted items.
+  6. *Plan Limits (`PLAN-*`):* Config-driven limits: Free (500 synced snippets / 2 devices), Pro (50,000 synced snippets / 4 devices). Exceeding limits keeps items saved locally without locks or data loss.
+  7. *Migration (`MIG-*`):* Converts non-expired clipboard items into snippets with `origin: paste`. Flagged secrets remain local-only.
+
+
 

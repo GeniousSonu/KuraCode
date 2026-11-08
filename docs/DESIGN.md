@@ -145,7 +145,7 @@ To eliminate generic default fonts (Arial/Helvetica/Times/Segoe) and comply with
 ├─────────────────────────────────────────────────────────────────┤
 │ [ 🔍 Search snippets, tags, websites...                 Esc ]   │  36px Search
 ├─────────────────────────────────────────────────────────────────┤
-│ [All (24) ▾]  [Language: All ▾]  [Sort: Recent ▾]   [+ Save Clip]│  32px Toolbar
+│ [All] [Code] [Text] [Pinned] [Unsorted]              [+ Save Clip]│  32px Filter / Save
 ├─────────────────────────────────────────────────────────────────┤  (Fixed)
 │                                                                 │
 │  TODAY                                                          │  Small Muted
@@ -176,7 +176,24 @@ To eliminate generic default fonts (Arial/Helvetica/Times/Segoe) and comply with
 └─────────────────────────────────────────────────────────────────┘  Scrollable List
 ```
 
-### 4.1 Snippet Card Metrics Target
+### 4.1 Views & Navigation Hierarchy (MODEL-001)
+1. **Snippets (Default):** Unified library with filter chips: `All`, `Code`, `Text`, `Pinned`, and `Unsorted`.
+2. **Groups:** Organized collections and tag categories.
+3. **Trash:** Soft-deleted snippets with countdown to auto-purge, `[Restore]` and `[Delete permanently]`.
+4. **Settings:** Trash retention (7, 30 default, 90 days), duplicate handling (Ask, Always allow, Skip), and usage meter.
+
+### 4.2 Save Flows & Duplicate Prompt (`DUP-*`)
+- **Save Flows:**
+  - `+ Save Clip` button in search/toolbar row (reads clipboard on explicit user gesture).
+  - Global hotkeys (`Ctrl+Shift+S` for selection, `Ctrl+Shift+V` for clipboard).
+  - "Paste to save" textarea in empty states.
+- **Duplicate Prompt Dialog:**
+  - Title: "Already saved"
+  - Body: "An identical snippet already exists in this workspace."
+  - Actions: **[Open]** (reveals existing item), **[Save anyway]** (persists copy), **[Cancel]** (aborts).
+- **Feedback Toast:** "Saved to Unsorted (<WorkspaceName>)" with `[Undo]` and `[Move to group]`.
+
+### 4.3 Snippet Card Metrics Target
 - Collapsed height: **110px – 125px** (down from baseline 185px-227px).
 - Visible cards at default 480px popup height: **At least 4 cards** visible without scrolling.
 - Single obvious primary action: `[ ⧉ Copy ]` with 1.5s morph to `[ ✔ Copied ]`.

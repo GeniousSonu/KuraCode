@@ -35,11 +35,11 @@ Update the site's Privacy Policy page (`/extensions/kuracode/privacy`) to reflec
 2. **Account & Cloud Sync (Optional):**
    - Cloud sync is strictly opt-in. When a user connects Google, GitHub, or Microsoft identities, snippet sync occurs via encrypted channels.
    - All server communications use TLS 1.3 with rotating refresh tokens and Hybrid Logical Clock causality tracking.
-3. **Clipboard Hub Privacy Safeguards:**
-   - **Disabled by default:** Clipboard Hub network sync is never active upon installation; it requires explicit user activation via a clear consent dialog.
-   - **Local Secret Scanner:** All clipboard text is scanned on-device by an entropy and regex scanner (detecting AWS keys, GitHub tokens, database credentials, OpenAI keys) before any upload. Items flagged with secrets are blocked from network transmission.
-   - **Private Browsing Isolation:** Text copied within private/incognito windows or password inputs is strictly excluded from capture.
-   - **Retention & Ephemeral Storage:** Clipboard entries expire automatically after 30 days (customizable down to 1 hour), unless pinned by the user. Deletions propagate across all linked devices immediately.
+3. **Zero Automatic Clipboard History (MODEL-001):**
+   - **Explicit Saves Only:** KuraCode has zero automatic clipboard history. Nothing is recorded or stored unless the user explicitly saves it (shortcut, right-click, inline button, '+ Save clipboard' button, or paste box).
+   - **Duplicate Protection:** Content-hashed duplicate detection warns users if identical code already exists in the target workspace.
+   - **Trash & Soft Deletion:** Deleted snippets are kept in Trash for 30 days by default (options: 7, 30, 90 days) before permanent purge, with instant undo.
+   - **Local Secret Scanner:** Snippets are scanned on-device prior to syncing; flagged items are kept local-only with warning badges.
 
 ---
 
@@ -52,9 +52,8 @@ Provide these exact justifications on the website FAQ and in the Chrome/Firefox/
 | `activeTab` | Allows capturing code from the current tab only when the user explicitly triggers a capture via hotkey, context menu, or inline button. Never monitors browsing history. |
 | `contextMenus` | Adds a right-click "Save snippet to KuraCode" shortcut in the browser context menu. |
 | `storage` & `unlimitedStorage` | Persists user snippets, tags, and settings locally in browser IndexedDB/storage without artificial size constraints. |
-| `identity` | Powers standards-compliant OAuth 2.0 PKCE authentication with Google, GitHub, and Microsoft directly through browser-native identity providers. |
+| `identity` | Powers standards-compliant OAuth 2.0 PKCE authentication with Google and GitHub directly through browser-native identity providers. |
 | `clipboardWrite` | Copies snippet code or quick share codes to the system clipboard upon clicking the primary "Copy" button. |
-| `clipboardRead` *(Optional)* | Dynamically requested only if the user explicitly enables "Clipboard Hub - Send to my devices". |
 
 ---
 

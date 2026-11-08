@@ -3,8 +3,9 @@
  * Local-first by default, uses chrome.storage.local via namespaced keys.
  * Supports workspace partitioning (null = Personal Space) and active workspace persistence.
  */
-import type { Snippet } from './types';
+import type { Snippet, SnippetOrigin } from './types';
 import type { Workspace } from './workspaces';
+import { computeContentHash } from './hash';
 
 const KEY = 'kuracode.snippets.v1';
 const ACTIVE_WS_KEY = 'kuracode.active_workspace.v1';
@@ -56,13 +57,68 @@ export async function listAllSnippets(): Promise<Snippet[]> {
   });
 }
 
-export async function listSnippets(workspaceId?: string | null): Promise<Snippet[]> {
+export async function listSnippets(
+  workspaceId?: string | null,
+  includeTrash: boolean = false,
+): Promise<Snippet[]> {
   const all = await listAllSnippets();
-  if (workspaceId === undefined) {
-    return all;
+  const targetId = workspaceId === undefined ? undefined : (workspaceId ?? null);
+  return all.filter((s) => {
+    if (!includeTrash && s.deletedAt) return false;
+    if (targetId !== undefined && (s.workspaceId ?? null) !== targetId) return false;
+    return true;
+  });
+}
+
+export async function listTrash(workspaceId?: string | null): Promise<Snippet[]> {
+  const all = await listAllSnippets();
+  const targetId = workspaceId === undefined ? undefined : (workspaceId ?? null);
+  return all.filter((s) => {
+    if (!s.deletedAt) return false;
+    if (targetId !== undefined && (s.workspaceId ?? null) !== targetId) return false;
+    return true;
+  });
+}
+
+export async function moveToTrash(id: string): Promise<Snippet | undefined> {
+  return updateSnippet(id, { deletedAt: Date.now() });
+}
+
+export async function restoreFromTrash(id: string): Promise<Snippet | undefined> {
+  const cur = await getSnippet(id);
+  if (!cur) return undefined;
+  const next: Snippet = { ...cur, deletedAt: null, updatedAt: Date.now() };
+  await saveSnippet(next);
+  return next;
+}
+
+export async function permanentDeleteSnippet(id: string): Promise<void> {
+  const all = await listAllSnippets();
+  await chrome.storage.local.set({ [KEY]: all.filter((s) => s.id !== id) });
+}
+
+export async function emptyTrash(workspaceId?: string | null): Promise<number> {
+  const all = await listAllSnippets();
+  const targetId = workspaceId === undefined ? undefined : (workspaceId ?? null);
+  const remaining = all.filter((s) => {
+    if (!s.deletedAt) return true;
+    if (targetId !== undefined && (s.workspaceId ?? null) !== targetId) return true;
+    return false;
+  });
+  const removed = all.length - remaining.length;
+  await chrome.storage.local.set({ [KEY]: remaining });
+  return removed;
+}
+
+export async function purgeExpiredTrash(retentionDays: number = 30): Promise<number> {
+  const all = await listAllSnippets();
+  const cutoff = Date.now() - retentionDays * 86400000;
+  const remaining = all.filter((s) => !s.deletedAt || s.deletedAt > cutoff);
+  const purged = all.length - remaining.length;
+  if (purged > 0) {
+    await chrome.storage.local.set({ [KEY]: remaining });
   }
-  const targetId = workspaceId ?? null;
-  return all.filter((s) => (s.workspaceId ?? null) === targetId);
+  return purged;
 }
 
 export async function getSnippet(id: string): Promise<Snippet | undefined> {
@@ -76,6 +132,7 @@ export async function saveSnippet(snippet: Snippet): Promise<void> {
   const normalized: Snippet = {
     ...snippet,
     workspaceId: snippet.workspaceId ?? null,
+    contentHash: snippet.contentHash || computeContentHash(snippet.code || snippet.raw || ''),
   };
 
   if (idx >= 0) {
@@ -88,8 +145,7 @@ export async function saveSnippet(snippet: Snippet): Promise<void> {
 }
 
 export async function deleteSnippet(id: string): Promise<void> {
-  const all = await listAllSnippets();
-  await chrome.storage.local.set({ [KEY]: all.filter((s) => s.id !== id) });
+  await moveToTrash(id);
 }
 
 export async function updateSnippet(
@@ -119,21 +175,35 @@ export function makeSnippet(partial: {
   workspaceId?: string | null;
   tags?: string[];
   pinned?: boolean;
+  origin?: SnippetOrigin;
+  contentHash?: string;
+  deletedAt?: number | null;
+  localOnly?: boolean;
+  hasSecretWarning?: boolean;
 }): Snippet {
   const now = Date.now();
+  const code = partial.code || '';
   return {
     id: newId(),
     workspaceId: partial.workspaceId ?? null,
     title: partial.title || 'Untitled snippet',
-    code: partial.code,
-    raw: partial.raw,
+    code,
+    raw: partial.raw || code,
     language: partial.language || 'text',
     note: undefined,
     tags: partial.tags ?? [],
     collection: undefined,
     favorite: false,
     pinned: partial.pinned ?? false,
-    context: partial.context,
+    origin: partial.origin || 'paste',
+    contentHash: partial.contentHash || computeContentHash(code),
+    deletedAt: partial.deletedAt ?? null,
+    localOnly: partial.localOnly ?? false,
+    hasSecretWarning: partial.hasSecretWarning ?? false,
+    context: {
+      ...partial.context,
+      origin: partial.origin || partial.context?.origin || 'paste',
+    },
     status: 'draft',
     createdAt: now,
     updatedAt: now,

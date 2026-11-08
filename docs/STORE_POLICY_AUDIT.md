@@ -18,7 +18,7 @@ This document provides a comprehensive policy self-audit verifying that KuraCode
   - `activeTab`: Used instead of broad persistent tab monitoring. Captures code context only when explicitly invoked by user action.
   - `contextMenus`: Used only for snippet capture entry point via right-click menu.
   - `clipboardWrite`: Used only when the user explicitly clicks the primary "Copy" snippet button or quick-code copy.
-  - `clipboardRead` *(Optional)*: Dynamically requested only when the user explicitly enables "Clipboard Hub - Send to my devices". Never requested at installation.
+  - Zero Background Clipboard Recording: KuraCode does not request persistent `clipboardRead` in its manifest and does not run background clipboard watchers. Clipboard reads occur exclusively during transient user gestures (such as clicking the '+ Save clipboard' button).
   - `storage` & `unlimitedStorage`: Used solely for local snippet and preference persistence in IndexedDB.
   - `identity`: Uses browser-native OAuth 2.0 PKCE flow (`chrome.identity.launchWebAuthFlow` / `browser.identity.launchWebAuthFlow`) to authenticate without exposing credentials to page scripts.
   - `<all_urls>` / Content Script Matching: Limited strictly to injecting the scoped shadow-DOM Save button on `<pre>` elements without altering host DOM styles.
@@ -40,7 +40,7 @@ This document provides a comprehensive policy self-audit verifying that KuraCode
 - **Compliance Status:** **COMPLIANT**
   - **Zero Telemetry:** No analytics SDKs (Google Analytics, Sentry, Mixpanel, etc.) are embedded.
   - **Local-First Functional Guarantee:** Extension operates at 100% capacity offline without requiring user registration or login.
-  - **Explicit Consent for Sync:** Clipboard sync is disabled by default; turning it on presents a clear consent modal detailing data handling, retention limits, and deletion.
+  - **Explicit Actions Only:** Zero background clipboard history or recording. Snippets are saved on purpose only when the user explicitly triggers a save action. Soft-deleted snippets in Trash are purged after 30 days (configurable to 7, 30, or 90 days in Settings).
   - **Pre-Upload Secret Scanner:** Built-in scanner runs on-device prior to syncing clipboard or quick-code items, flagging and blocking AWS keys, GitHub tokens, database passwords, and private keys from network transmission.
   - **Private Browsing Isolation:** Text copied within private/incognito windows or password inputs is strictly excluded from capture.
   - Mozilla `data_collection_permissions = { required: ["none"] }` declared explicitly in `manifest.firefox.json`.

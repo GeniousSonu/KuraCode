@@ -24,7 +24,21 @@ Highlight any code snippet on any webpage and press:
 A feedback notification confirms the snippet has been saved to your active workspace with syntax auto-detection.
 
 ### 1.3 Quick Save from Clipboard
-Copied code from your IDE, terminal, or Slack? Open the KuraCode popup or side panel and click **`+ Save Clip`** in the toolbar. KuraCode reads the clipboard, detects the language, generates a readable semantic title, and stores it instantly.
+Copied code from your IDE, terminal, or chat? Open the KuraCode popup or side panel and click **`+ Save Clip`** in the toolbar, or press `Ctrl + Shift + V` (`⌘ + Shift + V` on macOS). KuraCode reads the clipboard strictly upon your gesture, detects the language, generates a readable semantic title, and stores it in **Unsorted** in your active workspace.
+> *Note:* KuraCode saves only what you choose to save. There is zero automatic background clipboard history.
+
+### 1.4 Paste to Save Box
+In any empty state, a convenient "Paste to save" box allows pasting code directly without navigating away.
+
+### 1.5 Duplicate Protection
+When saving code that already exists in your active workspace, KuraCode warns you with an **Already saved** prompt:
+- **Open:** Navigates directly to the existing snippet.
+- **Save anyway:** Saves an additional copy.
+- **Cancel:** Aborts the operation without duplicate clutter.
+You can configure duplicate preferences in Settings (Ask, Always allow, or Skip).
+
+### 1.6 Trash & Soft Deletion
+Deleting a snippet moves it to **Trash** with an 8-second instant Undo toast. Items in Trash remain recoverable for 30 days (configurable to 7, 30, or 90 days in Settings) before automatic purge.
 
 ---
 

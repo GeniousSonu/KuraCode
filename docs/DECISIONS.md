@@ -114,5 +114,25 @@ Reconciles the owner's domain plan for extensions and plugin download marketplac
   5. Distribution artifacts (`kuracode-chrome-0.2.0.zip`, `kuracode-firefox-0.2.0.zip`) and `SHA256SUMS.txt` are hosted deterministically on `app.genioussonu.me/downloads/`.
   6. Supabase URL configuration, Google OAuth credentials, and redirect URIs designate `https://app.genioussonu.me` as primary.
 
+---
+
+### Decision: Unified Snippet Model (TASK MODEL-001)
+
+- **Date**: 2026-11-09
+- **Context**: KuraCode has ONE content type: Snippets, saved on purpose and kept until the user deletes them. Automatic clipboard history is removed across extension, web app, backend, and planned desktop app.
+- **Reasons**:
+  1. *Privacy:* No background clipboard watching, polling, or accidental capturing of credentials or private text.
+  2. *Simpler Store Disclosures:* Clean, unequivocal privacy statements for Chrome Web Store, Microsoft Edge Add-ons, and Mozilla AMO.
+  3. *Honest Plan Limits:* Limits mean what they say (Free: 500 synced snippets / 2 devices; Pro: 50,000 synced snippets / 4 devices). Limits never delete or lock data; excess items stay local-only.
+  4. *Zero Wayland Capture Issues:* Eliminates Linux Wayland compositor background-clipboard restrictions.
+  5. *Clear User Mental Model:* One concept for developers — code you saved deliberately.
+- **Architectural Rules**:
+  1. *Explicit Saves Only:* Saved via selection, code_block inline button, explicit '+ Save clipboard' button (reading clipboard only on user gesture), or the 'Paste to save' box.
+  2. *Smart Views:* "Unsorted" is a dynamic computed view of snippets with no group or tags.
+  3. *Duplicate Handling:* Normalizes line endings and whitespace for comparison only (stored code stays exact), hashes within active workspace, and prompts user ("Already saved" with Open / Save anyway / Cancel).
+  4. *Trash Retention:* Deleting moves to Trash with 8s undo. Configurable auto-purge (7, 30 default, 90 days) applies strictly to items already in Trash.
+  5. *Safe Migration:* Legacy clipboard items convert to snippets (`origin: paste`) in Unsorted. Flagged secrets stay local-only with warning badges.
+
+
 
 

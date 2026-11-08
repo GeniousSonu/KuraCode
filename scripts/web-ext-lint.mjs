@@ -47,10 +47,11 @@ if (!gecko?.id) {
 }
 
 try {
+  const npxCmd = process.platform === "win32" ? "npx.cmd" : "npx";
   execFileSync(
-    "npx",
+    npxCmd,
     ["--yes", "web-ext", "lint", "--source-dir", dir, "--no-input"],
-    { stdio: "inherit" },
+    { stdio: "inherit", shell: process.platform === "win32" },
   );
 } catch (err) {
   process.exit(err.status ?? 1);

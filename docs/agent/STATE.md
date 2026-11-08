@@ -1,16 +1,18 @@
-# KuraCode State (updated: 2026-11-08 — Single Domain Consolidation on app.genioussonu.me)
+# KuraCode State (updated: 2026-11-09 — MODEL-001 Unified Snippet Architecture & v0.3.0 Release)
 
 ## Snapshot
-- Milestone: KURACODE-SINGLE-DOMAIN-CONSOLIDATION (Single Authoritative Host on app.genioussonu.me, Tester Zips Sync & Verified Checksums) | Status: 100% COMPLETE & VERIFIED
+- Milestone: TASK MODEL-001 — Unified Snippet Architecture (Saved on Purpose, Kept Until Deleted), Zero Automatic Clipboard History, Duplicate Handling, Unsorted View, and Trash Retention | Status: 100% COMPLETE & VERIFIED
 - Target Hosts:
   - Unified Functional Web App & Download Hub: **[https://app.genioussonu.me](https://app.genioussonu.me)** (Vercel Project `kuracode-web`)
   - API Gateway: `https://api.genioussonu.me`
   - Public Status: `https://status.genioussonu.me`
-- Current canonical version: **v0.2.0** (all workspace packages, manifests, web app, API headers, and docs in 100% sync)
-- Verified Release Checksums (v0.2.0):
-  - `kuracode-chrome-0.2.0.zip`: `927a288a9032d64fc22ededc050be9f710f3d86291c68fe5840c53adb95f9f8a`
-  - `kuracode-edge-0.2.0.zip`: `481eb84f9fcb8b7db334e8cd8daff7f527232855759b21a1a020dcab31a315e3`
-  - `kuracode-firefox-0.2.0.zip`: `7f40aabf9c9e9c66a3a1d607fd941b2343877c954d320c3a6b03257cf5cdfa2d`
+- Current canonical version: **v0.3.0** (all workspace packages, manifests, web app, API headers, and docs in 100% sync)
+- Verified Release Checksums (v0.3.0):
+  - `kuracode-chrome-0.3.0.zip`: `500b62a81fad8f8c5699be530a34fd1ee7d4e047808e11d1bc301f47fe8b2125`
+  - `kuracode-edge-0.3.0.zip`: `53774a15945a33da0e6b2c98419ead7ea747359bf3c4b6a5526c449eb81424ea`
+  - `kuracode-firefox-0.3.0.zip`: `485c277e1f6db6405000328b82515e778eb40ebd6099a21cd6b1fc0482e08bf2`
+  - `kuracode-source-0.3.0.zip`: `36419999f1a0d19cc705e0210de611c05a9d6c7ed8c87848fca0ffe4ac57ce0e`
+  - `kuracode-sbom-0.3.0.json`: `53450601df97a2bc24e9c0385bc5fc58600657785f60fdc2cf1dedd67724c87b`
 - Microsoft Edge Add-ons Configuration:
   - Product ID: `d6ed537b-0c92-4fec-a913-85e2146b2b0f`
   - Store ID: `0RDCKDW32D90`
@@ -21,10 +23,39 @@
   - Redirect URI: `https://fagdlcciolamdbbfndgjibihkgoicink.chromiumapp.org/`
   - Public Key: Embedded in `packages/extension/manifest.edge.json` for deterministic unpacked / CRX ID generation
   - Vercel Environment: Added across Production, Preview, and Development
-- Last green verification: `pnpm lint` (0 errors), `pnpm typecheck` (5 packages PASS), `pnpm test` (145/145 unit PASS across 4 packages), `playwright test` (login branding, download page, axe accessibility PASS), `test:shipped-clean` (PASS), `pnpm test:client-secrets` (zero leaks) → **All gates green ✔**
+- Last green verification: `pnpm lint` (0 errors), `pnpm typecheck` (5 packages PASS), `pnpm test` (164/164 unit PASS across 4 packages), `playwright test` (36/36 tests PASS including visual regressions, axe-core, multi-user walkthrough, login branding, download page), `test:shipped-clean` (PASS), `pnpm test:client-secrets` (zero leaks) → **All gates green ✔**
 - Package manager: **pnpm 12.16.1** | Node: **22.14.0** (pinned in `.nvmrc` and `engines`)
 
 ## Recent Accomplishments
+1. **TASK MODEL-001 — Unified Snippet Architecture & Sunset of Automatic Clipboard History:**
+   - **One Core Concept:** KuraCode now has exactly ONE content type across extension, web app, backend, and desktop: Snippets, saved on purpose and kept until deleted. Zero automatic clipboard history anywhere.
+   - **Data Model & Schema Migration:**
+     - Added `origin` (`'selection' | 'code_block' | 'paste' | 'import' | 'desktop_hotkey' | 'shared_import'`), `content_hash` (FNV-1a 64-bit deterministic hash with whitespace normalization), and `deleted_at` (soft deletes / trash retention) to Snippets.
+     - Created `docs/setup/supabase-migration-MODEL-001.sql` with unique index `snippets_workspace_content_hash_idx` on non-deleted snippets.
+     - Updated consolidated `docs/setup/supabase-run-this.sql` and `supabase/migrations/20261105000001_initial_schema.sql`.
+   - **Client Migration & Legacy Sync Compatibility:**
+     - Built idempotent `migrateClipboardItemsToSnippets`: safely converts legacy items to snippets, marks excess over plan limits as `localOnly: true` (never losing user data), flags suspected secrets with warning badge, and displays migration banner.
+     - Updated `SyncEngine.handleIncomingMutation`: converts any legacy `clipboard_items` mutations into read-only Snippets without error or sync breakdown.
+   - **Duplicate Detection & Handling (`findDuplicateInWorkspace`):**
+     - Computes deterministic FNV-1a 64-bit content hash after stripping leading/trailing blank lines while preserving indentation.
+     - Supported duplicate modes: `ask` (modal prompting `[Open existing]`, `[Save anyway]`, `[Cancel]`), `allow`, `skip`.
+   - **Trash & Soft Deletion Lifecycle:**
+     - Implemented `moveToTrash`, `restoreFromTrash`, `listTrash`, `permanentDeleteSnippet`, `emptyTrash`, and `purgeExpiredTrash` with configurable retention (7, 30, or 90 days).
+     - Added 8-second undo toast in both extension and web app.
+   - **Unsorted View & Group Organization:**
+     - Added "Unsorted" filter chip/tab showing snippets with no group assigned (`groupId == null || groupId === ""`).
+     - Added Move to Group modal in extension library and web app.
+   - **Zero-Diff Permissions & Manifests:**
+     - Reading clipboard happens exclusively on user action (`saveClipBtn.addEventListener("click", ...)`). Zero changes to `permissions` in `manifest.json`, `manifest.edge.json`, and `manifest.firefox.json`.
+   - **Desktop Architecture & Linux Matrix:**
+     - Authored `docs/DESKTOP-001.md` and `docs/LINUX_MATRIX.md` specifying focus-first explicit paste behavior across Wayland and X11 without global clipboard background polling.
+   - **Version Bump & Release Artifacts:**
+     - Bumped to `v0.3.0` across all workspace packages, manifests, and version sources.
+     - Built and packaged clean distribution zips (`kuracode-chrome-0.3.0.zip`, `kuracode-edge-0.3.0.zip`, `kuracode-firefox-0.3.0.zip`, `kuracode-source-0.3.0.zip`, `kuracode-sbom-0.3.0.json`) with verified SHA256 sums in `release/` and `packages/web/public/downloads/`.
+   - **Full Documentation & Cross-Project Contract Alignment:**
+     - Updated PRD, ARCHITECTURE, DESIGN, USER_GUIDE, PARITY, STORE_POLICY_AUDIT, and PRIVACY.
+     - Marked CLIP-1..7 REMOVED/MERGED; added SNIP-1, SNIP-2, DUP-1, DUP-2, UNS-1, MIG-1, PLAN-1, TRASH-1; regenerated 96 features in `features.json` and `FEATURES.md`.
+     - Filed cross-request `2026-11-09-kuracode-extension-to-app-site-and-portfolio-model-001-unified-snippet-architecture.md`.
 1. **Config-Driven Host Split (KURACODE-HOST-SPLIT-001):**
    - Added typed config keys `APP_BASE_URL` (`https://kuracode.genioussonu.me`), `HUB_BASE_URL` (`https://app.genioussonu.me`), `API_BASE_URL` (`https://api.genioussonu.me`), and `STATUS_URL` (`https://status.genioussonu.me`) in `@kuracode/config`.
    - Built typed URL factory (`getAppUrls()`) driving all navigation, deep links, invites, and policy URLs across web app and extension.

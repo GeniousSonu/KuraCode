@@ -1129,6 +1129,182 @@
         font-size: 11px;
         color: var(--text-muted);
       }
+
+      /* Top Navigation Bar */
+      .kura-top-nav {
+        display: flex;
+        border-bottom: 1px solid var(--border-subtle);
+        background: var(--bg-surface);
+        padding: 0 4px;
+      }
+      .kura-nav-tab {
+        background: transparent;
+        border: none;
+        border-bottom: 2px solid transparent;
+        color: var(--text-secondary);
+        font: 500 12px var(--font-ui);
+        padding: 8px 12px;
+        cursor: pointer;
+        transition: all 0.15s ease;
+      }
+      .kura-nav-tab:hover {
+        color: var(--text-primary);
+      }
+      .kura-nav-tab.active {
+        color: var(--brand-primary);
+        border-bottom-color: var(--brand-primary);
+      }
+
+      /* Migration & Notices */
+      .kura-migration-notice {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: var(--bg-surface-elevated);
+        border-left: 3px solid var(--brand-primary);
+        padding: 8px 12px;
+        font-size: 11px;
+        color: var(--text-primary);
+        gap: 8px;
+      }
+      .kura-notice-dismiss {
+        background: transparent;
+        border: none;
+        color: var(--text-muted);
+        cursor: pointer;
+        font-size: 12px;
+      }
+
+      /* Paste-to-Save Box & Microcopy */
+      .kura-paste-save-box {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        width: 100%;
+        max-width: 320px;
+        margin-top: 12px;
+      }
+      .kura-paste-textarea {
+        width: 100%;
+        background: var(--bg-code);
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-sm);
+        color: var(--text-primary);
+        font: 400 12px "JetBrains Mono", monospace;
+        padding: 8px;
+        resize: vertical;
+        outline: none;
+        box-sizing: border-box;
+      }
+      .kura-paste-textarea:focus-visible {
+        outline: 2px solid var(--border-focus);
+      }
+      .kura-empty-microcopy {
+        font-size: 11px;
+        color: var(--text-muted);
+        text-align: center;
+        line-height: 1.5;
+        margin-top: 12px;
+        max-width: 300px;
+      }
+      .kura-privacy-note {
+        font-size: 10px;
+        color: var(--brand-primary);
+        margin-top: 6px;
+      }
+
+      /* Trash & Groups Views */
+      .kura-trash-banner, .kura-groups-banner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 16px;
+        background: var(--bg-surface);
+        border-bottom: 1px solid var(--border-subtle);
+      }
+      .kura-trash-banner-title {
+        font-weight: 600;
+        font-size: 13px;
+        color: var(--text-primary);
+        display: block;
+      }
+      .kura-trash-banner-desc {
+        font-size: 11px;
+        color: var(--text-muted);
+        display: block;
+      }
+      .kura-trash-row, .kura-group-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--border-subtle);
+        gap: 8px;
+      }
+      .kura-trash-title, .kura-group-name {
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--text-primary);
+      }
+      .kura-trash-meta, .kura-group-count {
+        font-size: 11px;
+        color: var(--text-muted);
+      }
+      .kura-trash-actions {
+        display: flex;
+        gap: 6px;
+      }
+
+      /* Settings Usage Meter & Selects */
+      .kura-setting-select {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-sm);
+        color: var(--text-primary);
+        font: 400 12px var(--font-ui);
+        padding: 4px 8px;
+        outline: none;
+      }
+      .kura-usage-meter-wrap {
+        padding: 8px 0;
+        border-top: 1px solid var(--border-subtle);
+        margin-top: 4px;
+      }
+      .kura-usage-bar-bg {
+        height: 6px;
+        background: var(--bg-surface);
+        border-radius: 3px;
+        overflow: hidden;
+        margin-top: 6px;
+      }
+      .kura-usage-bar-fill {
+        height: 100%;
+        background: var(--brand-primary);
+        border-radius: 3px;
+      }
+
+      /* Duplicate Dialog */
+      .kura-dup-card {
+        background: var(--bg-code);
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-sm);
+        padding: 8px 10px;
+        font-size: 12px;
+      }
+      .kura-dup-title {
+        font-weight: 600;
+        color: var(--text-primary);
+      }
+      .kura-dup-meta {
+        font-size: 11px;
+        color: var(--text-muted);
+      }
+      .kura-dup-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        margin-top: 8px;
+      }
     </style>
   </head>
   <body>

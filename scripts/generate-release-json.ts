@@ -38,8 +38,8 @@ export interface ReleaseFeed {
 export function buildReleaseFeed(): ReleaseFeed {
   return {
     product: "KuraCode",
-    version: pkg.version || "0.2.0",
-    releasedAt: "2026-11-08T00:00:00Z",
+    version: pkg.version || "0.3.0",
+    releasedAt: "2026-11-09T00:00:00Z",
     minBrowser: {
       chrome: manifest.minimum_chrome_version || "114",
       edge: "114",

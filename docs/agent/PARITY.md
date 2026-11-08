@@ -7,7 +7,10 @@
 | ------------------------------ | ----------- | ------- | ------ | --------------- | ------- | ------------------------------------------------------------------------------------------------------- |
 | Select + hotkey capture        | yes         | yes     | no     | no (n/a)        | no      | Background bridge, S1 e2e. Chrome MV3 & Firefox MV3 parity verified.                                   |
 | Inline code-block button       | yes         | yes     | no     | n/a             | n/a     | S3 e2e. Redirect button installs on `<pre>`. Indentation and gutters preserved.                       |
-| Clipboard capture (Hub)        | yes         | yes     | no     | paste box       | no      | Popup paste-save (S4) & opt-in Clipboard Hub with Shannon entropy secret scanner.                       |
+| Save clipboard (gesture only)  | yes         | yes     | no     | paste box       | no      | Explicit '+ Save clipboard' button & hotkey reading clipboard only on user gesture; zero background capture. |
+| Duplicate detection & prompt   | yes         | yes     | no     | yes             | no      | Whitespace-normalized content hash with 'Already saved' prompt (Open / Save anyway / Cancel).         |
+| Unsorted computed view         | yes         | yes     | no     | yes             | no      | Dynamic smart view for unassigned snippets in active workspace.                                       |
+| Trash with 30-day purge        | yes         | yes     | no     | yes             | no      | Soft delete with 8s undo window and configurable retention (7, 30, 90 days).                          |
 | Side panel library             | yes         | yes     | no     | full page       | no      | Popup + side panel render library; offline bundled fonts (Inter + JetBrains Mono).                     |
 | Search & filtering             | yes         | yes     | no     | yes             | no      | Client-side full-text search (FIND-1/2), language chips, Esc clear, `/` shortcut.                       |
 | Instant copy                   | yes         | yes     | no     | yes             | no      | Copy-to-clipboard byte-exact (S6), 32px hit-target action cluster.                                     |

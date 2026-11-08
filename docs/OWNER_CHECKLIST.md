@@ -1,7 +1,7 @@
 # KuraCode Owner Action Checklist (OWNER_CHECKLIST.md)
 
 *Verified Date: November 2026*  
-*Product: KuraCode (Monorepo v0.2.0)*
+*Product: KuraCode (Monorepo v0.3.0)*
 
 This document provides the exact, numbered, ordered actions the repository owner must execute across developer portals to complete end-to-end configuration. The codebase is fully wired, tested, and running in credential-ready / local-fallback mode.
 
@@ -40,9 +40,10 @@ The unified idempotent database schema (`docs/setup/supabase-run-this.sql`) has 
 
 ### Actions:
 1. Open [Supabase Dashboard > SQL Editor](https://supabase.com/dashboard/project/iirewsgozaaznncczqba/sql/new).
-2. Paste and run the consolidated script:
-   - File location: `docs/setup/supabase-run-this.sql`
-   - It idempotently provisions 11 tables, 9 indexes, RLS on 100% of tables, `claim_share_code` with `FOR UPDATE` locking, `accept_invitation`, and triggers.
+2. For an existing instance running earlier versions, apply the MODEL-001 additive migration:
+   - File location: `docs/setup/supabase-migration-MODEL-001.sql`
+   - Adds `origin`, `content_hash`, `deleted_at` (soft deletes/trash retention), and unique workspace content hash index.
+   - For fresh setup or audit, run the consolidated script `docs/setup/supabase-run-this.sql` (already includes MODEL-001 schema).
 3. Open [Authentication > URL Configuration](https://supabase.com/dashboard/project/iirewsgozaaznncczqba/auth/url-configuration):
    - **Site URL:** `https://app.genioussonu.me`
    - **Redirect URLs (Allow list):** Add each of the following:
@@ -256,13 +257,15 @@ pnpm setup:test resend
 ## 9. Web Store Uploads (Chrome, Edge, Firefox)
 
 Pre-built, validated, clean release packages are located in `release/`:
-- `release/kuracode-chrome-0.2.0.zip` (for Chrome Web Store)
-- `release/kuracode-edge-0.2.0.zip` (for Microsoft Edge Add-ons)
-- `release/kuracode-firefox-0.2.0.zip` (for Mozilla AMO)
+- `release/kuracode-chrome-0.3.0.zip` (for Chrome Web Store)
+- `release/kuracode-edge-0.3.0.zip` (for Microsoft Edge Add-ons)
+- `release/kuracode-firefox-0.3.0.zip` (for Mozilla AMO)
+- `release/kuracode-source-0.3.0.zip` (source code package for Mozilla AMO reviewers)
+- `release/kuracode-sbom-0.3.0.json` (SBOM for store submissions)
 
 ### Actions:
-1. **Chrome Web Store:** Open [Chrome Developer Dashboard](https://chrome.google.com/webstore/devconsole), click **New Item**, and upload `release/kuracode-chrome-0.2.0.zip`.
-2. **Microsoft Edge:** Open [Partner Center](https://partner.microsoft.com/dashboard/microsoftedge/overview), select Product `d6ed537b-0c92-4fec-a913-85e2146b2b0f` (Store ID `0RDCKDW32D90`, CRX ID `fagdlcciolamdbbfndgjibihkgoicink`), and upload `release/kuracode-edge-0.2.0.zip`. Listing: `https://microsoftedge.microsoft.com/addons/detail/kuracode/0RDCKDW32D90`.
-3. **Firefox AMO:** Open [Mozilla Add-ons Developer Hub](https://addons.mozilla.org/developers/addon/submit/distribution), select **On this site**, and upload `release/kuracode-firefox-0.2.0.zip`.
+1. **Chrome Web Store:** Open [Chrome Developer Dashboard](https://chrome.google.com/webstore/devconsole), click **New Item**, and upload `release/kuracode-chrome-0.3.0.zip`.
+2. **Microsoft Edge:** Open [Partner Center](https://partner.microsoft.com/dashboard/microsoftedge/overview), select Product `d6ed537b-0c92-4fec-a913-85e2146b2b0f` (Store ID `0RDCKDW32D90`, CRX ID `fagdlcciolamdbbfndgjibihkgoicink`), and upload `release/kuracode-edge-0.3.0.zip`. Listing: `https://microsoftedge.microsoft.com/addons/detail/kuracode/0RDCKDW32D90`.
+3. **Firefox AMO:** Open [Mozilla Add-ons Developer Hub](https://addons.mozilla.org/developers/addon/submit/distribution), select **On this site**, and upload `release/kuracode-firefox-0.3.0.zip`. When prompted for source code for review, provide `release/kuracode-source-0.3.0.zip`.
 4. After initial manual approval, automated CI releases can be enabled via `pnpm secrets:gh`.
 

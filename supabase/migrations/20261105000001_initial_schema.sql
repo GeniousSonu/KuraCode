@@ -44,9 +44,16 @@ CREATE TABLE IF NOT EXISTS snippets (
     raw TEXT NOT NULL,
     language TEXT NOT NULL DEFAULT 'plaintext',
     pinned BOOLEAN NOT NULL DEFAULT FALSE,
+    origin TEXT DEFAULT 'paste' CHECK (origin IN ('selection', 'code_block', 'paste', 'import', 'desktop_hotkey', 'shared_import')),
+    content_hash TEXT,
+    deleted_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+CREATE INDEX IF NOT EXISTS idx_snippets_workspace_hash 
+ON snippets(workspace_id, content_hash) 
+WHERE deleted_at IS NULL;
 
 -- 5. Snippet Groups / Tags
 CREATE TABLE IF NOT EXISTS snippet_groups (
@@ -91,7 +98,7 @@ CREATE TABLE IF NOT EXISTS sessions (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- 8. Clipboard Hub (Cross-device scratchpad with auto-expiration)
+-- 8. Clipboard Hub (Legacy Compatibility Layer)
 CREATE TABLE IF NOT EXISTS clipboard_items (
     id TEXT PRIMARY KEY DEFAULT ('clip_' || substr(md5(random()::text), 1, 12)),
     user_id TEXT NOT NULL,
@@ -99,6 +106,7 @@ CREATE TABLE IF NOT EXISTS clipboard_items (
     content TEXT NOT NULL,
     content_hash TEXT NOT NULL,
     pinned BOOLEAN NOT NULL DEFAULT FALSE,
+    legacy_clipboard BOOLEAN NOT NULL DEFAULT TRUE,
     expires_at TIMESTAMPTZ NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

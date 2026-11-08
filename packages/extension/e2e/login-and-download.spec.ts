@@ -99,7 +99,7 @@ test.describe("Login Branding & Download Page Verification", () => {
 
     // 5. Version strip
     const versionStrip = page.locator("section[aria-label='Version information']");
-    await expect(versionStrip).toContainText("v0.2.0");
+    await expect(versionStrip).toContainText("v0.3.0");
     await expect(versionStrip).toContainText("November 2026");
 
     // 6. Manual install for testers: collapsed by default
@@ -112,9 +112,9 @@ test.describe("Login Branding & Download Page Verification", () => {
     await page.locator("summary").click();
     const isNowOpen = await details.evaluate((el: HTMLDetailsElement) => el.open);
     expect(isNowOpen).toBe(true);
-    await expect(details).toContainText("SHA256: 927a288a9032d64fc22ededc050be9f710f3d86291c68fe5840c53adb95f9f8a");
-    await expect(details).toContainText("SHA256: 481eb84f9fcb8b7db334e8cd8daff7f527232855759b21a1a020dcab31a315e3");
-    await expect(details).toContainText("SHA256: 7f40aabf9c9e9c66a3a1d607fd941b2343877c954d320c3a6b03257cf5cdfa2d");
+    await expect(details).toContainText("SHA256: 500b62a81fad8f8c5699be530a34fd1ee7d4e047808e11d1bc301f47fe8b2125");
+    await expect(details).toContainText("SHA256: 53774a15945a33da0e6b2c98419ead7ea747359bf3c4b6a5526c449eb81424ea");
+    await expect(details).toContainText("SHA256: 485c277e1f6db6405000328b82515e778eb40ebd6099a21cd6b1fc0482e08bf2");
 
     // 7. Check for forbidden public repo mentions on page
     const pageContent = await page.content();
@@ -165,7 +165,7 @@ test.describe("Login Branding & Download Page Verification", () => {
     expect(releaseRes.status()).toBe(200);
     const releaseData = await releaseRes.json();
     expect(releaseData.product).toBe("KuraCode");
-    expect(releaseData.version).toBe("0.2.0");
+    expect(releaseData.version).toBe("0.3.0");
     expect(releaseData.stores.chrome.status).toBe("coming-soon");
 
     const robotsRes = await request.get(`http://localhost:${serverPort}/robots.txt`);

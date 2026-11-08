@@ -56,11 +56,24 @@ CREATE TABLE IF NOT EXISTS public.snippets (
     raw TEXT NOT NULL,
     language TEXT NOT NULL DEFAULT 'plaintext',
     pinned BOOLEAN NOT NULL DEFAULT FALSE,
+    origin TEXT DEFAULT 'paste' CHECK (origin IN ('selection', 'code_block', 'paste', 'import', 'desktop_hotkey', 'shared_import')),
+    content_hash TEXT,
+    deleted_at TIMESTAMPTZ,
     tags TEXT[] NOT NULL DEFAULT '{}',
     domain TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- Duplicate lookup index scoped per workspace
+CREATE INDEX IF NOT EXISTS idx_snippets_workspace_hash 
+ON public.snippets(workspace_id, content_hash) 
+WHERE deleted_at IS NULL;
+
+-- Soft delete Trash index
+CREATE INDEX IF NOT EXISTS idx_snippets_deleted_at 
+ON public.snippets(deleted_at) 
+WHERE deleted_at IS NOT NULL;
 
 -- Snippet Groups
 CREATE TABLE IF NOT EXISTS public.snippet_groups (
@@ -106,7 +119,7 @@ CREATE TABLE IF NOT EXISTS public.sessions (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- Cross-Device Clipboard Scratchpad
+-- Cross-Device Clipboard Scratchpad (Legacy Compatibility Layer)
 CREATE TABLE IF NOT EXISTS public.clipboard_items (
     id TEXT PRIMARY KEY DEFAULT ('clip_' || substr(md5(random()::text), 1, 12)),
     user_id TEXT NOT NULL,
@@ -114,6 +127,7 @@ CREATE TABLE IF NOT EXISTS public.clipboard_items (
     content TEXT NOT NULL,
     content_hash TEXT NOT NULL,
     pinned BOOLEAN NOT NULL DEFAULT FALSE,
+    legacy_clipboard BOOLEAN NOT NULL DEFAULT TRUE,
     expires_at TIMESTAMPTZ NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

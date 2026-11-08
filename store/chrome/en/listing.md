@@ -1,6 +1,7 @@
 # Chrome Web Store Listing Package (en-US)
 
 ## Store Details
+
 - **Item Name:** KuraCode — Code Snippet Capture & Collaboration
 - **Short Description (max 132 chars):**
   Capture code from any web page in one click with its context intact. Clean, organized, searchable snippet memory for developers.
@@ -11,6 +12,7 @@
 ---
 
 ## Detailed Description (Markdown formatted for Chrome Store)
+
 ```markdown
 Stop losing valuable code snippets scattered across browser tabs, Slack channels, and scratchpads.
 
@@ -18,7 +20,7 @@ KuraCode is the local-first, zero-friction snippet memory for developers. It det
 
 ⚡ KEY FEATURES
 
-• 1-Click Inline Capture: Hover over any code block on documentation, GitHub, or StackOverflow and click "Save".
+• 1-Click Inline Capture: Hover over any code block on documentation, developer sites, or StackOverflow and click "Save".
 • Instant Hotkey Capture: Highlight any code snippet and press Ctrl+Shift+S (Cmd+Shift+S on macOS).
 • Smart Code Cleaner: Automatically strips gutter line numbers (1, 2, 3...) and shell prompts ($, >, PS>), keeping clean, runnable code.
 • Provenance Intact: Automatically records the source URL, page title, domain, and closest heading so you always know where your solution originated.
@@ -38,7 +40,9 @@ Experience clean code snippet capture without friction. Install KuraCode today!
 ---
 
 ## Chrome Web Store Privacy Disclosures
+
 - **Single Purpose Statement:**
+
   KuraCode allows software developers to cleanly capture, format, and search code snippets from web pages with their source context.
 - **Permission Justifications:**
   - `activeTab`: Needed to inspect code blocks on the currently focused tab when the user triggers the capture button or keyboard shortcut.

@@ -5,6 +5,14 @@
 
 export type SnippetStatus = 'draft' | 'approved' | 'deprecated';
 
+export type SnippetOrigin =
+  | 'selection'
+  | 'code_block'
+  | 'paste'
+  | 'import'
+  | 'desktop_hotkey'
+  | 'shared_import';
+
 export interface SnippetContext {
   /** Provenance (CTX-1): where the code came from. */
   sourceUrl: string;
@@ -18,6 +26,8 @@ export interface SnippetContext {
   licenseHint?: string;
   /** Origin device identifier or label */
   device?: string;
+  /** Capture origin vector */
+  origin?: SnippetOrigin;
 }
 
 export interface Snippet {
@@ -34,6 +44,16 @@ export interface Snippet {
   collection?: string;
   favorite: boolean;
   pinned?: boolean;
+  /** Capture origin metadata (MODEL-001) */
+  origin?: SnippetOrigin;
+  /** Whitespace-normalized deterministic content hash for duplicate detection (DUP-1) */
+  contentHash?: string;
+  /** Soft-delete timestamp for Trash retention (TRASH-1); null/undefined = active */
+  deletedAt?: number | null;
+  /** Whether this snippet is excluded from sync/sharing (e.g. over quota or unconfirmed secret) */
+  localOnly?: boolean;
+  /** Warning badge if secret scanner detected credentials */
+  hasSecretWarning?: boolean;
   context: SnippetContext;
   status: SnippetStatus;
   createdAt: number;

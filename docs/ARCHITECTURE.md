@@ -107,23 +107,35 @@ Local Mutation → Write IndexedDB (State) → Insert Outbox Record (Unsynced)
 
 ---
 
-## 5. Clipboard Hub Architecture
+## 5. Unified Snippet Model, Duplicate Handling & Smart Views (MODEL-001)
 
-### 5.1 Privacy & Permission Model
-- **Default State:** Clipboard Hub sync is **OFF by default** (`clipboardSyncEnabled: false`).
-- **Explicit Consent:** Activating clipboard sync requires an explicit dialog explaining that text items will be stored on user-controlled servers and automatically pruned after the retention period.
-- **Private Browsing Shield:** Capture is strictly disabled in incognito / private browsing windows (`chrome.extension.inIncognitoContext` or Firefox private window context).
+### 5.1 Single Content Type Philosophy
+KuraCode has **ONE** content type across all clients, extensions, APIs, and databases: **Snippets**.
+- **Saved on purpose:** Snippets are captured only through intentional user actions: Save selection (hotkey, context menu, inline `<pre>` button), "+ Save clipboard" (toolbar button or shortcut that reads the clipboard strictly on user gesture), or the "Paste to save" box.
+- **Zero background listeners:** No clipboard watchers, no periodic clipboard polling, and no automatic capture exist.
+- **Kept until deleted:** Snippets are permanent records until the user explicitly moves them to Trash. Automatic purge applies solely to items already in Trash.
 
-### 5.2 Secret Scanner Filter Pipeline
-Before any clipboard item is saved or pushed to the sync outbox, it passes through `detectSecrets(text)`:
-1. Regex & Shannon entropy evaluation for: AWS keys, GitHub PATs, OpenAI/Anthropic API keys, JWTs, private RSA/EC keys, password strings, and payment card numbers.
-2. If sensitive credentials are detected: **Sync is blocked**. The item remains local-only, annotated with a `[Secret Detected]` badge, and never transmitted.
+### 5.2 Snippet Metadata & Duplicate Handling (`DUP-*`)
+Every snippet carries:
+1. `origin`: Metadata tracking how the snippet was created (`selection`, `code_block`, `paste`, `import`, `desktop_hotkey`, `shared_import`).
+2. `content_hash`: Deterministic hash computed over normalized snippet text.
+   - **Whitespace normalization:** Line endings (`\r\n` / `\r` / `\n`) and trailing/surrounding whitespace are normalized for comparison only. Stored snippet code retains byte-exact formatting.
+   - **Workspace Scoping:** Duplicate matching is strictly scoped to the active workspace.
+   - **Resolution Flow:** When an identical hash is detected, KuraCode presents an "Already saved" prompt offering **[Open]**, **[Save anyway]**, and **[Cancel]**. Configurable behavior allows users to Ask (default), Always allow, or Skip duplicates.
 
-### 5.3 Optional End-to-End Encryption (E2EE)
-- Clients can enable E2EE for Clipboard Hub.
-- Key derivation: `PBKDF2-HMAC-SHA256` (100,000 iterations) with salt derived from account secret.
-- Cipher: `AES-256-GCM` with a fresh 12-byte initialization vector (IV) per item.
-- The server stores only ciphertext, IV, and auth tag. Decryption occurs solely on client devices holding the key.
+### 5.3 Smart Views: Unsorted (`UNS-*`)
+- **Unsorted** is a computed smart view of snippets that have no collection/group and no tags.
+- It is not a physical folder; quick saves land here automatically in the active workspace.
+- The UI provides instant filtering for Unsorted items, accompanied by a toast offering `[Undo]` and `[Move to group]`.
+
+### 5.4 Trash Retention & Soft Delete (`TRASH-*`)
+- Deleting a snippet performs a soft delete by timestamping `deleted_at: now()`.
+- Users can restore items from Trash or delete them permanently.
+- A configurable retention window (7 days, 30 days default, 90 days) safely purges items that the user already deleted.
+
+### 5.5 Backward Compatibility & Migration (`MIG-*`)
+- **Server Expand-Contract:** The `clipboard_items` database table and sync mutations remain active for older client versions. Older writes are flagged `legacy_clipboard`.
+- **Client Migration:** Client-side migration converts unexpired clipboard items into snippets with `origin: paste` in Unsorted. Flagged secrets are marked local-only. A one-time dismissible banner informs the user.
 
 ---
 

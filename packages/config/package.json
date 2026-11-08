@@ -1,6 +1,6 @@
 {
   "name": "@kuracode/config",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "description": "KuraCode single typed configuration layer, capability registry, and secret scanner",
@@ -9,7 +9,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./urls": "./src/urls.ts",
-    "./schema": "./src/schema.ts"
+    "./schema": "./src/schema.ts",
+    "./plans": "./src/plans.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

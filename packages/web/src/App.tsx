@@ -14,6 +14,9 @@ interface Snippet {
   tags: string[];
   domain: string;
   updatedAt: string;
+  origin?: string;
+  deletedAt?: string | null;
+  contentHash?: string;
 }
 
 const INITIAL_SNIPPETS: Snippet[] = [
@@ -62,8 +65,14 @@ export default function App() {
 
   const [query, setQuery] = useState('');
   const [language, setLanguage] = useState('all');
+  const [activeFilterTab, setActiveFilterTab] = useState<'all' | 'unsorted' | 'trash'>('all');
   const [showSetup, setShowSetup] = useState(false);
   const [showNewModal, setShowNewModal] = useState(false);
+  const [dupModal, setDupModal] = useState<{ existing: Snippet; candidate: { title: string; code: string; language: string } } | null>(null);
+  const [moveModal, setMoveModal] = useState<{ snippet: Snippet } | null>(null);
+  const [moveGroupName, setMoveGroupName] = useState('');
+  const [pasteSaveInput, setPasteSaveInput] = useState('');
+  const [toast, setToast] = useState<{ message: string; type?: 'info' | 'success' | 'warning'; undo?: () => void; action?: { label: string; onClick: () => void } } | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -165,6 +174,22 @@ export default function App() {
     }
   };
 
+  const showToast = (
+    message: string,
+    type: 'info' | 'success' | 'warning' = 'info',
+    undo?: () => void,
+    action?: { label: string; onClick: () => void }
+  ) => {
+    setToast({ message, type, undo, action });
+  };
+
+  useEffect(() => {
+    if (!toast) return;
+    const duration = toast.undo || toast.action ? 8000 : 2500;
+    const timer = setTimeout(() => setToast(null), duration);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
   const handleCopyCode = async (id: string, code: string) => {
     try {
       await navigator.clipboard.writeText(code);
@@ -175,13 +200,118 @@ export default function App() {
     }
   };
 
-  const handleDeleteSnippet = (id: string) => {
+  const normalize = (t: string) =>
+    t
+      .replace(/\r\n/g, '\n')
+      .replace(/\r/g, '\n')
+      .split('\n')
+      .map((l) => l.trimEnd())
+      .join('\n')
+      .trim();
+
+  const handleSaveSnippetContent = (text: string, title?: string) => {
+    const norm = normalize(text);
+    const existing = snippets.find((s) => !s.deletedAt && normalize(s.code) === norm);
+    if (existing) {
+      setDupModal({
+        existing,
+        candidate: {
+          title: title || 'Saved snippet',
+          code: text,
+          language: 'typescript',
+        },
+      });
+      return;
+    }
+    const newSnippet: Snippet = {
+      id: `snip_${Date.now()}`,
+      title: title || 'Saved snippet',
+      language: 'typescript',
+      code: text,
+      tags: [],
+      domain: 'clipboard',
+      updatedAt: 'Just now',
+      origin: 'paste',
+    };
+    setSnippets((prev) => [newSnippet, ...prev]);
+    showToast(
+      `Saved to Unsorted (${activeWorkspace})`,
+      'success',
+      () => {
+        setSnippets((prev) =>
+          prev.map((s) => (s.id === newSnippet.id ? { ...s, deletedAt: new Date().toISOString() } : s))
+        );
+      },
+      {
+        label: 'Move to group',
+        onClick: () => {
+          setMoveGroupName('');
+          setMoveModal({ snippet: newSnippet });
+        },
+      }
+    );
+  };
+
+  const handleSaveClipboard = async () => {
+    try {
+      const text = await navigator.clipboard.readText();
+      if (!text.trim()) {
+        showToast('Clipboard is empty', 'warning');
+        return;
+      }
+      handleSaveSnippetContent(text);
+    } catch {
+      showToast('Clipboard permission required', 'warning');
+    }
+  };
+
+  const handleSoftDelete = (id: string) => {
+    setSnippets((prev) =>
+      prev.map((s) => (s.id === id ? { ...s, deletedAt: new Date().toISOString() } : s))
+    );
+    showToast('Moved to Trash', 'info', () => {
+      setSnippets((prev) =>
+        prev.map((s) => (s.id === id ? { ...s, deletedAt: undefined } : s))
+      );
+    });
+  };
+
+  const handleRestore = (id: string) => {
+    setSnippets((prev) =>
+      prev.map((s) => (s.id === id ? { ...s, deletedAt: undefined } : s))
+    );
+    showToast(`Restored snippet to ${activeWorkspace}`, 'success');
+  };
+
+  const handlePermanentDelete = (id: string) => {
     setSnippets((prev) => prev.filter((s) => s.id !== id));
+    showToast('Permanently deleted snippet', 'info');
+  };
+
+  const handleEmptyTrash = () => {
+    if (confirm('Permanently delete all items in Trash? This cannot be undone.')) {
+      setSnippets((prev) => prev.filter((s) => !s.deletedAt));
+      showToast('Trash emptied', 'info');
+    }
   };
 
   const handleCreateSnippet = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTitle.trim() || !newCode.trim()) return;
+
+    const norm = normalize(newCode);
+    const existing = snippets.find((s) => !s.deletedAt && normalize(s.code) === norm);
+    if (existing) {
+      setDupModal({
+        existing,
+        candidate: {
+          title: newTitle.trim(),
+          code: newCode.trim(),
+          language: newLang,
+        },
+      });
+      return;
+    }
 
     const newSnippet: Snippet = {
       id: `snip_${Date.now()}`,
@@ -194,6 +324,7 @@ export default function App() {
         .filter(Boolean),
       domain: newDomain.trim() || 'local',
       updatedAt: 'Just now',
+      origin: 'code_block',
     };
 
     setSnippets([newSnippet, ...snippets]);
@@ -216,21 +347,31 @@ export default function App() {
     setShowNewModal(false);
   };
 
-  const languages = useMemo(() => {
-    return Array.from(new Set(snippets.map((s) => s.language))).sort();
+  const activeSnippets = useMemo(() => {
+    return snippets.filter((s) => !s.deletedAt);
   }, [snippets]);
+
+  const trashSnippets = useMemo(() => {
+    return snippets.filter((s) => Boolean(s.deletedAt));
+  }, [snippets]);
+
+  const languages = useMemo(() => {
+    return Array.from(new Set(activeSnippets.map((s) => s.language))).sort();
+  }, [activeSnippets]);
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return snippets.filter((s) => {
-      if (language !== 'all' && s.language !== language) return false;
+    const source = activeFilterTab === 'trash' ? trashSnippets : activeSnippets;
+    return source.filter((s) => {
+      if (activeFilterTab === 'unsorted' && s.tags && s.tags.length > 0) return false;
+      if (activeFilterTab !== 'trash' && language !== 'all' && s.language !== language) return false;
       if (!q) return true;
       return [s.title, s.code, s.tags.join(' '), s.domain]
         .join('\n')
         .toLowerCase()
         .includes(q);
     });
-  }, [snippets, query, language]);
+  }, [activeSnippets, trashSnippets, activeFilterTab, query, language]);
 
   if (currentPath === '/download') {
     return <DownloadPage onNavigateHome={() => navigateTo('/library')} />;
@@ -290,6 +431,37 @@ export default function App() {
             <option value="Personal Space">Personal Space (Local / Private)</option>
             <option value="Team Workspace">Team Workspace (Shared)</option>
           </select>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              fontSize: '11px',
+              color: '#8b949e',
+              borderLeft: '1px solid #30363d',
+              paddingLeft: '8px',
+            }}
+            title="Synced snippets count / Free limit"
+          >
+            <span>{activeSnippets.length} / 500</span>
+            <div
+              style={{
+                width: '42px',
+                height: '5px',
+                background: '#21262d',
+                borderRadius: '3px',
+                overflow: 'hidden',
+              }}
+            >
+              <div
+                style={{
+                  width: `${Math.min(100, Math.round((activeSnippets.length / 500) * 100))}%`,
+                  height: '100%',
+                  background: '#00b96c',
+                }}
+              />
+            </div>
+          </div>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -423,6 +595,26 @@ export default function App() {
           )}
 
           <button
+            type="button"
+            onClick={handleSaveClipboard}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              fontSize: '12px',
+              background: '#21262d',
+              border: '1px solid #30363d',
+              color: '#00b96c',
+              padding: '6px 12px',
+              borderRadius: '6px',
+              fontWeight: 500,
+              cursor: 'pointer',
+            }}
+          >
+            <span>📋</span> + Save clipboard
+          </button>
+
+          <button
             className="primary-btn"
             type="button"
             onClick={() => setShowNewModal(true)}
@@ -445,34 +637,150 @@ export default function App() {
           />
           <div className="filter-row">
             <button
-              className={`pill ${language === 'all' ? 'pill-active' : ''}`}
+              className={`pill ${activeFilterTab === 'all' && language === 'all' ? 'pill-active' : ''}`}
               type="button"
-              onClick={() => setLanguage('all')}
+              onClick={() => {
+                setActiveFilterTab('all');
+                setLanguage('all');
+              }}
             >
-              All ({snippets.length})
+              All ({activeSnippets.length})
             </button>
-            {languages.map((lang) => (
-              <button
-                key={lang}
-                className={`pill ${language === lang ? 'pill-active' : ''}`}
-                type="button"
-                onClick={() => setLanguage(lang)}
-              >
-                {lang}
-              </button>
-            ))}
+            <button
+              className={`pill ${activeFilterTab === 'unsorted' ? 'pill-active' : ''}`}
+              type="button"
+              onClick={() => setActiveFilterTab('unsorted')}
+            >
+              Unsorted ({activeSnippets.filter((s) => !s.tags || s.tags.length === 0).length})
+            </button>
+            {activeFilterTab !== 'trash' &&
+              languages.map((lang) => (
+                <button
+                  key={lang}
+                  className={`pill ${activeFilterTab === 'all' && language === lang ? 'pill-active' : ''}`}
+                  type="button"
+                  onClick={() => {
+                    setActiveFilterTab('all');
+                    setLanguage(lang);
+                  }}
+                >
+                  {lang}
+                </button>
+              ))}
+            <button
+              className={`pill ${activeFilterTab === 'trash' ? 'pill-active' : ''}`}
+              type="button"
+              style={{ marginLeft: 'auto', color: activeFilterTab === 'trash' ? '#f85149' : '#8b949e' }}
+              onClick={() => setActiveFilterTab('trash')}
+            >
+              Trash ({trashSnippets.length})
+            </button>
           </div>
         </div>
 
+        {activeFilterTab === 'trash' && trashSnippets.length > 0 && (
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              background: '#21262d',
+              border: '1px solid #30363d',
+              padding: '10px 16px',
+              borderRadius: '6px',
+              marginTop: '16px',
+            }}
+          >
+            <span style={{ fontSize: '12px', color: '#8b949e' }}>
+              Items in Trash are permanently deleted after 30 days.
+            </span>
+            <button
+              type="button"
+              onClick={handleEmptyTrash}
+              style={{
+                background: '#f8514922',
+                border: '1px solid #f8514966',
+                color: '#f85149',
+                fontSize: '12px',
+                padding: '4px 12px',
+                borderRadius: '4px',
+                cursor: 'pointer',
+              }}
+            >
+              Empty trash
+            </button>
+          </div>
+        )}
+
         {visible.length === 0 ? (
-          <div className="empty">
+          <div className="empty" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px' }}>
             <div className="empty-icon" aria-hidden="true">
               ◧
             </div>
-            <p className="empty-title">No snippets match your filter.</p>
-            <p className="empty-sub">
-              Create a new snippet using the "+ New snippet" button above or capture with the extension.
+            <p className="empty-title">
+              {activeFilterTab === 'trash'
+                ? 'Trash is empty.'
+                : query
+                  ? 'No matching snippets.'
+                  : `No snippets in ${activeWorkspace}.`}
             </p>
+            <p className="empty-sub">
+              {activeFilterTab === 'trash'
+                ? 'Deleted snippets stay here for 30 days before permanent deletion.'
+                : 'KuraCode saves only what you choose to save. Zero automatic clipboard recording.'}
+            </p>
+
+            {activeFilterTab !== 'trash' && !query && (
+              <div
+                style={{
+                  width: '100%',
+                  maxWidth: '440px',
+                  background: '#161b22',
+                  border: '1px solid #30363d',
+                  borderRadius: '8px',
+                  padding: '16px',
+                  boxSizing: 'border-box',
+                }}
+              >
+                <textarea
+                  rows={3}
+                  placeholder="Paste code or text here to save as a snippet..."
+                  value={pasteSaveInput}
+                  onChange={(e) => setPasteSaveInput(e.target.value)}
+                  style={{
+                    width: '100%',
+                    background: '#0d1117',
+                    border: '1px solid #30363d',
+                    borderRadius: '4px',
+                    color: '#c9d1d9',
+                    fontFamily: 'monospace',
+                    fontSize: '12px',
+                    padding: '8px',
+                    resize: 'vertical',
+                    boxSizing: 'border-box',
+                  }}
+                />
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '10px' }}>
+                  <span style={{ fontSize: '11px', color: '#8b949e' }}>Saved to Unsorted</span>
+                  <button
+                    type="button"
+                    className="primary-btn"
+                    style={{ fontSize: '12px', padding: '6px 14px' }}
+                    onClick={() => {
+                      if (pasteSaveInput.trim()) {
+                        handleSaveSnippetContent(pasteSaveInput);
+                        setPasteSaveInput('');
+                      }
+                    }}
+                  >
+                    Save snippet
+                  </button>
+                </div>
+                <p style={{ fontSize: '11px', color: '#8b949e', marginTop: '12px', textAlign: 'center', lineHeight: 1.4 }}>
+                  Select text and press <strong>Ctrl+Shift+S (⌘⇧S)</strong>, right-click, click the inline Save button, or paste above.
+                </p>
+              </div>
+            )}
           </div>
         ) : (
           <div className="grid">
@@ -511,37 +819,74 @@ export default function App() {
                   </div>
 
                   <div style={{ display: 'flex', gap: '8px' }}>
-                    <button
-                      type="button"
-                      onClick={() => handleCopyCode(s.id, s.code)}
-                      style={{
-                        background: copiedId === s.id ? '#00b96c' : '#21262d',
-                        border: '1px solid #30363d',
-                        color: '#fff',
-                        padding: '4px 8px',
-                        borderRadius: '4px',
-                        fontSize: '11px',
-                        cursor: 'pointer',
-                        transition: 'background 0.2s',
-                      }}
-                    >
-                      {copiedId === s.id ? '✔ Copied' : 'Copy'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteSnippet(s.id)}
-                      title="Delete snippet"
-                      style={{
-                        background: 'transparent',
-                        border: 'none',
-                        color: '#8b949e',
-                        fontSize: '13px',
-                        cursor: 'pointer',
-                        padding: '2px 6px',
-                      }}
-                    >
-                      ✕
-                    </button>
+                    {activeFilterTab === 'trash' ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => handleRestore(s.id)}
+                          style={{
+                            background: '#21262d',
+                            border: '1px solid #30363d',
+                            color: '#00b96c',
+                            padding: '4px 8px',
+                            borderRadius: '4px',
+                            fontSize: '11px',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          Restore
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handlePermanentDelete(s.id)}
+                          style={{
+                            background: 'transparent',
+                            border: '1px solid #f8514944',
+                            color: '#f85149',
+                            padding: '4px 8px',
+                            borderRadius: '4px',
+                            fontSize: '11px',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          Delete permanently
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => handleCopyCode(s.id, s.code)}
+                          style={{
+                            background: copiedId === s.id ? '#00b96c' : '#21262d',
+                            border: '1px solid #30363d',
+                            color: '#fff',
+                            padding: '4px 8px',
+                            borderRadius: '4px',
+                            fontSize: '11px',
+                            cursor: 'pointer',
+                            transition: 'background 0.2s',
+                          }}
+                        >
+                          {copiedId === s.id ? '✔ Copied' : 'Copy'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleSoftDelete(s.id)}
+                          title="Move to Trash"
+                          style={{
+                            background: 'transparent',
+                            border: 'none',
+                            color: '#8b949e',
+                            fontSize: '13px',
+                            cursor: 'pointer',
+                            padding: '2px 6px',
+                          }}
+                        >
+                          ✕
+                        </button>
+                      </>
+                    )}
                   </div>
                 </div>
               </article>
@@ -550,7 +895,255 @@ export default function App() {
         )}
       </main>
 
-      {/* New Snippet Modal */}
+      {/* Duplicate Alert Modal (DUP-1, DUP-2) */}
+      {dupModal && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0, 0, 0, 0.75)',
+            backdropFilter: 'blur(4px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1100,
+            padding: '16px',
+          }}
+          onClick={() => setDupModal(null)}
+        >
+          <div
+            style={{
+              background: '#161b22',
+              border: '1px solid #30363d',
+              borderRadius: '12px',
+              padding: '20px',
+              width: '100%',
+              maxWidth: '440px',
+              boxShadow: '0 16px 40px rgba(0,0,0,0.6)',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+              <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 600, color: '#f1f5f9' }}>Already saved</h3>
+              <button
+                type="button"
+                onClick={() => setDupModal(null)}
+                style={{ background: 'transparent', border: 'none', color: '#8b949e', fontSize: '16px', cursor: 'pointer' }}
+              >
+                ✕
+              </button>
+            </div>
+            <p style={{ fontSize: '12.5px', color: '#8b949e', margin: '0 0 12px 0' }}>
+              A snippet with identical content already exists in <strong>{activeWorkspace}</strong>:
+            </p>
+            <div style={{ background: '#0d1117', border: '1px solid #30363d', borderRadius: '6px', padding: '10px 12px', marginBottom: '16px' }}>
+              <div style={{ fontWeight: 600, fontSize: '13px', color: '#f1f5f9' }}>{dupModal.existing.title}</div>
+              <div style={{ fontSize: '11px', color: '#8b949e', marginTop: '4px' }}>
+                {dupModal.existing.language} · Saved {dupModal.existing.updatedAt}
+              </div>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+              <button
+                type="button"
+                onClick={() => setDupModal(null)}
+                style={{ background: 'transparent', border: '1px solid #30363d', color: '#c9d1d9', padding: '6px 14px', borderRadius: '6px', fontSize: '12px', cursor: 'pointer' }}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const candidate = dupModal.candidate;
+                  const newSnippet: Snippet = {
+                    id: `snip_${Date.now()}`,
+                    title: `${candidate.title} (Duplicate)`,
+                    language: candidate.language,
+                    code: candidate.code,
+                    tags: [],
+                    domain: 'clipboard',
+                    updatedAt: 'Just now',
+                    origin: 'paste',
+                  };
+                  setSnippets((prev) => [newSnippet, ...prev]);
+                  setDupModal(null);
+                  showToast('Saved duplicate snippet', 'success');
+                }}
+                style={{ background: '#21262d', border: '1px solid #30363d', color: '#c9d1d9', padding: '6px 14px', borderRadius: '6px', fontSize: '12px', cursor: 'pointer' }}
+              >
+                Save anyway
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery(dupModal.existing.title);
+                  setActiveFilterTab('all');
+                  setDupModal(null);
+                }}
+                style={{ background: '#00b96c', border: 'none', color: '#fff', padding: '6px 14px', borderRadius: '6px', fontSize: '12px', fontWeight: 500, cursor: 'pointer' }}
+              >
+                Open
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Move to Group Modal */}
+      {moveModal && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0, 0, 0, 0.7)',
+            backdropFilter: 'blur(4px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1100,
+            padding: '16px',
+          }}
+          onClick={() => setMoveModal(null)}
+        >
+          <div
+            style={{
+              background: '#161b22',
+              border: '1px solid #30363d',
+              borderRadius: '12px',
+              padding: '20px',
+              width: '100%',
+              maxWidth: '400px',
+              boxShadow: '0 16px 40px rgba(0,0,0,0.6)',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+              <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 600, color: '#f1f5f9' }}>Move to Group</h3>
+              <button
+                type="button"
+                onClick={() => setMoveModal(null)}
+                style={{ background: 'transparent', border: 'none', color: '#8b949e', fontSize: '16px', cursor: 'pointer' }}
+              >
+                ✕
+              </button>
+            </div>
+            <label style={{ display: 'block', fontSize: '12px', color: '#8b949e', marginBottom: '6px' }}>
+              Group / Collection Tag
+            </label>
+            <input
+              type="text"
+              placeholder="e.g. Utilities, Auth, Frontend"
+              value={moveGroupName}
+              onChange={(e) => setMoveGroupName(e.target.value)}
+              style={{
+                width: '100%',
+                padding: '8px 12px',
+                background: '#0d1117',
+                border: '1px solid #30363d',
+                borderRadius: '6px',
+                color: '#c9d1d9',
+                fontSize: '13px',
+                boxSizing: 'border-box',
+                marginBottom: '16px',
+              }}
+            />
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+              <button
+                type="button"
+                onClick={() => setMoveModal(null)}
+                style={{ background: 'transparent', border: '1px solid #30363d', color: '#c9d1d9', padding: '6px 14px', borderRadius: '6px', fontSize: '12px', cursor: 'pointer' }}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const tag = moveGroupName.trim();
+                  if (tag && moveModal.snippet) {
+                    setSnippets((prev) =>
+                      prev.map((s) =>
+                        s.id === moveModal.snippet.id
+                          ? { ...s, tags: Array.from(new Set([...s.tags, tag])) }
+                          : s
+                      )
+                    );
+                    showToast(`Moved to "${tag}"`, 'success');
+                  }
+                  setMoveModal(null);
+                }}
+                style={{ background: '#00b96c', border: 'none', color: '#fff', padding: '6px 14px', borderRadius: '6px', fontSize: '12px', fontWeight: 500, cursor: 'pointer' }}
+              >
+                Save
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Floating Toast Notification */}
+      {toast && (
+        <div
+          style={{
+            position: 'fixed',
+            bottom: '24px',
+            right: '24px',
+            background: '#161b22',
+            border: `1px solid ${toast.type === 'success' ? '#00b96c' : toast.type === 'warning' ? '#f59e0b' : '#30363d'}`,
+            borderRadius: '8px',
+            padding: '10px 16px',
+            color: '#f1f5f9',
+            fontSize: '12.5px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '12px',
+            boxShadow: '0 8px 24px rgba(0,0,0,0.5)',
+            zIndex: 1200,
+          }}
+        >
+          <span>{toast.message}</span>
+          {toast.action && (
+            <button
+              type="button"
+              onClick={() => {
+                toast.action?.onClick();
+                setToast(null);
+              }}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                color: '#38bdf8',
+                cursor: 'pointer',
+                fontWeight: 600,
+                fontSize: '12px',
+                padding: 0,
+                textDecoration: 'underline',
+              }}
+            >
+              {toast.action.label}
+            </button>
+          )}
+          {toast.undo && (
+            <button
+              type="button"
+              onClick={() => {
+                toast.undo?.();
+                setToast(null);
+              }}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                color: '#00b96c',
+                cursor: 'pointer',
+                fontWeight: 600,
+                fontSize: '12px',
+                padding: 0,
+                textDecoration: 'underline',
+              }}
+            >
+              Undo
+            </button>
+          )}
+        </div>
+      )}
       {showNewModal && (
         <div
           style={{

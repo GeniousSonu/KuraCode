@@ -317,20 +317,29 @@ Storage itself, code hosting, or AI generation. Our moat is **capture quality, c
 | SYNC-3 | Hybrid Logical Clocks (HLC) and field-level merge for conflict resolution without silent data loss   | P0       |
 | SYNC-4 | Snippet code edits record immutable version history; deletes propagate as tombstones                | P0       |
 | SYNC-5 | Performance budget: propagation < 2s at p95 online; 10k items initial sync < 30s                    | P0       |
-| SYNC-6 | Selective sync controls: toggles for snippets, settings, and clipboard; pause sync per device        | P1       |
+| SYNC-6 | Selective sync controls: toggles for snippets and settings; pause sync per device                    | P1       |
 | SYNC-7 | Multi-tab leader election to prevent duplicate connections and redundant pushes                      | P1       |
 
-### 7.16 Clipboard Hub (CLIP)
+### 7.16 Unified Snippet Model & Explicit Save Architecture (SNIP, DUP, UNS, MIG, PLAN, TRASH)
+*(Replaces former Clipboard Hub `CLIP-1..CLIP-7` per architectural decision MODEL-001: KuraCode has ONE content type: Snippets, saved on purpose and kept until the user deletes them. Zero automatic clipboard history anywhere.)*
 
-| ID     | Requirement                                                                                          | Priority |
-| ------ | ---------------------------------------------------------------------------------------------------- | -------- |
-| CLIP-1 | Clipboard Hub manual "Send to my devices" via hotkey, context menu, popup paste box, or share target | P0       |
-| CLIP-2 | Explicit opt-in consent flow explaining storage, retention, and deletion; disabled by default        | P0       |
-| CLIP-3 | Page copy capture (opt-in) with per-site allow/block lists; strictly disabled in private/incognito   | P1       |
-| CLIP-4 | Pre-upload secret scanner blocking credentials, API keys, tokens, and passwords from syncing         | P0       |
-| CLIP-5 | Configurable retention (default 30 days, range 1h to forever, per-item pin, clear all)              | P1       |
-| CLIP-6 | One-click copy, convert-to-snippet, and full-text search within Clipboard Hub                        | P0       |
-| CLIP-7 | End-to-end encryption (E2EE) mode for clipboard items with client-derived keys                       | P1       |
+| ID      | Requirement                                                                                                                                           | Priority | Status   |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | -------- |
+| CLIP-1  | Clipboard Hub manual "Send to my devices" — MERGED into SNIP-1 ('+ Save clipboard' explicit action).                                                 | P0       | MERGED   |
+| CLIP-2  | Explicit opt-in consent flow — REMOVED (model decision: no background capture exists; reading requires explicit user gesture).                         | P0       | REMOVED  |
+| CLIP-3  | Page copy capture (opt-in) — REMOVED (model decision: no automatic page copy capture or background clipboard listeners).                              | P1       | REMOVED  |
+| CLIP-4  | Pre-upload secret scanner — MERGED into SNIP-2 (scans snippets on save; flagged secrets flagged with local-only badge).                              | P0       | MERGED   |
+| CLIP-5  | Configurable retention — REMOVED (model decision: snippets kept until deleted; replaced by TRASH-1 for deleted items only).                          | P1       | REMOVED  |
+| CLIP-6  | One-click copy, convert-to-snippet — MERGED into SNIP-1 (single unified snippet concept; no conversion necessary).                                   | P0       | MERGED   |
+| CLIP-7  | End-to-end encryption (E2EE) mode — REMOVED (clipboard hub deprecated; snippets secured by TLS 1.3 and Postgres RLS).                                | P1       | REMOVED  |
+| SNIP-1  | Single core content type: Snippets saved on purpose and kept until deleted; zero background clipboard recording.                                      | P0       | ACTIVE   |
+| SNIP-2  | Metadata tracking: exact origin (`selection`, `code_block`, `paste`, `import`, `desktop_hotkey`, `shared_import`), byte-exact provenance & context.    | P0       | ACTIVE   |
+| DUP-1   | Duplicate detection: normalize line endings and surrounding whitespace for comparison; compute deterministic hash; check within active workspace.   | P0       | ACTIVE   |
+| DUP-2   | Duplicate resolution dialog: "Already saved" with Open, Save anyway, and Cancel options; user preference setting (Ask, Always allow, Skip).           | P0       | ACTIVE   |
+| UNS-1   | Computed Unsorted smart view: dynamic filter for snippets with no group/category; quick saves land here in active workspace with undo toast.           | P0       | ACTIVE   |
+| MIG-1   | Idempotent legacy clipboard migration: converts non-expired clipboard items to snippets (`origin: paste`); secret-flagged items become local-only.    | P0       | ACTIVE   |
+| PLAN-1  | Config-driven plans: Free (500 synced snippets, 2 devices), Pro (50,000 synced snippets, 4 devices); over-limit items stay local-only without locks. | P0       | ACTIVE   |
+| TRASH-1 | Soft-delete Trash: items moved to Trash with instant 8s undo; configurable purge (7, 30 default, 90 days); restore or permanent delete options.       | P0       | ACTIVE   |
 
 ### 7.17 Persistent Storage, Local Memory & Backups (STORE)
 

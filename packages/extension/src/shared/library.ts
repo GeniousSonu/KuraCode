@@ -7,15 +7,23 @@ import { generateReadableTitle } from "./auto-title";
 import { cleanCode, detectLanguage, isProseText } from "./cleaner";
 import { formatExactTime, formatTimestampTooltip, getTimelineBucket, type TimelineBucket } from "./date-formatter";
 import {
-  deleteSnippet,
+  emptyTrash,
   getActiveWorkspace,
   listSnippets,
   listStoredWorkspaces,
+  listTrash,
   makeSnippet,
+  moveToTrash,
+  permanentDeleteSnippet,
+  purgeExpiredTrash,
+  restoreFromTrash,
   saveSnippet,
   saveStoredWorkspace,
   setActiveWorkspace,
 } from "./storage";
+import { findDuplicateInWorkspace } from "./hash";
+import { migrateClipboardItemsToSnippets } from "./migration-model-001";
+import { PLAN_LIMITS, type DuplicateHandlingMode } from "@kuracode/config/plans";
 import { generateTextFragmentUrl } from "./text-fragment";
 import type { Snippet } from "./types";
 import { WorkspaceManager, type Workspace } from "./workspaces";
@@ -221,11 +229,56 @@ export async function renderLibrary(
     snippets = [];
   }
 
-  // Filter & View States
+  // Filter, View & Model States (MODEL-001)
   let searchQuery = "";
-  let activeTypeFilter: "all" | "code" | "text" | "pinned" = "all";
+  let activeNavTab: "snippets" | "groups" | "trash" = "snippets";
+  let activeTypeFilter: "all" | "code" | "text" | "pinned" | "unsorted" = "all";
   let langFilter = "all";
   let sortOrder: "recent" | "oldest" | "title" = "recent";
+  let duplicateMode: DuplicateHandlingMode =
+    typeof localStorage !== "undefined"
+      ? ((localStorage.getItem("kuracode_duplicate_mode") as DuplicateHandlingMode) || "ask")
+      : "ask";
+  let trashRetentionDays: number =
+    typeof localStorage !== "undefined"
+      ? parseInt(localStorage.getItem("kuracode_trash_retention_days") || "30", 10) || 30
+      : 30;
+  let migrationNotice: string | null = null;
+
+  // Run automatic trash purge on launch (only purges items the user already deleted)
+  void purgeExpiredTrash(trashRetentionDays);
+
+  // One-time idempotent legacy clipboard migration (MIG-1)
+  if (
+    typeof localStorage !== "undefined" &&
+    localStorage.getItem("kuracode_mig_model001_done") !== "true"
+  ) {
+    try {
+      if (typeof chrome !== "undefined" && chrome.storage?.local) {
+        const stored = (await chrome.storage.local.get("kuracode.clipboard_items")) as Record<string, unknown>;
+        const rawClips = stored["kuracode.clipboard_items"];
+        if (Array.isArray(rawClips) && rawClips.length > 0) {
+          const migRes = migrateClipboardItemsToSnippets(
+            rawClips,
+            snippets,
+            activeWorkspaceId,
+            PLAN_LIMITS.free.maxSyncedSnippets
+          );
+          if (migRes.migratedCount > 0) {
+            for (const snip of migRes.migratedSnippets) {
+              await saveSnippet(snip);
+            }
+            snippets = migRes.allSnippets;
+            migrationNotice = migRes.notice;
+          }
+        }
+      }
+      localStorage.setItem("kuracode_mig_model001_done", "true");
+    } catch {
+      // ignore
+    }
+  }
+
   let isWrapEnabled =
     typeof localStorage !== "undefined"
       ? localStorage.getItem("kuracode_wrap_lines") !== "false"
@@ -407,6 +460,66 @@ export async function renderLibrary(
   header.append(headerControls);
   root.append(header);
 
+  // Top Navigation Bar (Snippets, Groups, Trash, Settings)
+  const navBar = document.createElement("nav");
+  navBar.className = "kura-top-nav";
+  navBar.setAttribute("aria-label", "Main navigation");
+
+  const navTabs: Array<{ id: "snippets" | "groups" | "trash" | "settings"; label: string }> = [
+    { id: "snippets", label: "Snippets" },
+    { id: "groups", label: "Groups" },
+    { id: "trash", label: "Trash" },
+    { id: "settings", label: "Settings" },
+  ];
+
+  function updateNavTabs(): void {
+    navBar.replaceChildren();
+    for (const tab of navTabs) {
+      const tabBtn = document.createElement("button");
+      tabBtn.type = "button";
+      tabBtn.className = `kura-nav-tab ${activeNavTab === tab.id ? "active" : ""}`;
+      tabBtn.textContent = tab.label;
+      tabBtn.addEventListener("click", () => {
+        if (tab.id === "settings") {
+          openSettings();
+          return;
+        }
+        activeNavTab = tab.id;
+        updateNavTabs();
+        if (activeNavTab === "snippets") {
+          searchRow.classList.remove("hidden");
+          filterRow.classList.remove("hidden");
+          renderList();
+        } else if (activeNavTab === "groups") {
+          searchRow.classList.add("hidden");
+          filterRow.classList.add("hidden");
+          renderGroupsView();
+        } else if (activeNavTab === "trash") {
+          searchRow.classList.add("hidden");
+          filterRow.classList.add("hidden");
+          void renderTrashView();
+        }
+      });
+      navBar.append(tabBtn);
+    }
+  }
+  updateNavTabs();
+  root.append(navBar);
+
+  // Dismissible Migration Banner (MIG-1)
+  if (migrationNotice) {
+    const noticeBanner = document.createElement("div");
+    noticeBanner.className = "kura-migration-notice";
+    noticeBanner.innerHTML = `
+      <span>${escapeHtml(migrationNotice)}</span>
+      <button type="button" class="kura-notice-dismiss" aria-label="Dismiss notice">✕</button>
+    `;
+    noticeBanner.querySelector(".kura-notice-dismiss")?.addEventListener("click", () => {
+      noticeBanner.remove();
+    });
+    root.append(noticeBanner);
+  }
+
   // --- 2. SEARCH ROW (56px Fixed) ---
   const searchRow = document.createElement("div");
   searchRow.className = "kura-search-row";
@@ -458,6 +571,68 @@ export async function renderLibrary(
   saveClipBtn.setAttribute("aria-label", "Paste from clipboard");
   saveClipBtn.append(createSvgIcon("plus", 16));
 
+  async function processSnippetSave(text: string, customTitle?: string): Promise<void> {
+    const code = cleanCode(text);
+    const isProse = isProseText(code);
+    const lang = isProse ? "text" : detectLanguage(null, code);
+    const auto = generateReadableTitle(code, lang);
+    const effectiveTitle = customTitle || (auto.isUntitled ? "" : auto.title);
+
+    const dup = findDuplicateInWorkspace(code, activeWorkspaceId, snippets);
+    if (dup) {
+      if (duplicateMode === "skip") {
+        showToast(`Already saved in ${getActiveWorkspaceName()}`, "info", undefined, {
+          label: "Open",
+          onClick: () => openDetailView(dup),
+        });
+        return;
+      }
+      if (duplicateMode === "ask") {
+        openDuplicateDialog(dup, {
+          title: effectiveTitle,
+          code,
+          raw: text,
+          language: lang,
+          workspaceId: activeWorkspaceId,
+        });
+        return;
+      }
+    }
+
+    const snippet = makeSnippet({
+      title: effectiveTitle,
+      code,
+      raw: text,
+      language: lang,
+      workspaceId: activeWorkspaceId,
+      origin: "paste",
+      context: {
+        sourceUrl: "",
+        pageTitle: "Clipboard",
+        domain: "clipboard",
+        capturedAt: Date.now(),
+      },
+    });
+    await saveSnippet(snippet);
+    snippets.unshift(snippet);
+    renderList();
+
+    showToast(
+      `Saved to Unsorted (${getActiveWorkspaceName()})`,
+      "success",
+      async () => {
+        await moveToTrash(snippet.id);
+        const idx = snippets.findIndex((item) => item.id === snippet.id);
+        if (idx >= 0) snippets.splice(idx, 1);
+        renderList();
+      },
+      {
+        label: "Move to group",
+        onClick: () => openMoveToGroupDialog(snippet),
+      }
+    );
+  }
+
   saveClipBtn.addEventListener("click", async () => {
     try {
       const text = await navigator.clipboard.readText();
@@ -465,29 +640,7 @@ export async function renderLibrary(
         showToast("Clipboard is empty", "warning");
         return;
       }
-      const code = cleanCode(text);
-      const isProse = isProseText(code);
-      const lang = isProse ? "text" : detectLanguage(null, code);
-      const auto = generateReadableTitle(code, lang);
-
-      const snippet = makeSnippet({
-        title: auto.isUntitled ? "" : auto.title,
-        code,
-        raw: text,
-        language: lang,
-        workspaceId: activeWorkspaceId,
-        context: {
-          sourceUrl: "",
-          pageTitle: "Clipboard",
-          domain: "clipboard",
-          capturedAt: Date.now(),
-        },
-      });
-      await saveSnippet(snippet);
-      snippets.unshift(snippet);
-      renderList();
-
-      showToast(`Saved to ${getActiveWorkspaceName()}`, "success");
+      await processSnippetSave(text);
     } catch {
       showToast("Clipboard permission required", "danger");
     }
@@ -503,11 +656,12 @@ export async function renderLibrary(
   const chipsScroll = document.createElement("div");
   chipsScroll.className = "kura-chips-scroll";
 
-  const chipDefs: Array<{ id: "all" | "code" | "text" | "pinned"; label: string }> = [
+  const chipDefs: Array<{ id: "all" | "code" | "text" | "pinned" | "unsorted"; label: string }> = [
     { id: "all", label: "All" },
     { id: "code", label: "Code" },
     { id: "text", label: "Text" },
     { id: "pinned", label: "Pinned" },
+    { id: "unsorted", label: "Unsorted" },
   ];
 
   function renderChips(): void {
@@ -520,6 +674,11 @@ export async function renderLibrary(
 
       if (chip.id === "all") {
         btn.innerHTML = `${chip.label} <span class="kura-chip-count">${snippets.length}</span>`;
+      } else if (chip.id === "unsorted") {
+        const unsortedCount = snippets.filter(
+          (s) => !s.collection && (!s.tags || s.tags.length === 0)
+        ).length;
+        btn.innerHTML = `${chip.label} <span class="kura-chip-count">${unsortedCount}</span>`;
       } else {
         btn.textContent = chip.label;
       }
@@ -683,7 +842,8 @@ export async function renderLibrary(
   function showToast(
     message: string,
     type: "info" | "success" | "warning" | "danger" = "info",
-    undoCallback?: () => void
+    undoCallback?: () => void,
+    actionButton?: { label: string; onClick: () => void }
   ) {
     toastEl.textContent = "";
     toastEl.className = `kura-toast ${type} visible`;
@@ -692,10 +852,24 @@ export async function renderLibrary(
     msgSpan.textContent = message;
     toastEl.append(msgSpan);
 
+    if (actionButton) {
+      const actBtn = document.createElement("button");
+      actBtn.type = "button";
+      actBtn.className = "kura-toast-undo";
+      actBtn.style.marginLeft = "8px";
+      actBtn.textContent = actionButton.label;
+      actBtn.addEventListener("click", () => {
+        actionButton.onClick();
+        toastEl.className = "kura-toast hidden";
+      });
+      toastEl.append(actBtn);
+    }
+
     if (undoCallback) {
       const undoBtn = document.createElement("button");
       undoBtn.type = "button";
       undoBtn.className = "kura-toast-undo";
+      undoBtn.style.marginLeft = "8px";
       undoBtn.textContent = "Undo";
       undoBtn.addEventListener("click", () => {
         undoCallback();
@@ -706,7 +880,7 @@ export async function renderLibrary(
 
     window.setTimeout(() => {
       toastEl.className = "kura-toast hidden";
-    }, undoCallback ? 8000 : 2500);
+    }, undoCallback || actionButton ? 8000 : 2500);
   }
 
   // --- SLIDE-IN DETAIL VIEW (Part B) ---
@@ -760,20 +934,20 @@ export async function renderLibrary(
     });
     detailHeaderActions.append(pinDetailBtn);
 
-    // Trash
+    // Trash (Soft delete with 8-second undo)
     const trashDetailBtn = document.createElement("button");
     trashDetailBtn.type = "button";
     trashDetailBtn.className = "kura-header-btn danger";
     trashDetailBtn.title = "Move to Trash";
     trashDetailBtn.append(createSvgIcon("trash", 14));
     trashDetailBtn.addEventListener("click", async () => {
-      await deleteSnippet(s.id);
+      await moveToTrash(s.id);
       const idx = snippets.findIndex((item) => item.id === s.id);
       if (idx >= 0) snippets.splice(idx, 1);
       closeDetailView();
       renderList();
       showToast("Moved to Trash", "info", async () => {
-        await saveSnippet(s);
+        await restoreFromTrash(s.id);
         snippets.unshift(s);
         renderList();
       });
@@ -954,6 +1128,9 @@ export async function renderLibrary(
       if (activeTypeFilter === "pinned" && !s.pinned) {
         return false;
       }
+      if (activeTypeFilter === "unsorted" && (s.collection || (s.tags && s.tags.length > 0))) {
+        return false;
+      }
       if (langFilter !== "all" && s.language !== langFilter) {
         return false;
       }
@@ -1004,13 +1181,11 @@ export async function renderLibrary(
 
       const emptySub = document.createElement("p");
       emptySub.className = "kura-empty-sub";
-      emptySub.textContent = searchQuery
-        ? "Try a different search term or clear the active filter."
-        : "Capture code from any webpage with ⌘⇧S (Ctrl+Shift+S), click '+ Save clipboard', or join a workspace.";
-
-      empty.append(emptyIcon, emptyTitle, emptySub);
 
       if (searchQuery || hasActiveFilters) {
+        emptySub.textContent = "Try a different search term or clear the active filter.";
+        empty.append(emptyIcon, emptyTitle, emptySub);
+
         const clearBtn = document.createElement("button");
         clearBtn.type = "button";
         clearBtn.className = "kura-btn";
@@ -1026,10 +1201,48 @@ export async function renderLibrary(
         });
         empty.append(clearBtn);
       } else {
+        emptySub.textContent = "KuraCode saves only what you choose to save. Zero automatic clipboard recording.";
+        empty.append(emptyIcon, emptyTitle, emptySub);
+
+        // Paste-to-save box (MODEL-001)
+        const pasteBox = document.createElement("div");
+        pasteBox.className = "kura-paste-save-box";
+
+        const pasteArea = document.createElement("textarea");
+        pasteArea.className = "kura-paste-textarea";
+        pasteArea.placeholder = "Paste code or text here to save as a snippet...";
+        pasteArea.rows = 4;
+        pasteArea.setAttribute("aria-label", "Paste to save snippet");
+
+        const saveBtn = document.createElement("button");
+        saveBtn.type = "button";
+        saveBtn.className = "kura-btn kura-btn-primary";
+        saveBtn.textContent = "Save snippet";
+        saveBtn.addEventListener("click", async () => {
+          const val = pasteArea.value.trim();
+          if (!val) {
+            showToast("Cannot save empty snippet", "warning");
+            return;
+          }
+          await processSnippetSave(val);
+        });
+
+        pasteBox.append(pasteArea, saveBtn);
+        empty.append(pasteBox);
+
+        // Microcopy explaining gestures
+        const microcopy = document.createElement("div");
+        microcopy.className = "kura-empty-microcopy";
+        microcopy.innerHTML = `
+          <p>Select text and press <strong>Ctrl+Shift+S (⌘⇧S)</strong>, right-click, click the inline Save button, or paste above.</p>
+        `;
+        empty.append(microcopy);
+
         const joinBtn = document.createElement("button");
         joinBtn.type = "button";
         joinBtn.id = "btn-join-code";
-        joinBtn.className = "kura-btn kura-btn-primary";
+        joinBtn.className = "kura-btn";
+        joinBtn.style.marginTop = "8px";
         joinBtn.textContent = "Enter Invite Code or Link";
         joinBtn.addEventListener("click", () => openJoinDialog());
         empty.append(joinBtn);
@@ -1199,12 +1412,12 @@ export async function renderLibrary(
           renderList();
           showToast("Snippet duplicated", "success");
         } else if (action === "trash") {
-          await deleteSnippet(s.id);
+          await moveToTrash(s.id);
           const idx = snippets.findIndex((item) => item.id === s.id);
           if (idx >= 0) snippets.splice(idx, 1);
           renderList();
           showToast("Moved to Trash", "info", async () => {
-            await saveSnippet(s);
+            await restoreFromTrash(s.id);
             snippets.unshift(s);
             renderList();
           });
@@ -1309,12 +1522,12 @@ export async function renderLibrary(
           void saveSnippet(s).then(() => renderList());
         } else if (e.key === "Backspace" || e.key === "Delete") {
           e.preventDefault();
-          void deleteSnippet(s.id).then(() => {
+          void moveToTrash(s.id).then(() => {
             const idx = snippets.findIndex((item) => item.id === s.id);
             if (idx >= 0) snippets.splice(idx, 1);
             renderList();
             showToast("Moved to Trash", "info", async () => {
-              await saveSnippet(s);
+              await restoreFromTrash(s.id);
               snippets.unshift(s);
               renderList();
             });
@@ -1401,6 +1614,292 @@ export async function renderLibrary(
     filterPopover.classList.add("hidden");
     document.querySelectorAll(".kura-menu-dropdown").forEach((d) => d.classList.add("hidden"));
   });
+
+  // --- DUPLICATE PROMPT DIALOG (DUP-1, DUP-2) ---
+  function openDuplicateDialog(
+    existing: Snippet,
+    newSnippetData: {
+      title: string;
+      code: string;
+      raw: string;
+      language: string;
+      workspaceId: string | null;
+    }
+  ): void {
+    const backdrop = document.createElement("div");
+    backdrop.className = "kura-modal-backdrop";
+
+    const closeModal = () => {
+      backdrop.remove();
+      document.removeEventListener("keydown", onKeyDown);
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeModal();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    backdrop.addEventListener("click", (e) => {
+      if (e.target === backdrop) closeModal();
+    });
+
+    const modal = document.createElement("div");
+    modal.className = "kura-modal kura-dup-modal";
+    modal.innerHTML = `
+      <div class="kura-modal-header">
+        <h3>Already saved</h3>
+        <button type="button" class="kura-modal-close" aria-label="Close dialog">✕</button>
+      </div>
+      <div class="kura-modal-body">
+        <p style="font-size: 12px; color: var(--text-secondary); margin: 0;">
+          A snippet with this exact content already exists in <strong>${escapeHtml(getActiveWorkspaceName())}</strong>:
+        </p>
+        <div class="kura-dup-card">
+          <div class="kura-dup-title">${escapeHtml(existing.title || "Untitled snippet")}</div>
+          <div class="kura-dup-meta">${formatProperLanguage(existing.language)} • Saved ${formatExactTime(existing.updatedAt)}</div>
+        </div>
+        <div class="kura-dup-actions">
+          <button type="button" id="dup-btn-cancel" class="kura-btn">Cancel</button>
+          <button type="button" id="dup-btn-save" class="kura-btn">Save anyway</button>
+          <button type="button" id="dup-btn-open" class="kura-btn kura-btn-primary">Open</button>
+        </div>
+      </div>
+    `;
+
+    modal.querySelector(".kura-modal-close")?.addEventListener("click", closeModal);
+    modal.querySelector("#dup-btn-cancel")?.addEventListener("click", closeModal);
+    modal.querySelector("#dup-btn-open")?.addEventListener("click", () => {
+      closeModal();
+      openDetailView(existing);
+    });
+    modal.querySelector("#dup-btn-save")?.addEventListener("click", async () => {
+      closeModal();
+      const snip = makeSnippet({
+        ...newSnippetData,
+        origin: "paste",
+        context: {
+          sourceUrl: "",
+          pageTitle: "Clipboard",
+          domain: "clipboard",
+          capturedAt: Date.now(),
+        },
+      });
+      await saveSnippet(snip);
+      snippets.unshift(snip);
+      renderList();
+      showToast(`Saved as duplicate in ${getActiveWorkspaceName()}`, "success");
+    });
+
+    backdrop.append(modal);
+    document.body.append(backdrop);
+  }
+
+  // --- MOVE TO GROUP / TAG DIALOG ---
+  function openMoveToGroupDialog(snippet: Snippet): void {
+    const backdrop = document.createElement("div");
+    backdrop.className = "kura-modal-backdrop";
+
+    const closeModal = () => {
+      backdrop.remove();
+      document.removeEventListener("keydown", onKeyDown);
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeModal();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    backdrop.addEventListener("click", (e) => {
+      if (e.target === backdrop) closeModal();
+    });
+
+    const modal = document.createElement("div");
+    modal.className = "kura-modal";
+    modal.innerHTML = `
+      <div class="kura-modal-header">
+        <h3>Move to Group / Collection</h3>
+        <button type="button" class="kura-modal-close">✕</button>
+      </div>
+      <div class="kura-modal-body">
+        <label class="kura-label">Group or Collection Name</label>
+        <input type="text" id="kura-group-input" class="kura-input" placeholder="e.g. Utilities, Auth, Backend" value="${escapeHtml(snippet.collection || (snippet.tags && snippet.tags[0]) || "")}" />
+        <div class="kura-dup-actions" style="margin-top: 10px;">
+          <button type="button" id="btn-group-cancel" class="kura-btn">Cancel</button>
+          <button type="button" id="btn-group-save" class="kura-btn kura-btn-primary">Save</button>
+        </div>
+      </div>
+    `;
+
+    modal.querySelector(".kura-modal-close")?.addEventListener("click", closeModal);
+    modal.querySelector("#btn-group-cancel")?.addEventListener("click", closeModal);
+    modal.querySelector("#btn-group-save")?.addEventListener("click", async () => {
+      const inp = modal.querySelector("#kura-group-input") as HTMLInputElement;
+      const val = inp?.value.trim();
+      if (val) {
+        snippet.collection = val;
+        snippet.tags = Array.from(new Set([...(snippet.tags || []), val]));
+        await saveSnippet(snippet);
+        renderList();
+        showToast(`Moved to "${val}"`, "success");
+      }
+      closeModal();
+    });
+
+    backdrop.append(modal);
+    document.body.append(backdrop);
+  }
+
+  // --- TRASH VIEW (TRASH-1) ---
+  async function renderTrashView(): Promise<void> {
+    listContainer.replaceChildren();
+    const trashItems = await listTrash(activeWorkspaceId);
+
+    const banner = document.createElement("div");
+    banner.className = "kura-trash-banner";
+    banner.innerHTML = `
+      <div class="kura-trash-banner-info">
+        <span class="kura-trash-banner-title">Trash</span>
+        <span class="kura-trash-banner-desc">Items in Trash are permanently deleted after ${trashRetentionDays} days.</span>
+      </div>
+    `;
+
+    if (trashItems.length > 0) {
+      const emptyBtn = document.createElement("button");
+      emptyBtn.type = "button";
+      emptyBtn.className = "kura-btn danger";
+      emptyBtn.textContent = "Empty trash";
+      emptyBtn.addEventListener("click", async () => {
+        if (confirm("Permanently delete all items in Trash? This cannot be undone.")) {
+          await emptyTrash(activeWorkspaceId);
+          await renderTrashView();
+          showToast("Trash emptied", "info");
+        }
+      });
+      banner.append(emptyBtn);
+    }
+    listContainer.append(banner);
+
+    if (trashItems.length === 0) {
+      const emptyEl = document.createElement("div");
+      emptyEl.className = "kura-empty-state";
+      emptyEl.innerHTML = `
+        <div class="kura-empty-icon">${createSvgIcon("trash", 24).outerHTML}</div>
+        <h3 class="kura-empty-title">Trash is empty</h3>
+        <p class="kura-empty-sub">Deleted snippets stay here for ${trashRetentionDays} days before permanent deletion.</p>
+      `;
+      listContainer.append(emptyEl);
+      return;
+    }
+
+    const now = Date.now();
+    for (const item of trashItems) {
+      const row = document.createElement("div");
+      row.className = "kura-trash-row";
+
+      const deletedTime = item.deletedAt || item.updatedAt;
+      const purgeTime = deletedTime + trashRetentionDays * 86400 * 1000;
+      const msLeft = Math.max(0, purgeTime - now);
+      const daysLeft = Math.ceil(msLeft / (86400 * 1000));
+
+      const infoDiv = document.createElement("div");
+      infoDiv.className = "kura-trash-info";
+
+      const titleEl = document.createElement("div");
+      titleEl.className = "kura-trash-title";
+      titleEl.textContent = item.title || item.code.slice(0, 50).trim();
+
+      const metaEl = document.createElement("div");
+      metaEl.className = "kura-trash-meta";
+      metaEl.textContent = `${daysLeft} day${daysLeft === 1 ? "" : "s"} left until purge • ${formatProperLanguage(item.language)}`;
+
+      infoDiv.append(titleEl, metaEl);
+      row.append(infoDiv);
+
+      const actionsDiv = document.createElement("div");
+      actionsDiv.className = "kura-trash-actions";
+
+      const restoreBtn = document.createElement("button");
+      restoreBtn.type = "button";
+      restoreBtn.className = "kura-btn";
+      restoreBtn.textContent = "Restore";
+      restoreBtn.addEventListener("click", async () => {
+        await restoreFromTrash(item.id);
+        snippets.unshift(item);
+        await renderTrashView();
+        showToast(`Restored snippet to ${getActiveWorkspaceName()}`, "success");
+      });
+      actionsDiv.append(restoreBtn);
+
+      const permDeleteBtn = document.createElement("button");
+      permDeleteBtn.type = "button";
+      permDeleteBtn.className = "kura-btn danger";
+      permDeleteBtn.textContent = "Delete permanently";
+      permDeleteBtn.addEventListener("click", async () => {
+        await permanentDeleteSnippet(item.id);
+        await renderTrashView();
+        showToast("Permanently deleted snippet", "info");
+      });
+      actionsDiv.append(permDeleteBtn);
+
+      row.append(actionsDiv);
+      listContainer.append(row);
+    }
+  }
+
+  // --- GROUPS VIEW ---
+  function renderGroupsView(): void {
+    listContainer.replaceChildren();
+
+    const banner = document.createElement("div");
+    banner.className = "kura-groups-banner";
+    banner.innerHTML = `
+      <div class="kura-trash-banner-info">
+        <span class="kura-trash-banner-title">Workspaces & Groups</span>
+        <span class="kura-trash-banner-desc">Manage your collections and multi-tenant workspaces.</span>
+      </div>
+    `;
+    const newWsBtn = document.createElement("button");
+    newWsBtn.type = "button";
+    newWsBtn.className = "kura-btn kura-btn-primary";
+    newWsBtn.textContent = "+ Create workspace";
+    newWsBtn.addEventListener("click", () => openCreateWorkspaceDialog());
+    banner.append(newWsBtn);
+    listContainer.append(banner);
+
+    const workspaces = [
+      { id: null, name: "Personal Space", label: "Owner" },
+      ...workspaceMgr
+        .listWorkspaces()
+        .map((w) => ({ id: w.id, name: w.name, label: `${w.members?.length || 1} member(s)` })),
+    ];
+
+    for (const ws of workspaces) {
+      const row = document.createElement("div");
+      row.className = "kura-group-row";
+      const wsSnippetCount = snippets.filter((s) => s.workspaceId === ws.id).length;
+
+      row.innerHTML = `
+        <div class="kura-group-info">
+          <div class="kura-group-name">${escapeHtml(ws.name)}</div>
+          <div class="kura-group-count">${wsSnippetCount} snippet${wsSnippetCount === 1 ? "" : "s"} • ${ws.label}</div>
+        </div>
+      `;
+
+      const switchBtn = document.createElement("button");
+      switchBtn.type = "button";
+      switchBtn.className = "kura-btn";
+      switchBtn.textContent = ws.id === activeWorkspaceId ? "Active" : "Switch";
+      if (ws.id === activeWorkspaceId) {
+        switchBtn.disabled = true;
+      } else {
+        switchBtn.addEventListener("click", async () => {
+          activeNavTab = "snippets";
+          updateNavTabs();
+          searchRow.classList.remove("hidden");
+          filterRow.classList.remove("hidden");
+          await switchWorkspace(ws.id);
+        });
+      }
+      row.append(switchBtn);
+      listContainer.append(row);
+    }
+  }
 
   // --- UNIFIED JOIN DIALOG ---
   function openJoinDialog(): void {
@@ -1643,6 +2142,40 @@ export async function renderLibrary(
           </div>
           <button type="button" id="toggle-nums" class="kura-btn">${showLineNumbers ? "Enabled" : "Disabled"}</button>
         </div>
+        <div class="kura-setting-row">
+          <div>
+            <div class="kura-setting-label">Duplicate Handling</div>
+            <div class="kura-setting-desc">Action when saving identical code</div>
+          </div>
+          <select id="select-dup-mode" class="kura-setting-select">
+            <option value="ask" ${duplicateMode === "ask" ? "selected" : ""}>Ask what to do</option>
+            <option value="allow" ${duplicateMode === "allow" ? "selected" : ""}>Allow duplicates</option>
+            <option value="skip" ${duplicateMode === "skip" ? "selected" : ""}>Skip duplicates</option>
+          </select>
+        </div>
+        <div class="kura-setting-row">
+          <div>
+            <div class="kura-setting-label">Trash Retention</div>
+            <div class="kura-setting-desc">Auto-purge retention period</div>
+          </div>
+          <select id="select-trash-retention" class="kura-setting-select">
+            <option value="7" ${trashRetentionDays === 7 ? "selected" : ""}>7 days</option>
+            <option value="30" ${trashRetentionDays === 30 ? "selected" : ""}>30 days (default)</option>
+            <option value="90" ${trashRetentionDays === 90 ? "selected" : ""}>90 days</option>
+          </select>
+        </div>
+        <div class="kura-usage-meter-wrap">
+          <div style="display: flex; justify-content: space-between; font-size: 11px; color: var(--text-secondary);">
+            <span>Synced snippets (Free tier)</span>
+            <span>${snippets.length} / ${PLAN_LIMITS.free.maxSyncedSnippets}</span>
+          </div>
+          <div class="kura-usage-bar-bg">
+            <div class="kura-usage-bar-fill" style="width: ${Math.min(100, Math.round((snippets.length / PLAN_LIMITS.free.maxSyncedSnippets) * 100))}%;"></div>
+          </div>
+        </div>
+        <div style="font-size: 11px; color: var(--text-muted); line-height: 1.4; border-top: 1px solid var(--border-subtle); padding-top: 8px;">
+          KuraCode saves only what you explicitly choose to save. Zero background clipboard recording.
+        </div>
       </div>
     `;
 
@@ -1662,6 +2195,18 @@ export async function renderLibrary(
       }
       (e.target as HTMLElement).textContent = showLineNumbers ? "Enabled" : "Disabled";
       renderList();
+    });
+    modal.querySelector("#select-dup-mode")?.addEventListener("change", (e) => {
+      duplicateMode = (e.target as HTMLSelectElement).value as DuplicateHandlingMode;
+      if (typeof localStorage !== "undefined") {
+        localStorage.setItem("kuracode_duplicate_mode", duplicateMode);
+      }
+    });
+    modal.querySelector("#select-trash-retention")?.addEventListener("change", (e) => {
+      trashRetentionDays = parseInt((e.target as HTMLSelectElement).value, 10);
+      if (typeof localStorage !== "undefined") {
+        localStorage.setItem("kuracode_trash_retention_days", String(trashRetentionDays));
+      }
     });
 
     backdrop.append(modal);

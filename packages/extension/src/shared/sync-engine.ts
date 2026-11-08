@@ -6,6 +6,7 @@
 
 import { HybridLogicalClock, type HLCTimestamp } from "./hlc";
 import type { Snippet } from "./types";
+import { computeContentHash } from "./hash";
 
 export type SyncState = "synced" | "syncing" | "offline" | "paused" | "error";
 
@@ -106,13 +107,89 @@ export class SyncEngine {
       code: remote.code || local.code,
       raw: remote.raw || local.raw,
       language: remote.language || local.language,
+      origin: remote.origin || local.origin || "paste",
+      contentHash: remote.contentHash || local.contentHash,
+      deletedAt: remote.deletedAt !== undefined ? remote.deletedAt : local.deletedAt,
       tags: Array.from(new Set([...(local.tags || []), ...(remote.tags || [])])),
       note: remote.note !== undefined ? remote.note : local.note,
       favorite: remote.favorite !== undefined ? remote.favorite : local.favorite,
+      pinned: remote.pinned !== undefined ? remote.pinned : local.pinned,
+      localOnly: remote.localOnly !== undefined ? remote.localOnly : local.localOnly,
+      hasSecretWarning:
+        remote.hasSecretWarning !== undefined ? remote.hasSecretWarning : local.hasSecretWarning,
       updatedAt: Math.max(local.updatedAt, remote.updatedAt),
     };
 
     return merged;
+  }
+
+  /**
+   * Legacy client compatibility handler (MODEL-001):
+   * When an older client transmits an 'entityType: clipboard' mutation,
+   * converts it read-only into a Snippet with origin='paste' in Unsorted,
+   * preventing sync breaks between older and newer clients on the same account.
+   */
+  handleIncomingMutation(mutation: OutboxMutation): Snippet | null {
+    this.hlc.update(mutation.timestamp);
+
+    if (mutation.entityType === "clipboard") {
+      if (mutation.action === "delete") {
+        const snippetId = `snip_mig_${String(mutation.data?.id || "").replace(/^clip_/, "")}`;
+        this.tombstones.set(snippetId, { deletedAt: mutation.timestamp });
+        return null;
+      }
+
+      const text = String(mutation.data?.text || mutation.data?.content || "");
+      if (!text.trim()) return null;
+
+      const snippetId = `snip_mig_${String(mutation.data?.id || Date.now()).replace(/^clip_/, "")}`;
+      if (this.tombstones.has(snippetId)) return null;
+
+      const snippet: Snippet = {
+        id: snippetId,
+        workspaceId: null, // Personal Space
+        title: text.slice(0, 40).replace(/\n/g, " ").trim() || "Migrated snippet",
+        code: text,
+        raw: text,
+        language: "text",
+        origin: "paste",
+        contentHash: computeContentHash(text),
+        tags: [],
+        collection: undefined, // Unsorted
+        favorite: Boolean(mutation.data?.pinned),
+        pinned: Boolean(mutation.data?.pinned),
+        deletedAt: null,
+        status: "draft",
+        context: {
+          sourceUrl: mutation.data?.sourceUrl || mutation.data?.source_url || "",
+          pageTitle: mutation.data?.sourceDomain || mutation.data?.source_domain || "Clipboard",
+          domain: mutation.data?.sourceDomain || mutation.data?.source_domain || "local",
+          capturedAt: mutation.data?.capturedAt || mutation.data?.captured_at || Date.now(),
+          origin: "paste",
+        },
+        createdAt: mutation.data?.capturedAt || Date.now(),
+        updatedAt: Date.now(),
+      };
+      return snippet;
+    }
+
+    if (mutation.entityType === "snippet") {
+      if (mutation.action === "delete") {
+        this.tombstones.set(mutation.data.id, { deletedAt: mutation.timestamp });
+        return null;
+      }
+      return mutation.data as Snippet;
+    }
+
+    return null;
+  }
+
+  hasTombstone(id: string): boolean {
+    return this.tombstones.has(id);
+  }
+
+  getTombstones(): Map<string, { deletedAt: HLCTimestamp }> {
+    return new Map(this.tombstones);
   }
 
   /**

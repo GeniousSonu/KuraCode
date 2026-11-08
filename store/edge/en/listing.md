@@ -5,8 +5,8 @@
 - **Short Description (max 100 chars):**
   Capture, clean, and organize code from any website with source context intact.
 - **Category:** Developer tools
-- **Support Contact URL:** https://github.com/kuracode/kuracode/issues
-- **Privacy Policy URL:** https://github.com/kuracode/kuracode/blob/main/PRIVACY.md
+- **Support Contact URL:** https://www.genioussonu.me/extensions/kuracode
+- **Privacy Policy URL:** https://www.genioussonu.me/extensions/kuracode/privacy
 
 ---
 
@@ -14,7 +14,7 @@
 ```markdown
 Capture code from any web page in one click with its context intact.
 
-KuraCode is the developer-native snippet capture extension. When browsing documentation, StackOverflow, or GitHub, save clean, runnable code with its full origin context intact.
+KuraCode is the developer-native snippet capture extension. When browsing documentation, StackOverflow, or technical guides, save clean, runnable code with its full origin context intact.
 
 FEATURES:
 • One-click hover capture button on code blocks
@@ -32,7 +32,7 @@ FEATURES:
 Testing Instructions for Microsoft Edge Certification Team:
 
 1. Install the extension.
-2. Navigate to any web page containing a <pre> code block (e.g., https://developer.mozilla.org/ or https://github.com/).
+2. Navigate to any web page containing a <pre> code block (e.g., https://developer.mozilla.org/).
 3. Hover over any code block: notice the subtle "Save" button in the upper right. Click "Save".
 4. Alternatively, highlight any text and press Ctrl+Shift+S (or right-click and choose "Save selection to KuraCode").
 5. Click the KuraCode extension icon in the browser toolbar:

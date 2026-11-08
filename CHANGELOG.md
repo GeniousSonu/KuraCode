@@ -4,9 +4,43 @@ All notable changes to KuraCode will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-11-09
+
+### Added
+
+- **Unified Snippet Content Model (`MODEL-001`, `SNIP-1`, `SNIP-2`):**
+  - Standardized KuraCode on a single, clear content model across extension, web app, backend, and desktop: **Snippets, saved on purpose and kept until deleted**.
+  - Completely removed automatic clipboard history and background clipboard watchers.
+  - Added explicit save vectors: `Ctrl+Shift+S` (⌘⇧S), right-click context menu, inline webpage Save button, `+ Save clipboard` user gesture, and Paste-to-Save box in empty states.
+- **Deterministic Duplicate Protection (`DUP-1`, `DUP-2`):**
+  - Implemented 64-bit FNV-1a content hashing (`h_<hex>`) over CRLF-normalized, line-trimmed text without altering source indentation.
+  - Added duplicate detection within workspaces with user-configurable handling (`ask`, `allow`, `skip`).
+  - Added duplicate resolution dialog offering `[Open]` existing snippet, `[Save anyway]`, or `[Cancel]`.
+- **Unsorted Smart Computed View (`UNS-1`):**
+  - Added dedicated Unsorted filter chip in popup and web dashboard displaying snippets not yet categorized into a group, collection, or tag.
+  - Added "Move to group" toast action upon saving to Unsorted.
+- **Trash Retention & Soft Deletion (`TRASH-1`):**
+  - Replaced immediate permanent deletion with Trash soft deletion (`deletedAt` timestamp) and an 8-second floating undo window.
+  - Added Trash view showing days left until purge, with one-click `[Restore]`, `[Delete permanently]`, and `[Empty trash]`.
+  - Configurable retention in Settings: 7, 30 (default), or 90 days, with automatic purge of expired items on launch.
+- **Plan Usage Meter & Quotas (`PLAN-1`):**
+  - Free tier: 500 synced snippets across 2 devices. Pro tier: 50,000 synced snippets across 4 devices.
+  - Local-first invariant: exceeding the sync cap never locks, deletes, or disables local client access, search, or export.
+- **Idempotent Legacy Clipboard Migration (`MIG-1`):**
+  - Automated one-time migration converting active legacy clipboard items into Unsorted snippets.
+  - Discards expired unpinned items; preserves pinned items; respects plan limits; flags secret-bearing items as `localOnly` with warning badges; displays a dismissible notice.
+- **Expand-Contract Additive Database Schema:**
+  - Generated `docs/setup/supabase-migration-MODEL-001.sql` expanding `snippets` with `origin`, `content_hash`, `deleted_at`, and workspace hash index.
+
+### Changed
+
+- Removed all mentions of Clipboard Hub from specifications, guides, and store policies.
+- Cleaned all public documentation, store listings, and metadata to eliminate public repository and source code mentions.
+
 ## [0.2.0] - 2026-11-06
 
 ### Added
+
 - **One-Click Sign-In & Multi-Identity Account Architecture (`AUTH-1..AUTH-5`):**
   - OAuth 2.0 / OIDC with PKCE and state/nonce validation for Google, GitHub, Microsoft, and GitLab.
   - Browser-native identity redirects (`chromiumapp.org` on Chromium, `moz-extension` on Firefox).
@@ -39,6 +73,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Zero external font calls or Google Fonts CDN requests.
 
 ### Changed
+
 - **Zero-Border Developer Redesign (`UX-1..UX-14`):**
   - Enforced a strict border budget of $\le 3$ visible bordered elements per view (measured: 2 borders).
   - Card outer borders eliminated in favor of clean spacing and subtle tonal surface separation.
@@ -47,6 +82,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Standardized all UI strings, types, and documentation strictly to "Workspace".
 
 ### Fixed
+
 - **Defects D1–D14 (Popup Visual & Interaction Fixes):**
   - **D1 (Toolbar wrapping):** Eliminated text wrap and right-edge button overflow across widths 320px–420px.
   - **D2 (Border clutter):** Reduced visible borders from 8+ down to 2.
@@ -67,6 +103,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **BUG-3 (Switching workspaces does not filter snippets):** Scoped snippet storage by `workspaceId`, added active workspace persistence, and eliminated switching race conditions.
 
 ### Security
+
 - Integrated Shannon entropy pre-upload secret scanner blocking sensitive API tokens, private keys, and passwords from network sync.
 - Implemented client bundle secret leak scanner (`scripts/verify-client-secrets.ts`) guaranteeing zero server secrets leak into client bundles.
 - Strict Content Security Policy (CSP) with zero remote code execution, zero external fonts, and zero inline event handlers.
@@ -74,12 +111,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.1.0] - 2026-11-05 (superseded by 0.2.0)
 
 ### Added
+
 - Initial project architecture and single-source versioning system.
 - Playwright E2E testing harness for Chromium and Firefox.
 - Brand asset generator producing deterministic multi-size icons from master SVG.
 
 
 ### Added
+
 - **External Services Credential-Ready Architecture (`packages/config`, `packages/adapters`, `packages/api`):**
   - Type-safe configuration schemas strictly separating public client values, server-only secrets, and CI/CD secrets.
   - Zero-SDK resilient service adapters (OAuth, Supabase Postgres, Resend, Upstash Redis, ALTCHA PoW, Sentry, UptimeRobot, Chrome/Edge/Firefox Store publishers) with circuit breakers, timeouts, retry backoff, and 100% offline local mocks.
