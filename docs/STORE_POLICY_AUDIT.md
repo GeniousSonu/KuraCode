@@ -5,6 +5,7 @@ This document provides a comprehensive policy self-audit verifying that KuraCode
 ---
 
 ## 1. Single Purpose Policy
+
 - **Requirement:** Extension must have a single, clear, easily understandable purpose.
 - **KuraCode Purpose:** Capturing, cleaning, formatting, organizing, and syncing code snippets from web pages.
 - **Compliance Status:** **COMPLIANT**
@@ -13,6 +14,7 @@ This document provides a comprehensive policy self-audit verifying that KuraCode
 ---
 
 ## 2. Minimal Permissions Policy
+
 - **Requirement:** Request only the minimum necessary permissions required to implement features.
 - **Compliance Status:** **COMPLIANT**
   - `activeTab`: Used instead of broad persistent tab monitoring. Captures code context only when explicitly invoked by user action.
@@ -26,6 +28,7 @@ This document provides a comprehensive policy self-audit verifying that KuraCode
 ---
 
 ## 3. Prohibition of Remote Code Execution (MV3 & AMO)
+
 - **Requirement:** All code executed by the extension must be packaged inside the archive; no `eval()`, `new Function()`, or dynamic external script loading.
 - **Compliance Status:** **COMPLIANT**
   - Build script bundles all TypeScript into local IIFEs (`background.js`, `content.js`, `popup.js`, `sidepanel.js`).
@@ -36,6 +39,7 @@ This document provides a comprehensive policy self-audit verifying that KuraCode
 ---
 
 ## 4. User Privacy, Consent & Data Transparency
+
 - **Requirement:** Clear disclosures regarding what data is collected and how it is processed.
 - **Compliance Status:** **COMPLIANT**
   - **Zero Telemetry:** No analytics SDKs (Google Analytics, Sentry, Mixpanel, etc.) are embedded.
@@ -48,6 +52,7 @@ This document provides a comprehensive policy self-audit verifying that KuraCode
 ---
 
 ## 5. Security & Isolation
+
 - **Host Page Isolation:** All injected UI buttons are rendered inside a **Closed Shadow DOM** (`attachShadow({ mode: 'closed' })`) to prevent interference with or tampering by host web applications.
 - **Token Storage Isolation:** OAuth tokens and session keys are stored strictly in extension background storage (`chrome.storage.local`), unreachable from page-accessible storage (`window.localStorage` or page DOM).
 - **Constant-Time Verification:** Quick-share codes use `timingSafeEqual` constant-time string comparison to prevent timing side-channel attacks.
@@ -58,18 +63,21 @@ This document provides a comprehensive policy self-audit verifying that KuraCode
 ## 6. Store-Specific Review Requirements
 
 ### Chrome Web Store (Google)
+
 - [x] Manifest Version: 3 (`manifest_version: 3`).
 - [x] Background service worker: `service_worker: "background.js"`.
 - [x] Justification documented for all declarative permissions.
 - [x] No obfuscated code; clean ESM/IIFE build outputs.
 
 ### Mozilla Firefox Add-ons (AMO)
+
 - [x] Gecko ID specified: `kuracode@sahinur.islam`.
 - [x] Minimum Firefox ESR version: `strict_min_version: "115.0"`.
 - [x] Background scripts structure: `background.scripts = ["background.js"]`.
 - [x] Clean `web-ext lint` execution (0 errors, 0 warnings on packaging).
 
 ### Microsoft Edge Add-ons (Microsoft Partner Center)
+
 - [x] Full Chromium MV3 parity.
 - [x] Microsoft Partner Center developer agreement compliant.
 
