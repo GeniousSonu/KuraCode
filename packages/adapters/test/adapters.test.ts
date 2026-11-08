@@ -19,6 +19,7 @@ import {
   MockStatusReporter,
   UptimeRobotReporter,
   ChromeStorePublisher,
+  EdgeStorePublisher,
   MockStorePublisher,
 } from "../src/index.ts";
 
@@ -488,6 +489,23 @@ describe("@kuracode/adapters", () => {
       expect(result.success).toBe(true);
       expect(result.dryRun).toBe(true);
       expect(result.status).toContain("[DRY_RUN]");
+    });
+
+    it("EdgeStorePublisher validates package existence and reports healthy configuration", async () => {
+      const publisher = new EdgeStorePublisher({
+        productId: "d6ed537b-0c92-4fec-a913-85e2146b2b0f",
+        clientId: "8ba51345-4015-4ae4-ba61-f24ac725d48b",
+        apiKey: "dummy-test-key",
+      });
+      const result = await publisher.publish("package.json", true);
+      expect(result.success).toBe(true);
+      expect(result.dryRun).toBe(true);
+      expect(result.status).toContain("[DRY_RUN]");
+
+      const health = await publisher.checkHealth();
+      expect(health.ok).toBe(true);
+      expect(health.status).toBe("healthy");
+      expect(health.message).toContain("Edge Partner Center publishing API ready");
     });
 
     it("MockStorePublisher simulates store uploads cleanly", async () => {

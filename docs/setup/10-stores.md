@@ -63,8 +63,8 @@ This guide sets up official developer accounts for the three primary browser ext
     - `EDGE_PRODUCT_ID` (`d6ed537b-0c92-4fec-a913-85e2146b2b0f`)
     - `EDGE_STORE_ID` (`0RDCKDW32D90`)
     - `EDGE_CRX_ID` (`fagdlcciolamdbbfndgjibihkgoicink`)
-    - `EDGE_CLIENT_ID`
-    - `EDGE_API_KEY`
+    - `EDGE_CLIENT_ID` (`8ba51345-4015-4ae4-ba61-f24ac725d48b`)
+    - `EDGE_API_KEY` (Key name `Key_1`)
 
 ---
 

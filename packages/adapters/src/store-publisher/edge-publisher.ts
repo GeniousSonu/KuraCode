@@ -33,25 +33,48 @@ export class EdgeStorePublisher implements IStorePublisher {
       };
     }
 
-    if (!this.config.productId) {
-      throw new Error("Missing Microsoft Edge Partner Center Product ID.");
+    if (!this.config.productId || !this.config.clientId || !this.config.apiKey) {
+      throw new Error("Missing Microsoft Edge Partner Center API credentials (productId, clientId, or apiKey).");
     }
+
+    // Upload draft package
+    const zipBytes = fs.readFileSync(zipPath);
+    const uploadUrl = `https://api.addons.microsoftedge.microsoft.com/v1/products/${this.config.productId}/submissions/draft/package`;
+
+    const uploadRes = await fetch(uploadUrl, {
+      method: "POST",
+      headers: {
+        Authorization: `ApiKey ${this.config.apiKey}`,
+        "X-ClientID": this.config.clientId,
+        "Content-Type": "application/zip",
+      },
+      body: zipBytes,
+    });
+
+    if (!uploadRes.ok) {
+      const errText = await uploadRes.text().catch(() => "");
+      throw new Error(`Edge package upload failed (${uploadRes.status}): ${errText}`);
+    }
+
+    const location = uploadRes.headers.get("Location") || "";
+    const operationId = location ? location.split("/").pop() : "";
 
     return {
       success: true,
       target: "edge",
       status: `Submitted package to Edge Partner Center for product ${this.config.productId}`,
+      operationId,
       dryRun: false,
     };
   }
 
   public async checkHealth(): Promise<HealthCheckResult> {
-    if (!this.config.productId) {
+    if (!this.config.productId || !this.config.clientId || !this.config.apiKey) {
       return {
         ok: false,
         status: "unconfigured",
         latencyMs: 0,
-        message: "Microsoft Edge Add-ons Product ID missing.",
+        message: "Microsoft Edge Add-ons credentials incomplete (requires Product ID, Client ID, and API Key).",
       };
     }
 
@@ -59,7 +82,7 @@ export class EdgeStorePublisher implements IStorePublisher {
       ok: true,
       status: "healthy",
       latencyMs: 1,
-      message: `Edge Partner Center configuration present (Product ID: ${this.config.productId}, Store ID: ${this.config.storeId || "0RDCKDW32D90"}).`,
+      message: `Edge Partner Center publishing API ready (Product: ${this.config.productId}, Client: ${this.config.clientId}, Store: ${this.config.storeId || "0RDCKDW32D90"}).`,
     };
   }
 }

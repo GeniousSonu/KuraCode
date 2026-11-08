@@ -349,10 +349,10 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onNavigateHome }) =>
                     </a>
                   </div>
                   <div style={{ fontSize: 11, fontFamily: 'monospace', color: 'var(--text-secondary, #94a3b8)', wordBreak: 'break-all' }}>
-                    SHA256: 4c62b012070fb9a3f9d614905dfa7b7f01cf6f39f53f9616f0b1d8ef3ca4ce43
+                    SHA256: 927a288a9032d64fc22ededc050be9f710f3d86291c68fe5840c53adb95f9f8a
                   </div>
                   <button
-                    onClick={() => copyChecksum('4c62b012070fb9a3f9d614905dfa7b7f01cf6f39f53f9616f0b1d8ef3ca4ce43', 'chrome')}
+                    onClick={() => copyChecksum('927a288a9032d64fc22ededc050be9f710f3d86291c68fe5840c53adb95f9f8a', 'chrome')}
                     style={{
                       background: 'none',
                       border: 'none',
@@ -385,10 +385,10 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onNavigateHome }) =>
                     </a>
                   </div>
                   <div style={{ fontSize: 11, fontFamily: 'monospace', color: 'var(--text-secondary, #94a3b8)', wordBreak: 'break-all' }}>
-                    SHA256: f9d0c983975958dfdb433d361857795d02b3dbb3e50cbced0fc084948913210f
+                    SHA256: 481eb84f9fcb8b7db334e8cd8daff7f527232855759b21a1a020dcab31a315e3
                   </div>
                   <button
-                    onClick={() => copyChecksum('f9d0c983975958dfdb433d361857795d02b3dbb3e50cbced0fc084948913210f', 'edge')}
+                    onClick={() => copyChecksum('481eb84f9fcb8b7db334e8cd8daff7f527232855759b21a1a020dcab31a315e3', 'edge')}
                     style={{
                       background: 'none',
                       border: 'none',
@@ -421,10 +421,10 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onNavigateHome }) =>
                     </a>
                   </div>
                   <div style={{ fontSize: 11, fontFamily: 'monospace', color: 'var(--text-secondary, #94a3b8)', wordBreak: 'break-all' }}>
-                    SHA256: 00b4d876baf3cb60421f8d2a71b0a12000a83b4306b4c9ffa03723f2f5557ab5
+                    SHA256: 7f40aabf9c9e9c66a3a1d607fd941b2343877c954d320c3a6b03257cf5cdfa2d
                   </div>
                   <button
-                    onClick={() => copyChecksum('00b4d876baf3cb60421f8d2a71b0a12000a83b4306b4c9ffa03723f2f5557ab5', 'firefox')}
+                    onClick={() => copyChecksum('7f40aabf9c9e9c66a3a1d607fd941b2343877c954d320c3a6b03257cf5cdfa2d', 'firefox')}
                     style={{
                       background: 'none',
                       border: 'none',

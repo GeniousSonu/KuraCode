@@ -112,9 +112,9 @@ test.describe("Login Branding & Download Page Verification", () => {
     await page.locator("summary").click();
     const isNowOpen = await details.evaluate((el: HTMLDetailsElement) => el.open);
     expect(isNowOpen).toBe(true);
-    await expect(details).toContainText("SHA256: 4c62b012070fb9a3f9d614905dfa7b7f01cf6f39f53f9616f0b1d8ef3ca4ce43");
-    await expect(details).toContainText("SHA256: f9d0c983975958dfdb433d361857795d02b3dbb3e50cbced0fc084948913210f");
-    await expect(details).toContainText("SHA256: 00b4d876baf3cb60421f8d2a71b0a12000a83b4306b4c9ffa03723f2f5557ab5");
+    await expect(details).toContainText("SHA256: 927a288a9032d64fc22ededc050be9f710f3d86291c68fe5840c53adb95f9f8a");
+    await expect(details).toContainText("SHA256: 481eb84f9fcb8b7db334e8cd8daff7f527232855759b21a1a020dcab31a315e3");
+    await expect(details).toContainText("SHA256: 7f40aabf9c9e9c66a3a1d607fd941b2343877c954d320c3a6b03257cf5cdfa2d");
 
     // 7. Check for forbidden public repo mentions on page
     const pageContent = await page.content();
