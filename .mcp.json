@@ -12,6 +12,9 @@
     },
     "uptimerobot": {
       "url": "https://mcp.uptimerobot.com/mcp"
+    },
+    "sentry": {
+      "url": "https://mcp.sentry.dev/mcp?utm_source=plugin"
     }
   }
 }

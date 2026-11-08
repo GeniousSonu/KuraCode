@@ -68,10 +68,10 @@ const DEFAULT_CAPABILITIES: Record<string, CapabilityItem> = {
   "captcha": {
     name: "captcha",
     status: "DEGRADED",
-    description: "Bot Protection via Cloudflare Turnstile",
+    description: "Bot Protection via Cloudflare Turnstile or Altcha PoW",
     requiredVars: ["VITE_PUBLIC_TURNSTILE_SITE_KEY"],
     missingVars: ["VITE_PUBLIC_TURNSTILE_SITE_KEY"],
-    fallbackStrategy: "IP rate limiting and lockout",
+    fallbackStrategy: "Self-hosted Altcha proof-of-work or IP rate limiting",
     guideLink: "docs/setup/03-cloudflare.md",
   },
   "errors.sentry": {

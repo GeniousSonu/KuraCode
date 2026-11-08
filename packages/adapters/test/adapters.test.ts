@@ -12,6 +12,7 @@ import {
   UpstashRedisAdapter,
   MemoryRateLimiter,
   TurnstileCaptchaAdapter,
+  AltchaCaptchaAdapter,
   StubCaptchaVerifier,
   SentryErrorReporter,
   NoopErrorReporter,
@@ -244,6 +245,46 @@ describe("@kuracode/adapters", () => {
       const health = await turnstile.checkHealth();
       expect(health.ok).toBe(false);
       expect(health.status).toBe("unconfigured");
+    });
+
+    it("AltchaCaptchaAdapter reports unconfigured when HMAC key is missing", async () => {
+      const altcha = new AltchaCaptchaAdapter({});
+      const health = await altcha.checkHealth();
+      expect(health.ok).toBe(false);
+      expect(health.status).toBe("unconfigured");
+
+      const res = await altcha.verifyToken("invalid_token");
+      expect(res.success).toBe(false);
+    });
+
+    it("AltchaCaptchaAdapter creates challenges and verifies valid solutions", async () => {
+      const { solveChallenge } = await import("altcha-lib/v1");
+      const secret = "unit-test-altcha-secret-key-123456";
+      const altcha = new AltchaCaptchaAdapter({ hmacKey: secret, maxnumber: 2000 });
+
+      const health = await altcha.checkHealth();
+      expect(health.ok).toBe(true);
+      expect(health.status).toBe("healthy");
+
+      const challenge = await altcha.createChallenge(5);
+      expect(challenge.algorithm).toBe("SHA-256");
+      expect(challenge.challenge).toBeDefined();
+
+      const solution = await solveChallenge(
+        challenge.challenge,
+        challenge.salt,
+        challenge.algorithm,
+        challenge.maxnumber
+      ).promise;
+      expect(solution).not.toBeNull();
+
+      const payload = { ...challenge, number: solution!.number };
+      const res = await altcha.verifyToken(JSON.stringify(payload));
+      expect(res.success).toBe(true);
+
+      const invalidPayload = { ...challenge, number: solution!.number + 1 };
+      const failRes = await altcha.verifyToken(JSON.stringify(invalidPayload));
+      expect(failRes.success).toBe(false);
     });
 
     it("StubCaptchaVerifier accepts valid mock tokens", async () => {

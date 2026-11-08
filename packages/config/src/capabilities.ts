@@ -173,14 +173,25 @@ export function evaluateCapabilities(env: Partial<FullEnv> = process.env as any)
       "In-memory sliding window or Postgres-based counter table",
       "docs/setup/07-upstash-redis.md"
     ),
-    "captcha": check(
-      "captcha",
-      "Bot protection on anonymous code claiming via Cloudflare Turnstile",
-      "DISABLE_CAPTCHA",
-      ["PUBLIC_TURNSTILE_SITE_KEY", "TURNSTILE_SECRET_KEY"],
-      "Strict IP/device rate limiting and exponential brute-force lockout",
-      "docs/setup/03-cloudflare.md"
-    ),
+    "captcha": (() => {
+      const base = check(
+        "captcha",
+        "Bot protection on anonymous code claiming via Cloudflare Turnstile or Altcha",
+        "DISABLE_CAPTCHA",
+        ["PUBLIC_TURNSTILE_SITE_KEY", "TURNSTILE_SECRET_KEY"],
+        "Strict IP/device rate limiting and exponential brute-force lockout",
+        "docs/setup/03-cloudflare.md"
+      );
+      if (base.status === "DISABLED_BY_OWNER") return base;
+      if (env.ALTCHA_HMAC_KEY && env.ALTCHA_HMAC_KEY.trim() !== "") {
+        return {
+          ...base,
+          status: "ENABLED",
+          missingVars: [],
+        };
+      }
+      return base;
+    })(),
     "errors.sentry": check(
       "errors.sentry",
       "Application error monitoring for Web App and Edge API via Sentry",

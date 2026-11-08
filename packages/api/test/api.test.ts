@@ -105,5 +105,36 @@ describe("@kuracode/api (Liveness, Readiness, Mock OIDC, Mail Catcher)", () => {
     const data = (await res.json()) as any;
     expect(data.success).toBe(true);
   });
+
+  it("GET /api/altcha/challenge and POST /api/altcha/verify succeed end-to-end", async () => {
+    const { solveChallenge } = await import("altcha-lib/v1");
+
+    // 1. Fetch challenge
+    const chalRes = await fetch(`${BASE}/api/altcha/challenge`);
+    expect(chalRes.status).toBe(200);
+    const challenge = (await chalRes.json()) as any;
+    expect(challenge.algorithm).toBe("SHA-256");
+    expect(challenge.challenge).toBeDefined();
+
+    // 2. Solve challenge
+    const solution = await solveChallenge(
+      challenge.challenge,
+      challenge.salt,
+      challenge.algorithm,
+      challenge.maxnumber
+    ).promise;
+    expect(solution).not.toBeNull();
+
+    // 3. Verify solution via API
+    const payload = { ...challenge, number: solution!.number };
+    const verifyRes = await fetch(`${BASE}/api/altcha/verify`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ altcha: JSON.stringify(payload) }),
+    });
+    expect(verifyRes.status).toBe(200);
+    const verifyData = (await verifyRes.json()) as any;
+    expect(verifyData.success).toBe(true);
+  });
 });
 

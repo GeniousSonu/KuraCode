@@ -81,6 +81,13 @@ describe("Dynamic Capability Switcher & Graceful Fallback", () => {
     expect(withoutTurnstile["captcha"].status).toBe("DEGRADED");
   });
 
+  it("dynamically flips 'captcha' to ENABLED when Altcha HMAC key is supplied", () => {
+    const withAltcha = evaluateCapabilities({
+      ALTCHA_HMAC_KEY: "secret_altcha_hmac_key_123",
+    });
+    expect(withAltcha["captcha"].status).toBe("ENABLED");
+  });
+
   it("dynamically flips 'errors.sentry' to ENABLED when Sentry DSN is supplied", () => {
     const withSentry = evaluateCapabilities({
       PUBLIC_SENTRY_DSN: "https://abc@o123.ingest.sentry.io/456",

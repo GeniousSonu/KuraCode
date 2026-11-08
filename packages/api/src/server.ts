@@ -1,11 +1,14 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { evaluateCapabilities, generateRedirectUris } from "@kuracode/config";
-import { MockMailCatcher, StubCaptchaVerifier } from "@kuracode/adapters";
+import { MockMailCatcher, StubCaptchaVerifier, AltchaCaptchaAdapter } from "@kuracode/adapters";
 import { API_SERVER_VERSION } from "./version.ts";
 
 const PORT = Number(process.env.PORT || 3000);
 const mailCatcher = new MockMailCatcher();
 const captchaVerifier = new StubCaptchaVerifier();
+const altchaVerifier = new AltchaCaptchaAdapter({
+  hmacKey: process.env.ALTCHA_HMAC_KEY || "kuracode-dev-altcha-hmac-secret-key-32b",
+});
 const startTime = Date.now();
 
 export function createApiServer() {
@@ -159,6 +162,23 @@ export function createApiServer() {
       const body = await parseBody();
       const result = await captchaVerifier.verifyToken(body.response || "");
       return sendJson(200, result);
+    }
+
+    // --- 6. ALTCHA CHALLENGE & VERIFICATION ---
+    if (url.pathname === "/api/altcha/challenge" && method === "GET") {
+      try {
+        const challenge = await altchaVerifier.createChallenge();
+        return sendJson(200, challenge);
+      } catch (err: any) {
+        return sendJson(500, { error: err.message || "Failed to generate Altcha challenge" });
+      }
+    }
+
+    if (url.pathname === "/api/altcha/verify" && method === "POST") {
+      const body = await parseBody();
+      const payload = body.altcha || body.payload || body.response || "";
+      const result = await altchaVerifier.verifyToken(payload);
+      return sendJson(result.success ? 200 : 400, result);
     }
 
     // Not found

@@ -11,8 +11,9 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@kuracode/adapters": "workspace:*",
     "@kuracode/config": "workspace:*",
-    "@kuracode/adapters": "workspace:*"
+    "altcha-lib": "^2.8.0"
   },
   "devDependencies": {
     "@types/node": "^22.7.5",

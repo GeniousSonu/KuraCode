@@ -70,6 +70,9 @@ export const ServerConfigSchema = z.object({
   // Cloudflare Turnstile secret verification key
   TURNSTILE_SECRET_KEY: z.string().min(1).optional(),
 
+  // Altcha HMAC secret key for open-source self-hosted captcha
+  ALTCHA_HMAC_KEY: z.string().min(1).optional(),
+
   // Session & JWT signing secrets
   SESSION_SECRET: z.string().min(16).default("dev-insecure-session-secret-change-in-prod"),
   JWT_SECRET: z.string().min(16).default("dev-insecure-jwt-secret-change-in-prod"),

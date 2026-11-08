@@ -7,6 +7,7 @@ import {
   ResendMailerAdapter,
   UpstashRedisAdapter,
   TurnstileCaptchaAdapter,
+  AltchaCaptchaAdapter,
   SentryErrorReporter,
   UptimeRobotReporter,
   ChromeStorePublisher,
@@ -83,6 +84,12 @@ async function testService(service: string): Promise<HealthCheckResult> {
       return adapter.checkHealth();
     }
     case "cloudflare": {
+      if (process.env.ALTCHA_HMAC_KEY) {
+        const altcha = new AltchaCaptchaAdapter({
+          hmacKey: process.env.ALTCHA_HMAC_KEY,
+        });
+        return altcha.checkHealth();
+      }
       const adapter = new TurnstileCaptchaAdapter({
         secretKey: process.env.TURNSTILE_SECRET_KEY,
       });
