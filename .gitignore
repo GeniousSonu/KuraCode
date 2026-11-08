@@ -43,6 +43,10 @@ Thumbs.db
 .vite/
 .esbuild/
 
+# private hub & bridge
+.private*
+*.private.md
+
 # Provided brand originals live under brand/source/; ignore root duplicates
 /KuraCode logo.png
 /Gemini_Generated_Image_rhue3grhue3grhue.png

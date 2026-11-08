@@ -100,4 +100,19 @@ Reconciles the owner's domain plan for extensions and plugin download marketplac
 - Standardized on self-hosted ALTCHA proof-of-work (`altcha-lib/v1`).
 - Eliminates external vendor outages and provides zero-cookie, GDPR-compliant bot protection with Upstash Redis replay caching.
 
+---
+
+### Decision: Host Split Topology (KURACODE-HOST-SPLIT-001)
+
+- **Date**: 2026-11-08
+- **Context**: The owner designated `app.genioussonu.me` as the central Product Hub for all WordPress plugins and browser extensions. The functional KuraCode web app (dashboard, library, invites, `/join/*`, `/s/*`, settings, PWA) requires its own dedicated host.
+- **Decision**:
+  1. Functional Web App assigned to `https://kuracode.genioussonu.me` (Vercel project `kuracode-web`).
+  2. Product Hub assigned to `https://app.genioussonu.me` (Vercel project `app-site`).
+  3. All hosts are strictly config-driven via `APP_BASE_URL`, `HUB_BASE_URL`, `API_BASE_URL`, and `STATUS_URL` in `@kuracode/config`. Hardcoded `genioussonu.me` hostnames are strictly blocked by CI (`packages/config/test/no-hardcoded-hosts.test.ts`).
+  4. Web app host is marked private (`noindex, nofollow` headers and meta, `robots.txt` disallow-all).
+  5. Machine-readable distribution feed `https://kuracode.genioussonu.me/release.json` is generated at build time and served with CORS origin allowing `https://app.genioussonu.me`.
+  6. Functional routes historically on `app.genioussonu.me` (`/join/*`, `/login`, `/auth/*`, `/s/*`, etc.) are mapped to 308 permanent redirects in `shared/contracts/legacy-routes.md`.
+
+
 

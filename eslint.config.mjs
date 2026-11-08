@@ -13,6 +13,7 @@ export default tseslint.config(
       "**/.cache/**",
       "**/*.map",
       "**/.agents/**",
+      "**/.private*",
     ],
   },
   js.configs.recommended,

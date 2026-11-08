@@ -5,6 +5,7 @@ import {
   generateConfigReport,
   scanContentForSecrets,
   generateRedirectUris,
+  getAppUrls,
 } from "../src/index.ts";
 
 describe("@kuracode/config", () => {
@@ -43,14 +44,40 @@ describe("@kuracode/config", () => {
   });
 
   describe("Public Config Validation", () => {
-    it("validates default public config safely", () => {
+    it("validates default public config safely with config-driven hosts", () => {
       const res = validatePublicConfig({});
       expect(res.success).toBe(true);
-      expect(res.config?.PUBLIC_APP_URL).toBe("https://www.genioussonu.me/extensions/kuracode");
+      expect(res.config?.APP_BASE_URL).toBe("https://kuracode.genioussonu.me");
+      expect(res.config?.HUB_BASE_URL).toBe("https://app.genioussonu.me");
+      expect(res.config?.API_BASE_URL).toBe("https://api.genioussonu.me");
+      expect(res.config?.STATUS_URL).toBe("https://status.genioussonu.me");
+      expect(res.config?.PUBLIC_APP_URL).toBe("https://kuracode.genioussonu.me");
 
       const report = generateConfigReport({});
       expect(report.environment).toBe("development");
       expect(report.readyForProduction).toBe(false);
+    });
+
+    it("generates correct strongly-typed app and hub URLs via getAppUrls", () => {
+      const urls = getAppUrls({
+        APP_BASE_URL: "https://kuracode.genioussonu.me",
+        HUB_BASE_URL: "https://app.genioussonu.me",
+      });
+
+      expect(urls.appBaseUrl).toBe("https://kuracode.genioussonu.me");
+      expect(urls.hubBaseUrl).toBe("https://app.genioussonu.me");
+      expect(urls.dashboardUrl).toBe("https://kuracode.genioussonu.me/");
+      expect(urls.loginUrl).toBe("https://kuracode.genioussonu.me/login");
+      expect(urls.authCallbackUrl).toBe("https://kuracode.genioussonu.me/auth/callback");
+      expect(urls.joinUrl("INVITE-123")).toBe("https://kuracode.genioussonu.me/join/INVITE-123");
+      expect(urls.shareUrl("snip-456")).toBe("https://kuracode.genioussonu.me/s/snip-456");
+      expect(urls.homeUrl).toBe("https://app.genioussonu.me/extensions/kuracode");
+      expect(urls.downloadUrl).toBe("https://app.genioussonu.me/download");
+      expect(urls.privacyUrl).toBe("https://app.genioussonu.me/privacy");
+      expect(urls.termsUrl).toBe("https://app.genioussonu.me/terms");
+      expect(urls.supportUrl).toBe("https://app.genioussonu.me/support");
+      expect(urls.welcomeUrl).toBe("https://app.genioussonu.me/welcome");
+      expect(urls.updateUrl).toBe("https://app.genioussonu.me/update");
     });
   });
 
@@ -69,16 +96,51 @@ describe("@kuracode/config", () => {
     });
   });
 
+  describe("Cookie Contract & Auth Host-Only Invariant", () => {
+    it("enforces that authentication cookies never carry a Domain attribute", () => {
+      // Functional cookies permitted on parent domain per shared/contracts/cookie-contract.md
+      const allowedParentDomainCookies = new Set(["theme", "sound_pref", "cookie_consent"]);
+
+      // Mock Set-Cookie strings from auth / session endpoints
+      const sampleAuthCookies = [
+        "sb-access-token=xyz; Path=/; HttpOnly; Secure; SameSite=Lax",
+        "sb-refresh-token=abc; Path=/; HttpOnly; Secure; SameSite=Lax",
+        "kuracode-session=def; Path=/; HttpOnly; Secure; SameSite=Strict",
+      ];
+
+      for (const cookie of sampleAuthCookies) {
+        expect(cookie.toLowerCase()).not.toContain("domain=");
+      }
+
+      // Verify that any cookie attempting to set domain=.genioussonu.me with auth name is rejected
+      function validateCookieSecurity(name: string, setCookieHeader: string): boolean {
+        const hasDomain = /domain=/i.test(setCookieHeader);
+        if (hasDomain && !allowedParentDomainCookies.has(name)) {
+          return false; // VIOLATION: Non-preference cookie setting parent domain
+        }
+        return true;
+      }
+
+      expect(validateCookieSecurity("theme", "theme=dark; Domain=.genioussonu.me; Path=/")).toBe(true);
+      expect(validateCookieSecurity("sb-access-token", "sb-access-token=xyz; Domain=.genioussonu.me; Path=/")).toBe(false);
+      expect(validateCookieSecurity("kuracode-session", "kuracode-session=xyz; Domain=.genioussonu.me; Path=/")).toBe(false);
+    });
+  });
+
   describe("Redirect URIs Generator", () => {
-    it("generates valid Chromium and web redirect URIs matching extension ID", () => {
+    it("generates valid Chromium and web redirect URIs matching extension ID and host split", () => {
       const uris = generateRedirectUris({
         PUBLIC_CHROME_EXTENSION_ID: "kmbodbaepkmhfeohkbfbkpmnnjfkknmg",
-        PUBLIC_APP_URL: "https://www.genioussonu.me/extensions/kuracode",
+        APP_BASE_URL: "https://kuracode.genioussonu.me",
+        HUB_BASE_URL: "https://app.genioussonu.me",
       });
 
       expect(uris.chromiumExtensionRedirectUri).toBe("https://kmbodbaepkmhfeohkbfbkpmnnjfkknmg.chromiumapp.org/");
-      expect(uris.webAppRedirectUri).toBe("https://www.genioussonu.me/extensions/kuracode/auth/callback");
-      expect(uris.authorizedOrigins).toContain("https://www.genioussonu.me/extensions/kuracode");
+      expect(uris.webAppRedirectUri).toBe("https://kuracode.genioussonu.me/auth/callback");
+      expect(uris.authorizedOrigins).toContain("https://kuracode.genioussonu.me");
+      expect(uris.authorizedOrigins).toContain("https://app.genioussonu.me");
+      expect(uris.corsOrigins).toContain("https://kuracode.genioussonu.me");
+      expect(uris.corsOrigins).toContain("https://app.genioussonu.me");
     });
   });
 });

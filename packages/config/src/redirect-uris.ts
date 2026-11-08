@@ -13,7 +13,8 @@ export interface RedirectUriSet {
  * Derives exact redirect URIs and CORS origins based on public configuration.
  */
 export function generateRedirectUris(config: Partial<PublicConfig> = {}): RedirectUriSet {
-  const appUrl = config.PUBLIC_APP_URL || "https://www.genioussonu.me/extensions/kuracode";
+  const appUrl = config.APP_BASE_URL || config.PUBLIC_APP_URL || "https://kuracode.genioussonu.me";
+  const hubUrl = config.HUB_BASE_URL || "https://app.genioussonu.me";
   const chromeExtId = config.PUBLIC_CHROME_EXTENSION_ID || "kmbodbaepkmhfeohkbfbkpmnnjfkknmg";
   const firefoxExtId = config.PUBLIC_FIREFOX_EXTENSION_ID || "kuracode@sahinur.islam";
   const supabaseUrl = config.PUBLIC_SUPABASE_URL || "https://your-project-id.supabase.co";
@@ -28,21 +29,35 @@ export function generateRedirectUris(config: Partial<PublicConfig> = {}): Redire
   const webAppRedirectUri = `${appUrl.replace(/\/$/, "")}/auth/callback`;
   const supabaseAuthCallbackUri = `${supabaseUrl.replace(/\/$/, "")}/auth/v1/callback`;
 
-  const authorizedOrigins = [
-    appUrl,
-    "https://www.genioussonu.me",
-    "http://localhost:5173",
-    "http://localhost:3000",
-    `chrome-extension://${chromeExtId}`,
-  ];
+  // Additive origins: new host, hub host, legacy hosts, local dev, extensions
+  const authorizedOrigins = Array.from(
+    new Set([
+      appUrl,
+      hubUrl,
+      "https://kuracode.genioussonu.me",
+      "https://app.genioussonu.me",
+      "https://kuracode-web.vercel.app",
+      "https://www.genioussonu.me",
+      "http://localhost:5173",
+      "http://localhost:3000",
+      `chrome-extension://${chromeExtId}`,
+    ])
+  );
 
-  const corsOrigins = [
-    appUrl,
-    "http://localhost:5173",
-    "http://localhost:3000",
-    `chrome-extension://${chromeExtId}`,
-    "moz-extension://*",
-  ];
+  const corsOrigins = Array.from(
+    new Set([
+      appUrl,
+      hubUrl,
+      "https://kuracode.genioussonu.me",
+      "https://app.genioussonu.me",
+      "https://kuracode-web.vercel.app",
+      "https://www.genioussonu.me",
+      "http://localhost:5173",
+      "http://localhost:3000",
+      `chrome-extension://${chromeExtId}`,
+      "moz-extension://*",
+    ])
+  );
 
   return {
     webAppRedirectUri,

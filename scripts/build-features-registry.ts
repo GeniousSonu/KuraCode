@@ -1610,7 +1610,7 @@ fs.writeFileSync(jsonPath, JSON.stringify(features, null, 2), "utf8");
 
 let md = `# KuraCode Feature Registry (Single Source of Truth)
 
-**Product:** KuraCode | **Official Site:** https://www.genioussonu.me/extensions/kuracode
+**Product:** KuraCode | **Official Site:** https://app.genioussonu.me/extensions/kuracode
 **Last Updated:** ${new Date().toISOString()}
 
 ---

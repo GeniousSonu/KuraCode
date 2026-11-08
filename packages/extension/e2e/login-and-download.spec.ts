@@ -121,10 +121,14 @@ test.describe("Login Branding & Download Page Verification", () => {
     expect(pageContent).not.toContain("open source");
     expect(pageContent).not.toContain("git clone");
 
-    // 8. Footer links only: Install guide, Privacy, Terms, Support
+    // 8. Footer links only: Install guide, Privacy, Terms, Support (pointing to Hub)
     const footerLinks = page.locator("footer a");
     const linkTexts = await footerLinks.allInnerTexts();
     expect(linkTexts).toEqual(["Install guide", "Privacy", "Terms", "Support"]);
+    for (let i = 0; i < await footerLinks.count(); i++) {
+      const href = await footerLinks.nth(i).getAttribute("href");
+      expect(href).toMatch(/^https:\/\/app\.genioussonu\.me\//);
+    }
 
     // 9. Zero console errors
     expect(consoleErrors).toHaveLength(0);
@@ -153,5 +157,19 @@ test.describe("Login Branding & Download Page Verification", () => {
     const pageContent = await page.content();
     expect(pageContent).not.toContain("iirewsgozaaznncczqba.supabase.co");
     expect(pageContent).not.toContain("github.com/GeniousSonu");
+  });
+
+  test("host-split verification: release.json and robots.txt follow contract", async ({ request }) => {
+    const releaseRes = await request.get(`http://localhost:${serverPort}/release.json`);
+    expect(releaseRes.status()).toBe(200);
+    const releaseData = await releaseRes.json();
+    expect(releaseData.product).toBe("KuraCode");
+    expect(releaseData.version).toBe("0.2.0");
+    expect(releaseData.stores.chrome.status).toBe("coming-soon");
+
+    const robotsRes = await request.get(`http://localhost:${serverPort}/robots.txt`);
+    expect(robotsRes.status()).toBe(200);
+    const robotsText = await robotsRes.text();
+    expect(robotsText).toContain("Disallow: /");
   });
 });

@@ -1,15 +1,27 @@
-# KuraCode State (updated: 2026-11-08 — Google Branding, /download Redesign & Zero Source Exposure)
+# KuraCode State (updated: 2026-11-08 — Host Split to kuracode.genioussonu.me & Hub Preparation)
 
 ## Snapshot
-- Milestone: Google Sign-In Branding (`docs/setup/google.md`), /download Redesign & Pre-rendering, Shipped Cleanliness Audit (`scripts/verify-shipped-clean.ts`), and Axe AA Accessibility | Status: 100% COMPLETE & VERIFIED
-- Production URL: **[https://kuracode-web.vercel.app](https://kuracode-web.vercel.app)** (Project: `kuracode-web` / `prj_Y2R2JCtWuXW716zyFMI04SXGCHkq`)
-- Target Custom Domains: `https://app.genioussonu.me` (Web App + Downloads), `https://status.genioussonu.me` (Uptime Status)
+- Milestone: KURACODE-HOST-SPLIT-001 (Config-Driven Host Split, Product Hub Hand-off, Release Feed, Contracts & Facts) | Status: 100% COMPLETE & VERIFIED
+- Target Hosts:
+  - Functional Web App: **[https://kuracode.genioussonu.me](https://kuracode.genioussonu.me)** (Vercel Project `kuracode-web`)
+  - Product Hub: **[https://app.genioussonu.me](https://app.genioussonu.me)** (Dedicated catalog & docs for extensions and plugins)
+  - API Gateway: `https://api.genioussonu.me`
+  - Public Status: `https://status.genioussonu.me`
 - Current canonical version: **v0.2.0** (all workspace packages, manifests, web app, API headers, and docs in 100% sync)
-- Last green verification: `pnpm lint` (0 errors), `pnpm typecheck` (5 packages PASS), `pnpm test` (138/138 unit PASS across 4 packages), `playwright test` (login branding, download page, axe accessibility PASS), `test:shipped-clean` (PASS), `pnpm test:client-secrets` (zero leaks) → **All gates green ✔**
+- Last green verification: `pnpm lint` (0 errors), `pnpm typecheck` (5 packages PASS), `pnpm test` (144/144 unit PASS across 4 packages), `playwright test` (login branding, download page, axe accessibility PASS, 2-user walkthrough PASS), `test:shipped-clean` (PASS), `pnpm test:client-secrets` (zero leaks) → **All gates green ✔**
 - Package manager: **pnpm 12.16.1** | Node: **22.14.0** (pinned in `.nvmrc` and `engines`)
 
 ## Recent Accomplishments
-1. **Google OAuth Branding & Domain Alignment:**
+1. **Config-Driven Host Split (KURACODE-HOST-SPLIT-001):**
+   - Added typed config keys `APP_BASE_URL` (`https://kuracode.genioussonu.me`), `HUB_BASE_URL` (`https://app.genioussonu.me`), `API_BASE_URL` (`https://api.genioussonu.me`), and `STATUS_URL` (`https://status.genioussonu.me`) in `@kuracode/config`.
+   - Built typed URL factory (`getAppUrls()`) driving all navigation, deep links, invites, and policy URLs across web app and extension.
+   - Built and verified automated test (`packages/config/test/no-hardcoded-hosts.test.ts`) guaranteeing zero raw `genioussonu.me` string literals in package source files.
+   - Generated public distribution feed (`packages/web/public/release.json`) with automated build sync and CORS header for `HUB_BASE_URL`.
+   - Configured functional web app as private (`noindex, nofollow` headers and meta, `robots.txt` disallow-all).
+   - Documented hub contracts in `shared/contracts/` (`kuracode-urls.md`, `legacy-routes.md`, `release-json.md`).
+   - Authored 100% verified technical facts sheet in `shared/products/kuracode/facts.md`.
+   - Filed cross-project request (`2026-11-08-kuracode-extension-to-app-site-host-split-ready-legacy-routes-and-release-json-contract.md`) to `app-site`.
+2. **Google OAuth Branding & Domain Alignment:**
    - Generated exact 120x120 square PNG logo (`brand/generated/oauth/google-app-logo-120x120.png`) from master SVG without alteration.
    - Documented exact `OWNER_MUST_DO` steps in `docs/OWNER_CHECKLIST.md` for Search Console domain verification, OAuth branding, non-sensitive scopes, and Brand Verification review.
    - Documented paid alternative (Supabase Pro custom domain `auth.genioussonu.me`, $25/mo) with 100% config-driven switching instructions.

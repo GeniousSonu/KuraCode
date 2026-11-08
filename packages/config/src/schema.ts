@@ -6,7 +6,13 @@ import { z } from "zod";
  * NOTE: Anon/publishable keys are safe ONLY because row-level security is enforced.
  */
 export const PublicConfigSchema = z.object({
-  PUBLIC_APP_URL: z.string().url().default("https://www.genioussonu.me/extensions/kuracode"),
+  // Config-driven base URLs (KURACODE-HOST-SPLIT-001)
+  APP_BASE_URL: z.string().url().default("https://kuracode.genioussonu.me"),
+  HUB_BASE_URL: z.string().url().default("https://app.genioussonu.me"),
+  API_BASE_URL: z.string().url().default("https://api.genioussonu.me"),
+  STATUS_URL: z.string().url().default("https://status.genioussonu.me"),
+
+  PUBLIC_APP_URL: z.string().url().default("https://kuracode.genioussonu.me"),
   PUBLIC_API_URL: z.string().url().default("http://localhost:3000"),
   PUBLIC_CHROME_EXTENSION_ID: z.string().optional().default("kmbodbaepkmhfeohkbfbkpmnnjfkknmg"),
   PUBLIC_FIREFOX_EXTENSION_ID: z.string().optional().default("kuracode@sahinur.islam"),

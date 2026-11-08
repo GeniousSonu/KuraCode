@@ -1,0 +1,25 @@
+{
+  "product": "KuraCode",
+  "version": "0.2.0",
+  "releasedAt": "2026-11-08T00:00:00Z",
+  "minBrowser": {
+    "chrome": "114",
+    "edge": "114",
+    "firefox": "115"
+  },
+  "stores": {
+    "chrome": {
+      "status": "coming-soon",
+      "url": null
+    },
+    "edge": {
+      "status": "coming-soon",
+      "url": null
+    },
+    "firefox": {
+      "status": "coming-soon",
+      "url": null
+    }
+  },
+  "changelogUrl": "https://app.genioussonu.me/changelog"
+}

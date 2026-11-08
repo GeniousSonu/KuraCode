@@ -1,6 +1,7 @@
 /**
  * KuraCode Options & Settings Page Controller
  */
+import { getAppUrls } from "@kuracode/config/urls";
 import { listAllSnippets } from "../shared/storage";
 
 interface KuraSettings {
@@ -107,7 +108,8 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   // Report Problem
   document.getElementById("btn-report-issue")?.addEventListener("click", () => {
-    window.open("https://www.genioussonu.me/extensions/kuracode#support", "_blank");
+    const urls = getAppUrls();
+    window.open(urls.supportUrl, "_blank");
   });
 
   // Backup JSON

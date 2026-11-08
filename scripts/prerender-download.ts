@@ -2,12 +2,15 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { getAppUrls } from "../packages/config/src/index.ts";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const root = path.resolve(__dirname, "..");
 const distDir = path.join(root, "packages/web/dist");
 const indexPath = path.join(distDir, "index.html");
+
+const urls = getAppUrls();
 
 if (!fs.existsSync(indexPath)) {
   console.error("Error: packages/web/dist/index.html not found. Run vite build first.");
@@ -28,7 +31,7 @@ const structuredData = {
     "price": "0",
     "priceCurrency": "USD",
   },
-  "url": "https://app.genioussonu.me/download",
+  "url": urls.downloadUrl,
 };
 
 let prerendered = baseHtml
@@ -56,7 +59,7 @@ let prerendered = baseHtml
 
 // Inject canonical & JSON-LD
 const headTags = `
-    <link rel="canonical" href="https://app.genioussonu.me/download" />
+    <link rel="canonical" href="${urls.downloadUrl}" />
     <script type="application/ld+json">
 ${JSON.stringify(structuredData, null, 2)}
     </script>
@@ -110,7 +113,7 @@ const prerenderedBody = `
       <div><span style="color: var(--text-secondary, #94a3b8); margin-right: 6px;">Version</span><span style="color: var(--text-primary, #f1f5f9); font-weight: 500;">v0.2.0</span></div>
       <div><span style="color: var(--text-secondary, #94a3b8); margin-right: 6px;">Release date</span><span style="color: var(--text-primary, #f1f5f9);">November 2026</span></div>
       <div><span style="color: var(--text-secondary, #94a3b8); margin-right: 6px;">Compatibility</span><span>Chromium 114+, Firefox 115+</span></div>
-      <div style="margin-left: auto;"><a href="https://www.genioussonu.me/extensions/kuracode/changelog" target="_blank" rel="noreferrer" style="color: var(--brand-primary, #00b96c); text-decoration: none; font-weight: 500;">What's new</a></div>
+      <div style="margin-left: auto;"><a href="${urls.changelogUrl}" target="_blank" rel="noreferrer" style="color: var(--brand-primary, #00b96c); text-decoration: none; font-weight: 500;">What's new</a></div>
     </section>
 
     <section aria-label="Privacy and storage guarantees" style="border-top: 1px solid var(--border-subtle, rgba(255,255,255,0.08)); padding-top: 24px; margin-bottom: 32px;">
@@ -158,10 +161,10 @@ const prerenderedBody = `
     <footer style="border-top: 1px solid var(--border-subtle, rgba(255,255,255,0.08)); padding-top: 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; font-size: 12px; color: var(--text-secondary, #94a3b8);">
       <div>&copy; ${new Date().getFullYear()} KuraCode. All rights reserved.</div>
       <div style="display: flex; gap: 16px;">
-        <a href="https://www.genioussonu.me/extensions/kuracode#install" target="_blank" rel="noreferrer" style="color: var(--text-secondary, #94a3b8); text-decoration: none;">Install guide</a>
-        <a href="https://www.genioussonu.me/extensions/kuracode/privacy" target="_blank" rel="noreferrer" style="color: var(--text-secondary, #94a3b8); text-decoration: none;">Privacy</a>
-        <a href="https://www.genioussonu.me/extensions/kuracode/terms" target="_blank" rel="noreferrer" style="color: var(--text-secondary, #94a3b8); text-decoration: none;">Terms</a>
-        <a href="https://www.genioussonu.me/extensions/kuracode#support" target="_blank" rel="noreferrer" style="color: var(--text-secondary, #94a3b8); text-decoration: none;">Support</a>
+        <a href="${urls.installUrl}" target="_blank" rel="noreferrer" style="color: var(--text-secondary, #94a3b8); text-decoration: none;">Install guide</a>
+        <a href="${urls.privacyUrl}" target="_blank" rel="noreferrer" style="color: var(--text-secondary, #94a3b8); text-decoration: none;">Privacy</a>
+        <a href="${urls.termsUrl}" target="_blank" rel="noreferrer" style="color: var(--text-secondary, #94a3b8); text-decoration: none;">Terms</a>
+        <a href="${urls.supportUrl}" target="_blank" rel="noreferrer" style="color: var(--text-secondary, #94a3b8); text-decoration: none;">Support</a>
       </div>
     </footer>
   </main>

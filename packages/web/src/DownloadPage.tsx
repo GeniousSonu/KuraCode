@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { getAppUrls } from '@kuracode/config/urls';
 import { WEB_APP_VERSION } from './version';
 
 interface DownloadPageProps {
@@ -15,6 +16,7 @@ interface BrowserItem {
 }
 
 export const DownloadPage: React.FC<DownloadPageProps> = ({ onNavigateHome }) => {
+  const urls = getAppUrls();
   const [copiedSha, setCopiedSha] = useState<string | null>(null);
 
   const copyChecksum = (sha: string, id: string) => {
@@ -248,7 +250,7 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onNavigateHome }) =>
           </div>
           <div style={{ marginLeft: 'auto' }}>
             <a
-              href="https://www.genioussonu.me/extensions/kuracode/changelog"
+              href={urls.changelogUrl}
               target="_blank"
               rel="noreferrer"
               style={{ color: 'var(--brand-primary, #00b96c)', textDecoration: 'none', fontWeight: 500 }}
@@ -286,7 +288,7 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onNavigateHome }) =>
           </div>
           <div style={{ marginTop: 14, fontSize: 12 }}>
             <a
-              href="https://www.genioussonu.me/extensions/kuracode/privacy"
+              href={urls.privacyUrl}
               target="_blank"
               rel="noreferrer"
               style={{ color: 'var(--text-secondary, #94a3b8)', textDecoration: 'underline', marginRight: 16 }}
@@ -294,7 +296,7 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onNavigateHome }) =>
               Privacy Policy
             </a>
             <a
-              href="https://www.genioussonu.me/extensions/kuracode#permissions"
+              href={urls.permissionsUrl}
               target="_blank"
               rel="noreferrer"
               style={{ color: 'var(--text-secondary, #94a3b8)', textDecoration: 'underline' }}
@@ -426,7 +428,7 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onNavigateHome }) =>
           <div>&copy; {new Date().getFullYear()} KuraCode. All rights reserved.</div>
           <div style={{ display: 'flex', gap: 16 }}>
             <a
-              href="https://www.genioussonu.me/extensions/kuracode#install"
+              href={urls.installUrl}
               target="_blank"
               rel="noreferrer"
               style={{ color: 'var(--text-secondary, #94a3b8)', textDecoration: 'none' }}
@@ -434,7 +436,7 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onNavigateHome }) =>
               Install guide
             </a>
             <a
-              href="https://www.genioussonu.me/extensions/kuracode/privacy"
+              href={urls.privacyUrl}
               target="_blank"
               rel="noreferrer"
               style={{ color: 'var(--text-secondary, #94a3b8)', textDecoration: 'none' }}
@@ -442,7 +444,7 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onNavigateHome }) =>
               Privacy
             </a>
             <a
-              href="https://www.genioussonu.me/extensions/kuracode/terms"
+              href={urls.termsUrl}
               target="_blank"
               rel="noreferrer"
               style={{ color: 'var(--text-secondary, #94a3b8)', textDecoration: 'none' }}
@@ -450,7 +452,7 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onNavigateHome }) =>
               Terms
             </a>
             <a
-              href="https://www.genioussonu.me/extensions/kuracode#support"
+              href={urls.supportUrl}
               target="_blank"
               rel="noreferrer"
               style={{ color: 'var(--text-secondary, #94a3b8)', textDecoration: 'none' }}
