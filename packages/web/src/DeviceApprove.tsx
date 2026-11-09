@@ -71,7 +71,8 @@ export function DeviceApprove({ user, onNavigateHome }: DeviceApproveProps) {
         setErrorMessage(data.error || "Failed to approve device.");
       }
     } catch (err: any) {
-      setErrorMessage(err.message || "Network error approving device.");
+      const isNet = err.message?.includes("NetworkError") || err.message?.includes("fetch");
+      setErrorMessage(isNet ? "Can't reach KuraCode servers. Check your connection, a blocker, or try again." : (err.message || "Network error approving device."));
     } finally {
       setActionLoading(false);
     }

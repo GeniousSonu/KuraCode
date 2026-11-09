@@ -25,6 +25,7 @@ import {
 import { findDuplicateInWorkspace } from "./hash";
 import { migrateClipboardItemsToSnippets } from "./migration-model-001";
 import { PLAN_LIMITS, type DuplicateHandlingMode } from "@kuracode/config/plans";
+import { getAppUrls } from "@kuracode/config/urls";
 import { generateTextFragmentUrl } from "./text-fragment";
 import type { Snippet } from "./types";
 import { WorkspaceManager, type Workspace } from "./workspaces";
@@ -2229,17 +2230,56 @@ export async function renderLibrary(
               }
             }, 2500);
           } catch (err: any) {
+            const isConnErr = err.name === "AuthConnectivityError" || err.message?.includes("NetworkError") || err.message?.includes("fetch");
+            const heading = isConnErr ? "Can't reach KuraCode servers" : "Sign-in error";
+            const subtext = isConnErr
+              ? "Check your connection, ad/content blocker, or try again."
+              : (err.message || "Failed to contact authentication service.");
+            const stepDetail = err.diagnostics?.step ? `Failed at: ${err.diagnostics.step}` : "";
+            const supportUrl = getAppUrls().supportUrl;
+
             authContainer.innerHTML = `
               <div style="text-align: center; padding: 12px 0;">
-                <div style="font-size: 12px; color: #ef4444; margin-bottom: 8px;">
-                  ${escapeHtml(err.message || "Failed to contact auth server")}
+                <div style="font-size: 13px; font-weight: 600; color: #ef4444; margin-bottom: 6px;">
+                  ${escapeHtml(heading)}
                 </div>
-                <button type="button" id="btn-retry-auth" class="kura-btn" style="padding: 6px 12px; font-size: 11px; background: var(--bg-tertiary); color: #fff; border: 1px solid var(--border-subtle); border-radius: 6px; cursor: pointer;">
-                  Retry
-                </button>
+                <div style="font-size: 11px; color: var(--text-secondary); line-height: 1.4; margin-bottom: 12px;">
+                  ${escapeHtml(subtext)}
+                  ${stepDetail ? `<div style="font-size: 10px; color: var(--text-muted); margin-top: 4px;">${escapeHtml(stepDetail)}</div>` : ""}
+                </div>
+                <div style="display: flex; gap: 8px; justify-content: center; margin-bottom: 10px;">
+                  <button type="button" id="btn-retry-auth" class="kura-btn kura-btn-primary" style="padding: 6px 14px; font-size: 11px; border-radius: 6px; cursor: pointer;">
+                    Retry
+                  </button>
+                  <button type="button" id="btn-copy-diag" class="kura-btn" style="padding: 6px 12px; font-size: 11px; background: var(--bg-tertiary); color: var(--text-secondary); border: 1px solid var(--border-subtle); border-radius: 6px; cursor: pointer;">
+                    Copy diagnostics
+                  </button>
+                </div>
+                <div>
+                  <a href="${supportUrl}" target="_blank" rel="noopener noreferrer" style="font-size: 11px; color: var(--brand-primary); text-decoration: none;">
+                    Need help? Visit KuraCode Support ↗
+                  </a>
+                </div>
               </div>
             `;
             authContainer.querySelector("#btn-retry-auth")?.addEventListener("click", () => renderContent());
+            authContainer.querySelector("#btn-copy-diag")?.addEventListener("click", async () => {
+              const diagData = {
+                timestamp: new Date().toISOString(),
+                error: err.name || "Error",
+                message: err.message || "Unknown",
+                step: err.diagnostics?.step || "device_code_flow",
+                target: err.diagnostics?.targetHost || "api",
+                client: err.diagnostics?.clientBrowser || "extension",
+                secrets_included: false,
+              };
+              try {
+                await navigator.clipboard.writeText(JSON.stringify(diagData, null, 2));
+                showToast("Diagnostics copied to clipboard (zero secrets)", "info");
+              } catch {
+                showToast("Failed to copy diagnostics", "warning");
+              }
+            });
           }
         });
       } else {

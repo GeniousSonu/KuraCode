@@ -1,0 +1,234 @@
+=== CURL AUDIT ===
+--- curl https://api.genioussonu.me/healthz ---
+  % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
+                                 Dload  Upload  Total   Spent   Left   Speed
+  0      0   0      0   0      0      0      0                              0* Could not resolve host: api.genioussonu.me
+* Store negative name resolve for api.genioussonu.me:443
+* shutting down connection #0
+curl: (6) Could not resolve host: api.genioussonu.me
+CURL_FAILED: 6
+--- curl https://api.genioussonu.me/api/auth/device/code ---
+  % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
+                                 Dload  Upload  Total   Spent   Left   Speed
+  0      0   0      0   0      0      0      0                              0* Could not resolve host: api.genioussonu.me
+* Store negative name resolve for api.genioussonu.me:443
+* shutting down connection #0
+curl: (6) Could not resolve host: api.genioussonu.me
+CURL_FAILED: 6
+--- curl https://auth.genioussonu.me/auth/v1/health ---
+  % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
+                                 Dload  Upload  Total   Spent   Left   Speed
+  0      0   0      0   0      0      0      0                              0* Could not resolve host: auth.genioussonu.me
+* Store negative name resolve for auth.genioussonu.me:443
+* shutting down connection #0
+curl: (6) Could not resolve host: auth.genioussonu.me
+CURL_FAILED: 6
+--- curl https://app.genioussonu.me ---
+  % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
+                                 Dload  Upload  Total   Spent   Left   Speed
+  0      0   0      0   0      0      0      0                              0* Host app.genioussonu.me:443 was resolved.
+* IPv6: (none)
+* IPv4: 64.29.17.1, 216.198.79.1
+*   Trying 64.29.17.1:443...
+* ALPN: curl offers h2,http/1.1
+} [5 bytes data]
+* TLSv1.3 (OUT), TLS handshake, Client hello (1):
+} [1573 bytes data]
+* SSL Trust Anchors:
+*   CAfile: /etc/ssl/certs/ca-certificates.crt
+*   CApath: /etc/ssl/certs
+{ [5 bytes data]
+* TLSv1.3 (IN), TLS handshake, Server hello (2):
+{ [1210 bytes data]
+* TLSv1.3 (IN), TLS change cipher, Change cipher spec (1):
+{ [1 bytes data]
+* TLSv1.3 (IN), TLS handshake, Encrypted Extensions (8):
+{ [19 bytes data]
+* TLSv1.3 (IN), TLS handshake, Certificate (11):
+{ [4079 bytes data]
+* TLSv1.3 (IN), TLS handshake, CERT verify (15):
+{ [264 bytes data]
+* TLSv1.3 (IN), TLS handshake, Finished (20):
+{ [36 bytes data]
+* TLSv1.3 (OUT), TLS change cipher, Change cipher spec (1):
+} [1 bytes data]
+* TLSv1.3 (OUT), TLS handshake, Finished (20):
+} [36 bytes data]
+* SSL connection using TLSv1.3 / TLS_AES_128_GCM_SHA256 / X25519MLKEM768 / RSASSA-PSS
+* ALPN: server accepted h2
+* Server certificate:
+*   subject: CN=app.genioussonu.me
+*   start date: Nov  8 05:22:49 2026 GMT
+*   expire date: Feb  6 05:22:48 2027 GMT
+*   issuer: C=US; O=Let's Encrypt; CN=YR1
+*   Certificate level 0: Public key type RSA (2048/112 Bits/secBits), signed using sha256WithRSAEncryption
+*   Certificate level 1: Public key type RSA (2048/112 Bits/secBits), signed using sha256WithRSAEncryption
+*   Certificate level 2: Public key type RSA (4096/152 Bits/secBits), signed using sha256WithRSAEncryption
+*   Certificate level 3: Public key type RSA (4096/152 Bits/secBits), signed using sha256WithRSAEncryption
+*   subjectAltName: "app.genioussonu.me" matches cert's "app.genioussonu.me"
+* SSL certificate verified via OpenSSL.
+* Established connection to app.genioussonu.me (64.29.17.1 port 443) from 192.168.0.26 port 52224 
+* using HTTP/2
+* [HTTP/2] [1] OPENED stream for https://app.genioussonu.me/
+* [HTTP/2] [1] [:method: HEAD]
+* [HTTP/2] [1] [:scheme: https]
+* [HTTP/2] [1] [:authority: app.genioussonu.me]
+* [HTTP/2] [1] [:path: /]
+* [HTTP/2] [1] [user-agent: curl/8.18.0]
+* [HTTP/2] [1] [accept: */*]
+} [5 bytes data]
+> HEAD / HTTP/2
+> Host: app.genioussonu.me
+> User-Agent: curl/8.18.0
+> Accept: */*
+> 
+* Request completely sent off
+{ [5 bytes data]
+* TLSv1.3 (IN), TLS handshake, Newsession Ticket (4):
+{ [122 bytes data]
+< HTTP/2 200 
+< accept-ranges: bytes
+< access-control-allow-origin: *
+< age: 0
+< cache-control: public, max-age=0, must-revalidate
+< content-disposition: inline
+< content-type: text/html; charset=utf-8
+< date: Mon, 09 Nov 2026 09:08:54 GMT
+< etag: "4b645b4061829e013bbcabdc2a4f74e3"
+< last-modified: Mon, 09 Nov 2026 09:08:54 GMT
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: strict-origin-when-cross-origin
+< server: Vercel
+< strict-transport-security: max-age=63072000; includeSubDomains; preload
+< x-content-type-options: nosniff
+< x-frame-options: DENY
+< x-vercel-cache: MISS
+< x-vercel-id: bom1::j8zdm-1794215333464-002c3a1b0083
+< content-length: 1767
+< 
+{ [0 bytes data]
+  0   1767   0      0   0      0      0      0                              0  0   1767   0      0   0      0      0      0                              0  0   1767   0      0   0      0      0      0                              0
+* Connection #0 to host app.genioussonu.me:443 left intact
+HTTP/2 200 
+accept-ranges: bytes
+access-control-allow-origin: *
+age: 0
+cache-control: public, max-age=0, must-revalidate
+content-disposition: inline
+content-type: text/html; charset=utf-8
+date: Mon, 09 Nov 2026 09:08:54 GMT
+etag: "4b645b4061829e013bbcabdc2a4f74e3"
+last-modified: Mon, 09 Nov 2026 09:08:54 GMT
+permissions-policy: camera=(), microphone=(), geolocation=()
+referrer-policy: strict-origin-when-cross-origin
+server: Vercel
+strict-transport-security: max-age=63072000; includeSubDomains; preload
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-vercel-cache: MISS
+x-vercel-id: bom1::j8zdm-1794215333464-002c3a1b0083
+content-length: 1767
+
+--- curl https://iirewsgozaaznncczqba.supabase.co/auth/v1/health ---
+  % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
+                                 Dload  Upload  Total   Spent   Left   Speed
+  0      0   0      0   0      0      0      0                              0* Host iirewsgozaaznncczqba.supabase.co:443 was resolved.
+* IPv6: (none)
+* IPv4: 172.64.149.246, 104.18.38.10
+*   Trying 172.64.149.246:443...
+* ALPN: curl offers h2,http/1.1
+} [5 bytes data]
+* TLSv1.3 (OUT), TLS handshake, Client hello (1):
+} [1587 bytes data]
+* SSL Trust Anchors:
+*   CAfile: /etc/ssl/certs/ca-certificates.crt
+*   CApath: /etc/ssl/certs
+{ [5 bytes data]
+* TLSv1.3 (IN), TLS handshake, Server hello (2):
+{ [1210 bytes data]
+* TLSv1.3 (IN), TLS change cipher, Change cipher spec (1):
+{ [1 bytes data]
+* TLSv1.3 (IN), TLS handshake, Encrypted Extensions (8):
+{ [19 bytes data]
+* TLSv1.3 (IN), TLS handshake, Certificate (11):
+{ [2496 bytes data]
+* TLSv1.3 (IN), TLS handshake, CERT verify (15):
+{ [79 bytes data]
+* TLSv1.3 (IN), TLS handshake, Finished (20):
+{ [52 bytes data]
+* TLSv1.3 (OUT), TLS change cipher, Change cipher spec (1):
+} [1 bytes data]
+* TLSv1.3 (OUT), TLS handshake, Finished (20):
+} [52 bytes data]
+* SSL connection using TLSv1.3 / TLS_AES_256_GCM_SHA384 / X25519MLKEM768 / id-ecPublicKey
+* ALPN: server accepted h2
+* Server certificate:
+*   subject: CN=supabase.co
+*   start date: Oct 24 13:22:36 2026 GMT
+*   expire date: Jan 22 14:22:32 2027 GMT
+*   issuer: C=US; O=Google Trust Services; CN=WE1
+*   Certificate level 0: Public key type EC/prime256v1 (256/128 Bits/secBits), signed using ecdsa-with-SHA256
+*   Certificate level 1: Public key type EC/prime256v1 (256/128 Bits/secBits), signed using ecdsa-with-SHA384
+*   Certificate level 2: Public key type EC/secp384r1 (384/192 Bits/secBits), signed using ecdsa-with-SHA384
+*   subjectAltName: "iirewsgozaaznncczqba.supabase.co" matches cert's "*.supabase.co"
+* SSL certificate verified via OpenSSL.
+* Established connection to iirewsgozaaznncczqba.supabase.co (172.64.149.246 port 443) from 192.168.0.26 port 37950 
+* using HTTP/2
+* [HTTP/2] [1] OPENED stream for https://iirewsgozaaznncczqba.supabase.co/auth/v1/health
+* [HTTP/2] [1] [:method: HEAD]
+* [HTTP/2] [1] [:scheme: https]
+* [HTTP/2] [1] [:authority: iirewsgozaaznncczqba.supabase.co]
+* [HTTP/2] [1] [:path: /auth/v1/health]
+* [HTTP/2] [1] [user-agent: curl/8.18.0]
+* [HTTP/2] [1] [accept: */*]
+} [5 bytes data]
+> HEAD /auth/v1/health HTTP/2
+> Host: iirewsgozaaznncczqba.supabase.co
+> User-Agent: curl/8.18.0
+> Accept: */*
+> 
+* Request completely sent off
+} [5 bytes data]
+* TLSv1.3 (IN), TLS handshake, Newsession Ticket (4):
+{ [230 bytes data]
+* TLSv1.3 (IN), TLS handshake, Newsession Ticket (4):
+{ [230 bytes data]
+< HTTP/2 401 
+< date: Mon, 09 Nov 2026 09:08:54 GMT
+< content-type: application/json;charset=UTF-8
+< content-length: 101
+< access-control-allow-origin: *
+< x-content-type-options: nosniff
+< access-control-allow-methods: GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS,TRACE,CONNECT
+< access-control-max-age: 3600
+< sb-error-code: UNAUTHORIZED_MISSING_API_KEY
+< sb-gateway-version: 1
+< sb-project-ref: iirewsgozaaznncczqba
+< sb-request-id: 01a1bf91-518c-7811-bc86-157538d848e3
+< strict-transport-security: max-age=31536000; includeSubDomains; preload
+< set-cookie: __cf_bm=bHAQ.C5TCrKgKLvPmh4HWmMP855d08n9Anh1PjrKcHQ-1794215334.2803125-1.0.1.1-qZ14.XWz8QzcFDgA4lnfESq67tCu4l8hWWdcw8WzDqvfUwJhxluuPVf2IkDeKrSpnvO2oNqul7JSUw79DrQBaO7wndmIcoV6TfdBxKwxv2U0.FWhgaRwJ6HSyr794y8_; HttpOnly; SameSite=None; Partitioned; Secure; Path=/; Domain=supabase.co; Expires=Mon, 09 Nov 2026 09:38:54 GMT
+< server: cloudflare
+< cf-ray: a57bacef3e0e28cd-CCU
+< alt-svc: h3=":443"; ma=86400
+< 
+{ [0 bytes data]
+  0    101   0      0   0      0      0      0                              0  0    101   0      0   0      0      0      0                              0  0    101   0      0   0      0      0      0                              0
+* Connection #0 to host iirewsgozaaznncczqba.supabase.co:443 left intact
+HTTP/2 401 
+date: Mon, 09 Nov 2026 09:08:54 GMT
+content-type: application/json;charset=UTF-8
+content-length: 101
+access-control-allow-origin: *
+x-content-type-options: nosniff
+access-control-allow-methods: GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS,TRACE,CONNECT
+access-control-max-age: 3600
+sb-error-code: UNAUTHORIZED_MISSING_API_KEY
+sb-gateway-version: 1
+sb-project-ref: iirewsgozaaznncczqba
+sb-request-id: 01a1bf91-518c-7811-bc86-157538d848e3
+strict-transport-security: max-age=31536000; includeSubDomains; preload
+set-cookie: __cf_bm=bHAQ.C5TCrKgKLvPmh4HWmMP855d08n9Anh1PjrKcHQ-1794215334.2803125-1.0.1.1-qZ14.XWz8QzcFDgA4lnfESq67tCu4l8hWWdcw8WzDqvfUwJhxluuPVf2IkDeKrSpnvO2oNqul7JSUw79DrQBaO7wndmIcoV6TfdBxKwxv2U0.FWhgaRwJ6HSyr794y8_; HttpOnly; SameSite=None; Partitioned; Secure; Path=/; Domain=supabase.co; Expires=Mon, 09 Nov 2026 09:38:54 GMT
+server: cloudflare
+cf-ray: a57bacef3e0e28cd-CCU
+alt-svc: h3=":443"; ma=86400
+

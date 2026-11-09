@@ -1,0 +1,16 @@
+{
+  "evalResults": {
+    "api_healthz": "TypeError: NetworkError when attempting to fetch resource.",
+    "api_device_code": "TypeError: NetworkError when attempting to fetch resource.",
+    "auth_health": "TypeError: NetworkError when attempting to fetch resource.",
+    "supabase_direct_health": "SUCCESS"
+  },
+  "consoleLogs": [
+    "[error] [JavaScript Error: \"Cross-Origin Request Blocked: The Same Origin Policy disallows reading the remote resource at https://api.genioussonu.me/healthz. (Reason: CORS request did not succeed). Status code: (null).\"]",
+    "[error] [JavaScript Error: \"Cross-Origin Request Blocked: The Same Origin Policy disallows reading the remote resource at https://api.genioussonu.me/api/auth/device/code. (Reason: CORS request did not succeed). Status code: (null).\"]",
+    "[error] [JavaScript Error: \"Cross-Origin Request Blocked: The Same Origin Policy disallows reading the remote resource at https://api.genioussonu.me/api/auth/device/code. (Reason: CORS request did not succeed). Status code: (null).\"]",
+    "[error] [JavaScript Error: \"Cross-Origin Request Blocked: The Same Origin Policy disallows reading the remote resource at https://auth.genioussonu.me/auth/v1/health. (Reason: CORS request did not succeed). Status code: (null).\"]",
+    "[warning] [JavaScript Warning: \"The value of the attribute “expires” for the cookie “_ga_N1481NLLEF” has been overwritten.\" {file: \"https://app.genioussonu.me/\" line: 0}]",
+    "[warning] [JavaScript Warning: \"The value of the attribute “expires” for the cookie “_ga_N1481NLLEF” has been overwritten.\" {file: \"https://app.genioussonu.me/\" line: 0}]"
+  ]
+}

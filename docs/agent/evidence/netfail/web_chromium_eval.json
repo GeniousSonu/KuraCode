@@ -1,0 +1,14 @@
+{
+  "evalResults": {
+    "api_healthz": "TypeError: Failed to fetch",
+    "api_device_code": "TypeError: Failed to fetch",
+    "auth_health": "TypeError: Failed to fetch",
+    "supabase_direct_health": "SUCCESS"
+  },
+  "consoleLogs": [
+    "[error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED",
+    "[error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED",
+    "[error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED",
+    "[error] Failed to load resource: the server responded with a status of 401 ()"
+  ]
+}

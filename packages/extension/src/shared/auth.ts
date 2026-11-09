@@ -45,6 +45,52 @@ export interface DeviceLoginInit {
   interval: number;
 }
 
+export interface AuthDiagnostics {
+  timestamp: string;
+  step: "connectivity_check" | "device_code_init" | "token_poll" | "device_approval";
+  targetHost: string;
+  clientBrowser: string;
+  errorName: string;
+  errorMessage: string;
+  actionableMessage: string;
+}
+
+export class AuthConnectivityError extends Error {
+  public diagnostics: AuthDiagnostics;
+
+  constructor(diagnostics: AuthDiagnostics) {
+    super(diagnostics.actionableMessage);
+    this.name = "AuthConnectivityError";
+    this.diagnostics = diagnostics;
+  }
+}
+
+/**
+ * Lightweight connectivity check to determine if the authentication endpoint is reachable.
+ */
+export async function checkAuthConnectivity(apiBase = getApiBaseUrl()): Promise<{ ok: boolean; status?: number; error?: string }> {
+  try {
+    const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timeoutId = controller ? setTimeout(() => controller.abort(), 3500) : null;
+
+    const res = await fetch(`${apiBase}/healthz`, {
+      method: "GET",
+      signal: controller?.signal,
+    }).catch(() => {
+      // Fallback path if hosted under /api
+      return fetch(`${apiBase}/api/healthz`, {
+        method: "GET",
+        signal: controller?.signal,
+      });
+    });
+
+    if (timeoutId) clearTimeout(timeoutId);
+    return { ok: res.ok, status: res.status };
+  } catch (err: any) {
+    return { ok: false, error: err.message || "Network unreachable" };
+  }
+}
+
 export const AUTH_STORAGE_KEY = "kuracode.auth_session.v1";
 
 /**
@@ -227,18 +273,59 @@ export async function startDeviceCodeFlow(clientName?: string): Promise<DeviceLo
   const pkce = await generatePKCE();
   const browser = clientName || detectBrowserClientName();
   const apiBase = getApiBaseUrl();
+  let targetHost: string;
+  try {
+    targetHost = new URL(apiBase).host;
+  } catch {
+    targetHost = apiBase;
+  }
 
-  const res = await fetch(`${apiBase}/api/auth/device/code`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      codeChallenge: pkce.codeChallenge,
-      clientName: browser,
-    }),
-  });
+  // Pre-flight connectivity check for precise error identification
+  const connectivity = await checkAuthConnectivity(apiBase);
+  if (!connectivity.ok && connectivity.error) {
+    throw new AuthConnectivityError({
+      timestamp: new Date().toISOString(),
+      step: "connectivity_check",
+      targetHost,
+      clientBrowser: browser,
+      errorName: "ConnectivityPreflightFailed",
+      errorMessage: connectivity.error,
+      actionableMessage: "Can't reach KuraCode servers. Check your connection, a blocker, or try again.",
+    });
+  }
+
+  let res: Response;
+  try {
+    res = await fetch(`${apiBase}/api/auth/device/code`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        codeChallenge: pkce.codeChallenge,
+        clientName: browser,
+      }),
+    });
+  } catch (err: any) {
+    throw new AuthConnectivityError({
+      timestamp: new Date().toISOString(),
+      step: "device_code_init",
+      targetHost,
+      clientBrowser: browser,
+      errorName: err.name || "NetworkError",
+      errorMessage: err.message || "Failed to fetch device code",
+      actionableMessage: "Can't reach KuraCode servers. Check your connection, a blocker, or try again.",
+    });
+  }
 
   if (!res.ok) {
-    throw new Error(`Failed to initialize device login: HTTP ${res.status}`);
+    throw new AuthConnectivityError({
+      timestamp: new Date().toISOString(),
+      step: "device_code_init",
+      targetHost,
+      clientBrowser: browser,
+      errorName: `HTTP_${res.status}`,
+      errorMessage: `Server returned HTTP ${res.status}`,
+      actionableMessage: "Can't reach KuraCode servers. Check your connection, a blocker, or try again.",
+    });
   }
 
   const data = await res.json();

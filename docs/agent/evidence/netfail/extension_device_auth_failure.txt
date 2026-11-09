@@ -1,0 +1,10 @@
+UI Container Text:
+Can't reach KuraCode servers
+Check your connection, ad/content blocker, or try again.
+Failed at: device_code_init
+Retry
+Copy diagnostics
+Need help? Visit KuraCode Support ↗
+
+Console logs:
+[error] Failed to load resource: the server responded with a status of 405 ()

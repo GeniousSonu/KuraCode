@@ -248,5 +248,44 @@ describe("@kuracode/api (Liveness, Readiness, Mock OIDC, Mail Catcher)", () => {
     expect(data.success).toBe(true);
     expect(data.spanName).toBe("My First Test Span");
   });
+
+  it("handles CORS preflight (OPTIONS) and validates extension origins (Firefox moz-extension & Chrome)", async () => {
+    // 1. Firefox extension preflight
+    const mozOrigin = "moz-extension://76c49c7a-562b-4265-a0f1-4dfecbf81e58";
+    const mozRes = await fetch(`${BASE}/api/auth/device/code`, {
+      method: "OPTIONS",
+      headers: {
+        Origin: mozOrigin,
+        "Access-Control-Request-Method": "POST",
+        "Access-Control-Request-Headers": "Content-Type, Authorization",
+      },
+    });
+    expect(mozRes.status).toBe(204);
+    expect(mozRes.headers.get("access-control-allow-origin")).toBe(mozOrigin);
+    expect(mozRes.headers.get("access-control-allow-methods")).toContain("POST");
+    expect(mozRes.headers.get("access-control-allow-headers")).toContain("Content-Type");
+
+    // 2. Chrome extension preflight
+    const chromeOrigin = "chrome-extension://kmbodbaepkmhfeohkbfbkpmnnjfkknmg";
+    const chromeRes = await fetch(`${BASE}/api/auth/device/code`, {
+      method: "OPTIONS",
+      headers: {
+        Origin: chromeOrigin,
+        "Access-Control-Request-Method": "POST",
+      },
+    });
+    expect(chromeRes.status).toBe(204);
+    expect(chromeRes.headers.get("access-control-allow-origin")).toBe(chromeOrigin);
+
+    // 3. Unauthorized origin rejected from CORS
+    const evilOrigin = "https://malicious-site.example.com";
+    const evilRes = await fetch(`${BASE}/healthz`, {
+      method: "GET",
+      headers: {
+        Origin: evilOrigin,
+      },
+    });
+    expect(evilRes.headers.get("access-control-allow-origin")).toBeNull();
+  });
 });
 

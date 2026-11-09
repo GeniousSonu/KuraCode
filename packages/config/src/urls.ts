@@ -68,7 +68,7 @@ export function getAppUrls(config?: Partial<PublicConfig>): AppUrls {
     getEnvVar("API_BASE_URL") ||
     getEnvVar("VITE_API_BASE_URL") ||
     getEnvVar("PUBLIC_API_URL") ||
-    "https://api.genioussonu.me"
+    appBase
   ).replace(/\/$/, "");
 
   const statusBase = (

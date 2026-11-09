@@ -10,22 +10,27 @@ This guide sets up UptimeRobot to monitor KuraCode services and host a public st
 
 1. Sign up or log in at [UptimeRobot](https://uptimerobot.com/).
 2. Click **+ Add New Monitor**:
-   - **Monitor 1 (Web App):**
+   - **Monitor 1 (Web App & Device Approval):**
      - Type: `HTTP(s)`
      - Friendly Name: `KuraCode Web App`
-     - URL: `https://www.genioussonu.me/extensions/kuracode`
+     - URL: `https://app.genioussonu.me/device`
      - Monitoring Interval: `5 minutes`
    - **Monitor 2 (API Liveness):**
      - Type: `HTTP(s)`
      - Friendly Name: `KuraCode API Health`
-     - URL: `https://<your-api-domain>/healthz`
+     - URL: `https://api.genioussonu.me/healthz` (or `https://app.genioussonu.me/healthz`)
      - Monitoring Interval: `5 minutes`
    - **Monitor 3 (Readiness Probe):**
      - Type: `HTTP(s)`
      - Friendly Name: `KuraCode Services Readiness`
-     - URL: `https://<your-api-domain>/readyz`
+     - URL: `https://api.genioussonu.me/readyz`
      - Monitoring Interval: `5 minutes`
-   - **Monitor 4 (Cron Heartbeat):**
+   - **Monitor 4 (Supabase Auth Liveness):**
+     - Type: `HTTP(s)`
+     - Friendly Name: `KuraCode Supabase Auth`
+     - URL: `https://iirewsgozaaznncczqba.supabase.co/auth/v1/health`
+     - Monitoring Interval: `5 minutes`
+   - **Monitor 5 (Cron Heartbeat):**
      - Type: `Heartbeat`
      - Friendly Name: `Nightly Database Keep-Alive Heartbeat`
      - Interval: `24 hours`

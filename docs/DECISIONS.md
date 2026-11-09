@@ -172,6 +172,18 @@ Reconciles the owner's domain plan for extensions and plugin download marketplac
   3. Storage migrations automatically purge any stale mock profile or workspace members on startup without modifying user snippets.
   4. Negative build guards in `scripts/verify-shipped-clean.ts` and `scripts/verify-release-contents.ts` audit build directories and final release archives, failing immediately if mock emails, mock markers, or hardcoded localhost URLs are detected.
 
+---
+
+### Decision: Config-Driven CORS Validation & Fallback API Base URL (D-019)
+
+- **Date**: 2026-11-09T09:30:00Z
+- **Context**: Task FIX-NETFAIL-001 addressed `"NetworkError when attempting to fetch resource."` on Google sign-in. Root causes were unresolvable `api.genioussonu.me` DNS record, API server CORS rejecting Firefox extension origins `moz-extension://<uuid>`, and unhandled fetch rejections.
+- **Decision**:
+  1. *API Base URL Fallback*: Until a separate API worker/service is deployed at `api.genioussonu.me`, `getAppUrls().apiBaseUrl` defaults to `appBase` (`https://app.genioussonu.me`), which already hosts the `/device` approval route and Supabase Auth client.
+  2. *Standardized CORS Origin Validator*: `isAllowedCorsOrigin(origin)` in `@kuracode/config` centralizes origin validation across Chrome (`chrome-extension://[a-p]{32}`), Firefox (`moz-extension://<uuid>`), Edge (`chrome-extension://`), local development (`localhost`, `127.0.0.1`), and production web domains (`*.genioussonu.me`, `kuracode.app`).
+  3. *Pre-flight Auth Host Check & Sanitized Error UX*: Extension pre-checks `supabase.co/auth/v1/health` connectivity before initiating sign-in and wraps raw browser `NetworkError` / `Failed to fetch` exceptions into a structured, human-readable recovery dialog with retry actions and scrubbed diagnostic logs.
+
+
 
 
 

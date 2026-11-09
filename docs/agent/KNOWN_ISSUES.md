@@ -197,3 +197,26 @@
     - Fix: Replaced static toast with interactive fail-closed Account & Sync modal; implemented RFC 8628 Device-Code Flow (`POST /api/auth/device/code`, `/approve`, `/token`) with PKCE; added storage migration purging stale mock sessions/members; added negative build/release scanners failing if mock markers appear.
     - Test: `packages/extension/test/auth-fail-closed.test.ts`, `packages/api/test/api.test.ts`, `scripts/verify-shipped-clean.ts`, `scripts/verify-release-contents.ts`.
 
+## #11 (closed) FIX-NETFAIL-001: "NetworkError when attempting to fetch resource." on Google Sign-in
+
+- Severity: high | Req: AUTH-1, NET-1 | Status: closed (T-055)
+- Symptom: Clicking sign in with Google or initiating authentication fails with `"TypeError: NetworkError when attempting to fetch resource."` in Firefox (Gecko), or `"TypeError: Failed to fetch"` (`net::ERR_NAME_NOT_RESOLVED`) in Chromium.
+- Root Cause:
+  1. DNS NXDOMAIN: `api.genioussonu.me` and `auth.genioussonu.me` lacked active DNS CNAME records (`dig status: NXDOMAIN`), causing any fetch to fail before an HTTP connection could be established.
+  2. CORS Origin Whitelist: `packages/api/src/server.ts` only checked for `chrome-extension://` prefixes, rejecting dynamic Firefox `moz-extension://<uuid>` origins and falling back to wildcard `*`.
+  3. Default Base URL Config: `getAppUrls().apiBaseUrl` defaulted to `https://api.genioussonu.me` rather than the deployed web application `https://app.genioussonu.me`.
+  4. Error UX: Raw fetch exceptions were surfaced directly to the user without actionable connectivity guidance.
+- Fix:
+  1. Config fallback: Changed `apiBaseUrl` default fallback from unresolvable `https://api.genioussonu.me` to `appBase` (`https://app.genioussonu.me`).
+  2. CORS validation: Implemented `isAllowedCorsOrigin` in `packages/config/src/redirect-uris.ts` supporting Web, localhost, Chrome (`chrome-extension://[a-p]{32}`), Firefox (`moz-extension://<uuid>`), and Edge. Wired into `packages/api/src/server.ts` with `Vary: Origin`, request IDs, and OPTIONS 204 preflight handling.
+  3. Pre-flight connectivity check: Added `checkAuthConnectivity()` in `packages/extension/src/shared/auth.ts` testing auth host reachable before opening device/oauth flows.
+  4. Human-friendly error UX: Redesigned account modal error state with clear title ("Can't reach KuraCode servers"), non-technical steps, Retry button, scrubbed diagnostics copy, and support link.
+  5. DNS guide & monitors: Added Cloudflare CNAME record instructions in `docs/OWNER_CHECKLIST.md` and health checks in `docs/setup/08-uptimerobot.md`.
+- Regression Tests:
+  - `packages/config/test/redirect-uris.test.ts`
+  - `packages/api/test/api.test.ts`
+  - `packages/extension/test/auth-network-resilience.test.ts`
+  - `scripts/verify-production-urls.ts`
+  - `scripts/post-deploy-smoke.sh`
+
+

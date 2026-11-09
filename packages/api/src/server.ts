@@ -1,5 +1,5 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { evaluateCapabilities, generateRedirectUris, getAppUrls } from "@kuracode/config";
+import { evaluateCapabilities, getAppUrls, isAllowedCorsOrigin } from "@kuracode/config";
 import { MockMailCatcher, AltchaCaptchaAdapter } from "@kuracode/adapters";
 import { API_SERVER_VERSION } from "./version.ts";
 import { initSentry, triggerSentryTestVerification } from "./sentry.ts";
@@ -17,21 +17,26 @@ const startTime = Date.now();
 
 export function createApiServer() {
   initSentry();
-  const uris = generateRedirectUris();
 
   return createServer(async (req: IncomingMessage, res: ServerResponse) => {
     const url = new URL(req.url || "/", `http://localhost:${PORT}`);
     const method = req.method || "GET";
+    const requestId = `req_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+    res.setHeader("X-Request-Id", requestId);
 
-    // Set CORS headers
+    // Set CORS headers based on validated caller origin
     const origin = req.headers.origin;
-    if (origin && (uris.authorizedOrigins.includes(origin) || origin.startsWith("chrome-extension://"))) {
-      res.setHeader("Access-Control-Allow-Origin", origin);
-    } else {
+    if (isAllowedCorsOrigin(origin)) {
+      res.setHeader("Access-Control-Allow-Origin", origin!);
+      res.setHeader("Vary", "Origin");
+    } else if (process.env.NODE_ENV !== "production" && !origin) {
+      // Allow non-browser direct calls (curl / server-to-server / tests)
       res.setHeader("Access-Control-Allow-Origin", "*");
     }
+
     res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS, DELETE, PUT");
-    res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, apikey");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, apikey, X-KuraCode-Version");
+    res.setHeader("Access-Control-Max-Age", "86400");
     res.setHeader("X-KuraCode-Version", API_SERVER_VERSION);
 
     if (method === "OPTIONS") {
@@ -39,8 +44,11 @@ export function createApiServer() {
       return;
     }
 
-    // Helper: JSON response
+    // Helper: JSON response with structured auth error logging
     const sendJson = (statusCode: number, data: unknown) => {
+      if (statusCode >= 400 && url.pathname.startsWith("/api/auth/")) {
+        console.warn(`[KuraCode API Auth Warning] requestId=${requestId} path=${url.pathname} status=${statusCode} origin=${origin || "none"}`);
+      }
       res.writeHead(statusCode, { "Content-Type": "application/json" });
       res.end(JSON.stringify(data));
     };

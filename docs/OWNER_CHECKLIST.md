@@ -41,12 +41,15 @@ Add DNS records in your Cloudflare dashboard to route the web application and st
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **CNAME** | `app` | `cname.vercel-dns.com` | **DNS only (Gray Cloud)** | Auto | Routes `app.genioussonu.me` to Vercel `kuracode-web` |
 | **TXT** | `_vercel` | `vc-domain-verify=app.genioussonu.me,d85e2cf9dac4c65b0868` | N/A | Auto | Domain ownership verification for Vercel |
+| **CNAME** | `api` | `cname.vercel-dns.com` | **DNS only (Gray Cloud)** | Auto | Routes `api.genioussonu.me` to API service / Vercel (FIX-NETFAIL-001) |
+| **CNAME** | `auth` | `iirewsgozaaznncczqba.supabase.co` | **DNS only (Gray Cloud)** | Auto | Optional: Custom auth domain for Supabase (or use direct .supabase.co) |
 | **CNAME** | `status` | `stats.uptimerobot.com` | **DNS only (Gray Cloud)** | Auto | Custom domain for UptimeRobot status page |
 
 ### Verification Command:
 ```bash
 dig +short app.genioussonu.me
-dig +short TXT _vercel.genioussonu.me
+dig +short api.genioussonu.me
+bash scripts/post-deploy-smoke.sh
 ```
 *Expected:* Resolves to `cname.vercel-dns.com` and your verification token.
 

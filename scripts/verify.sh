@@ -52,6 +52,7 @@ node --experimental-strip-types scripts/check-doc-drift.ts
 step "Client Bundle Secret Leak & Negative Detection Gate"
 node --experimental-strip-types scripts/test-planted-secret.ts
 node --experimental-strip-types scripts/verify-client-secrets.ts
+node --experimental-strip-types scripts/verify-production-urls.ts
 
 step "web-ext lint (Firefox output)"
 node scripts/web-ext-lint.mjs packages/extension/.output/firefox-mv3

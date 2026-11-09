@@ -74,6 +74,35 @@ export function generateRedirectUris(config: Partial<PublicConfig> = {}): Redire
 }
 
 /**
+ * Validates whether an incoming HTTP request origin is authorized for CORS.
+ * Strictly verifies first-party web hosts, localhost dev servers, and valid
+ * extension origins (Chrome, Edge, Firefox). Never permits arbitrary third-party origins.
+ */
+export function isAllowedCorsOrigin(origin: string | undefined, config?: Partial<PublicConfig>): boolean {
+  if (!origin) return false;
+
+  const uris = generateRedirectUris(config);
+  if (uris.authorizedOrigins.includes(origin)) return true;
+
+  // 1. Chromium & Chrome extensions: chrome-extension://<32-char-id>
+  if (/^chrome-extension:\/\/[a-p]{32}$/i.test(origin)) return true;
+
+  // 2. Firefox extensions: moz-extension://<uuid>
+  if (/^moz-extension:\/\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(origin)) return true;
+
+  // 3. Microsoft Edge extensions: extension://<id>
+  if (/^extension:\/\/[a-z0-9_-]+$/i.test(origin)) return true;
+
+  // 4. Localhost dev servers
+  if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return true;
+
+  // 5. Vercel deployment hosts for KuraCode web
+  if (/^https:\/\/kuracode-web(-[a-z0-9_-]+)?\.vercel\.app$/.test(origin)) return true;
+
+  return false;
+}
+
+/**
  * Returns formatted Markdown listing of redirect URIs and origins.
  */
 export function formatRedirectUrisMarkdown(uris: RedirectUriSet): string {
