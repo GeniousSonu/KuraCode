@@ -78,7 +78,112 @@ describe("@kuracode/api (Liveness, Readiness, Mock OIDC, Mail Catcher)", () => {
     });
     expect(userRes.status).toBe(200);
     const userData = (await userRes.json()) as any;
-    expect(userData.email).toBe("dev@kuracode.app");
+    expect(userData.email).toBe("ci-test-user@test.local");
+  });
+
+  it("RFC 8628 Device-Code Flow: Complete flow (Request -> Web Approve -> Token Exchange with PKCE)", async () => {
+    // 1. Generate PKCE verifier and challenge
+    const verifier = "test_code_verifier_long_random_entropy_string_1234567890";
+    const crypto = await import("node:crypto");
+    const challenge = crypto
+      .createHash("sha256")
+      .update(verifier)
+      .digest("base64")
+      .replace(/\+/g, "-")
+      .replace(/\//g, "_")
+      .replace(/=+$/, "");
+
+    // 2. Extension requests user code
+    const codeRes = await fetch(`${BASE}/api/auth/device/code`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        codeChallenge: challenge,
+        clientName: "Microsoft Edge",
+      }),
+    });
+    expect(codeRes.status).toBe(200);
+    const codeData = (await codeRes.json()) as any;
+    expect(codeData.deviceSessionId).toBeDefined();
+    expect(codeData.userCode).toMatch(/^[A-Z0-9]{4}-[A-Z0-9]{4}$/);
+    expect(codeData.verificationUrl).toContain(codeData.userCode);
+
+    // 3. Extension polls before approval -> returns 202 pending
+    const pollPending = await fetch(`${BASE}/api/auth/device/token`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        deviceSessionId: codeData.deviceSessionId,
+        codeVerifier: verifier,
+      }),
+    });
+    expect(pollPending.status).toBe(202);
+    const pendingData = (await pollPending.json()) as any;
+    expect(pendingData.status).toBe("pending");
+
+    // 4. Web app fetches session details by user code
+    const inspectRes = await fetch(`${BASE}/api/auth/device/session?code=${codeData.userCode}`);
+    expect(inspectRes.status).toBe(200);
+    const inspectData = (await inspectRes.json()) as any;
+    expect(inspectData.valid).toBe(true);
+    expect(inspectData.clientName).toBe("Microsoft Edge");
+
+    // 5. User approves on web app with real auth profile
+    const approveRes = await fetch(`${BASE}/api/auth/device/approve`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        userCode: codeData.userCode,
+        approve: true,
+        user: {
+          id: "usr_google_real_99",
+          email: "user@example.com",
+          name: "Test Developer",
+          provider: "google",
+        },
+      }),
+    });
+    expect(approveRes.status).toBe(200);
+    const approveData = (await approveRes.json()) as any;
+    expect(approveData.status).toBe("approved");
+
+    // 6. Extension polls with wrong verifier -> rejected
+    const badVerifier = await fetch(`${BASE}/api/auth/device/token`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        deviceSessionId: codeData.deviceSessionId,
+        codeVerifier: "wrong_verifier",
+      }),
+    });
+    expect(badVerifier.status).toBe(400);
+
+    // 7. Extension polls with valid verifier -> receives session tokens & server entitlements
+    const pollSuccess = await fetch(`${BASE}/api/auth/device/token`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        deviceSessionId: codeData.deviceSessionId,
+        codeVerifier: verifier,
+      }),
+    });
+    expect(pollSuccess.status).toBe(200);
+    const tokenResult = (await pollSuccess.json()) as any;
+    expect(tokenResult.status).toBe("success");
+    expect(tokenResult.session.user.email).toBe("user@example.com");
+    expect(tokenResult.session.entitlements.plan).toBe("free");
+    expect(tokenResult.session.entitlements.maxSyncedSnippets).toBe(50);
+
+    // 8. Single-use protection: second poll is rejected as consumed
+    const pollConsumed = await fetch(`${BASE}/api/auth/device/token`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        deviceSessionId: codeData.deviceSessionId,
+        codeVerifier: verifier,
+      }),
+    });
+    expect(pollConsumed.status).toBe(400);
   });
 
   it("Local Mail Catcher captures invites and delivers to inbox", async () => {

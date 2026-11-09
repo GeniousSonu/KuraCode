@@ -52,5 +52,8 @@
 | T-048 | M11       | CRED-1..10                 | Make KuraCode credential-ready for all 10 external services   | DONE           | yes      | packages/config + adapters + api + migrations + setup guides   |
 | T-049 | M5        | UX-1..14, D1..D14          | Popup zero-border redesign and defect fixes D1-D14            | DONE           | yes      | Regression tests in test/defects-regression.test.ts & e2e/defects-verification.spec.ts |
 | T-050 | M11       | REL-1..5                   | Bump version to v0.2.0, clean rebuild, and anti-stale audit   | DONE           | yes      | scripts/bump-version.ts, test/version-consistency.test.ts, scripts/version-integrity.ts |
+| T-051 | M1        | MODEL-001, SNIP-1, DUP-1   | Unified Snippet Content Model, duplicate detection, v0.3.0   | DONE           | yes      | FNV-1a hash, soft delete trash, version bump v0.3.0            |
+| T-052 | M11       | —                          | Office PC Sync (SYNC-OFFICE-001)                             | DONE           | yes      | Fast-forward 24 weekend commits, zero-border fix, pnpm verify  |
+| T-053 | M7        | AUTH-1..7, GOLIVE-001      | Hotfix fail-closed auth, remove mock dev@kuracode.app, RFC 8628 device flow | DONE | yes | Regression & API tests pass, zips clean v0.3.1 |
 
 **Statuses:** TODO / IN_PROGRESS / DONE / DONE_WITH_GAPS / FAILED / BLOCKED / SKIPPED

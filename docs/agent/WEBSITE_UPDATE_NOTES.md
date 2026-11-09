@@ -1,14 +1,14 @@
 # KuraCode Official Website & Landing Page Update Notes
 
 **Canonical URL:** `https://www.genioussonu.me/extensions/kuracode`  
-**Target Release:** v0.3.0 (Unified Snippet Architecture, Duplicate Handling, Unsorted View & Trash Retention)  
+**Target Release:** v0.3.1 (Hotfix Fail-Closed Authentication & Universal Device-Code Sign-In)  
 **Date:** November 2026  
-**Changelog Anchor:** `#v0-3-0`  
+**Changelog Anchor:** `#v0-3-1`  
 **Direct Download Links (Self-Hosted on app.genioussonu.me):**
 
-- Chromium (Chrome/Edge/Brave): `https://app.genioussonu.me/downloads/kuracode-chrome-0.3.0.zip`
-- Microsoft Edge: `https://app.genioussonu.me/downloads/kuracode-edge-0.3.0.zip`
-- Firefox: `https://app.genioussonu.me/downloads/kuracode-firefox-0.3.0.zip`
+- Chromium (Chrome/Edge/Brave): `https://app.genioussonu.me/downloads/kuracode-chrome-0.3.1.zip`
+- Microsoft Edge: `https://app.genioussonu.me/downloads/kuracode-edge-0.3.1.zip`
+- Firefox: `https://app.genioussonu.me/downloads/kuracode-firefox-0.3.1.zip`
 - Checksums: `https://app.genioussonu.me/downloads/SHA256SUMS.txt`
 
 ---

@@ -3,6 +3,7 @@ import { evaluateCapabilities, generateRedirectUris } from "@kuracode/config";
 import { MockMailCatcher, AltchaCaptchaAdapter } from "@kuracode/adapters";
 import { API_SERVER_VERSION } from "./version.ts";
 import { initSentry, triggerSentryTestVerification } from "./sentry.ts";
+import { DeviceAuthManager } from "./device-auth.ts";
 
 const PORT = Number(process.env.PORT || 3000);
 const mailCatcher = new MockMailCatcher();
@@ -11,6 +12,7 @@ const altchaVerifier = new AltchaCaptchaAdapter({
   redisUrl: process.env.UPSTASH_REDIS_REST_URL,
   redisToken: process.env.UPSTASH_REDIS_REST_TOKEN,
 });
+const deviceAuth = new DeviceAuthManager();
 const startTime = Date.now();
 
 export function createApiServer() {
@@ -97,51 +99,106 @@ export function createApiServer() {
       });
     }
 
-    // --- 3. MOCK OIDC PROVIDER (Zero-Account local development & CI) ---
-    // /api/auth/mock/:provider/authorize
-    const mockAuthMatch = url.pathname.match(/^\/api\/auth\/mock\/([^/]+)\/authorize$/);
-    if (mockAuthMatch && method === "GET") {
-      const provider = mockAuthMatch[1];
-      const redirectUri = url.searchParams.get("redirect_uri");
-      const state = url.searchParams.get("state") || "mock_state";
-      const code = `mock_code_${provider}_${Date.now()}`;
+    // --- 3. RFC 8628 DEVICE-CODE FLOW (Chrome, Edge, Firefox, Unpacked) ---
+    // POST /api/auth/device/code: extension requests user code and verification URL
+    if (url.pathname === "/api/auth/device/code" && method === "POST") {
+      const body = await parseBody();
+      try {
+        const result = deviceAuth.createSession(
+          body.codeChallenge,
+          body.clientName || body.browser || "KuraCode Extension"
+        );
+        const appBase = process.env.PUBLIC_APP_URL || "https://app.genioussonu.me";
+        return sendJson(200, {
+          ...result,
+          verificationUrl: `${appBase}/device?code=${result.userCode}`,
+        });
+      } catch (err: any) {
+        return sendJson(400, { error: err.message || "Failed to create device session" });
+      }
+    }
 
-      if (!redirectUri) {
-        return sendJson(400, { error: "missing redirect_uri" });
+    // GET /api/auth/device/session: web app queries session status by user code
+    if (url.pathname === "/api/auth/device/session" && method === "GET") {
+      const code = url.searchParams.get("code") || "";
+      const session = deviceAuth.getSessionByUserCode(code);
+      return sendJson(200, session);
+    }
+
+    // POST /api/auth/device/approve: user approves or denies device on web app
+    if (url.pathname === "/api/auth/device/approve" && method === "POST") {
+      const body = await parseBody();
+      const result = deviceAuth.approveSession(
+        body.userCode,
+        Boolean(body.approve),
+        body.user
+      );
+      return sendJson(result.success ? 200 : 400, result);
+    }
+
+    // POST /api/auth/device/token: extension polls for tokens with code_verifier
+    if (url.pathname === "/api/auth/device/token" && method === "POST") {
+      const body = await parseBody();
+      const result = deviceAuth.exchangeToken(
+        body.deviceSessionId,
+        body.codeVerifier
+      );
+      if (result.status === "success") {
+        return sendJson(200, result);
+      }
+      if (result.status === "pending") {
+        return sendJson(202, result);
+      }
+      return sendJson(400, result);
+    }
+
+    // --- 4. MOCK OIDC PROVIDER (Excluded in production, test/CI only) ---
+    if (process.env.NODE_ENV !== "production") {
+      // /api/auth/mock/:provider/authorize
+      const mockAuthMatch = url.pathname.match(/^\/api\/auth\/mock\/([^/]+)\/authorize$/);
+      if (mockAuthMatch && method === "GET") {
+        const provider = mockAuthMatch[1];
+        const redirectUri = url.searchParams.get("redirect_uri");
+        const state = url.searchParams.get("state") || "mock_state";
+        const code = `mock_code_${provider}_${Date.now()}`;
+
+        if (!redirectUri) {
+          return sendJson(400, { error: "missing redirect_uri" });
+        }
+
+        // Automatically redirect back with authorization code & state
+        const targetUrl = new URL(redirectUri);
+        targetUrl.searchParams.set("code", code);
+        targetUrl.searchParams.set("state", state);
+
+        res.writeHead(302, { Location: targetUrl.toString() }).end();
+        return;
       }
 
-      // Automatically redirect back with authorization code & state
-      const targetUrl = new URL(redirectUri);
-      targetUrl.searchParams.set("code", code);
-      targetUrl.searchParams.set("state", state);
+      // /api/auth/mock/:provider/token
+      const mockTokenMatch = url.pathname.match(/^\/api\/auth\/mock\/([^/]+)\/token$/);
+      if (mockTokenMatch && method === "POST") {
+        const provider = mockTokenMatch[1];
+        return sendJson(200, {
+          access_token: `mock_access_token_${provider}_${Date.now()}`,
+          token_type: "Bearer",
+          expires_in: 3600,
+          refresh_token: `mock_refresh_token_${provider}`,
+          id_token: `mock_id_token_${provider}`,
+        });
+      }
 
-      res.writeHead(302, { Location: targetUrl.toString() }).end();
-      return;
-    }
-
-    // /api/auth/mock/:provider/token
-    const mockTokenMatch = url.pathname.match(/^\/api\/auth\/mock\/([^/]+)\/token$/);
-    if (mockTokenMatch && method === "POST") {
-      const provider = mockTokenMatch[1];
-      return sendJson(200, {
-        access_token: `mock_access_token_${provider}_${Date.now()}`,
-        token_type: "Bearer",
-        expires_in: 3600,
-        refresh_token: `mock_refresh_token_${provider}`,
-        id_token: `mock_id_token_${provider}`,
-      });
-    }
-
-    // /api/auth/mock/:provider/userinfo
-    const mockUserMatch = url.pathname.match(/^\/api\/auth\/mock\/([^/]+)\/userinfo$/);
-    if (mockUserMatch && method === "GET") {
-      const provider = mockUserMatch[1];
-      return sendJson(200, {
-        id: `mock_user_${provider}_42`,
-        email: `dev@kuracode.app`,
-        name: `KuraCode Local Developer (${provider})`,
-        avatar_url: `https://api.dicebear.com/7.x/identicon/svg?seed=kuracode`,
-      });
+      // /api/auth/mock/:provider/userinfo
+      const mockUserMatch = url.pathname.match(/^\/api\/auth\/mock\/([^/]+)\/userinfo$/);
+      if (mockUserMatch && method === "GET") {
+        const provider = mockUserMatch[1];
+        return sendJson(200, {
+          id: `mock_user_${provider}_42`,
+          email: `ci-test-user@test.local`,
+          name: `KuraCode Test User (${provider})`,
+          avatar_url: `https://api.dicebear.com/7.x/identicon/svg?seed=kuracode`,
+        });
+      }
     }
 
     // --- 4. LOCAL MAIL CATCHER INBOX ---

@@ -1,0 +1,41 @@
+$ node --experimental-strip-types scripts/verify-release-contents.ts
+
+=== KuraCode Release Archive Contents & Allow-List Audit ===
+
+Auditing archive: kuracode-chrome-0.3.0.zip...
+tar: This does not look like a tar archive
+tar: Skipping to next header
+tar: Exiting with failure status due to previous errors
+  ✗ [FAIL] Forbidden content in kuracode-chrome-0.3.0.zip -> popup.js: matches Mock Identity (dev@kuracode.app)
+  ✗ [FAIL] Forbidden content in kuracode-chrome-0.3.0.zip -> popup.js: matches Mock Identity (sarah@kuracode.app)
+  ✗ [FAIL] Forbidden content in kuracode-chrome-0.3.0.zip -> sidepanel.js: matches Mock Identity (dev@kuracode.app)
+  ✗ [FAIL] Forbidden content in kuracode-chrome-0.3.0.zip -> sidepanel.js: matches Mock Identity (sarah@kuracode.app)
+
+Auditing archive: kuracode-edge-0.3.0.zip...
+tar: This does not look like a tar archive
+tar: Skipping to next header
+tar: Exiting with failure status due to previous errors
+  ✗ [FAIL] Forbidden content in kuracode-edge-0.3.0.zip -> popup.js: matches Mock Identity (dev@kuracode.app)
+  ✗ [FAIL] Forbidden content in kuracode-edge-0.3.0.zip -> popup.js: matches Mock Identity (sarah@kuracode.app)
+  ✗ [FAIL] Forbidden content in kuracode-edge-0.3.0.zip -> sidepanel.js: matches Mock Identity (dev@kuracode.app)
+  ✗ [FAIL] Forbidden content in kuracode-edge-0.3.0.zip -> sidepanel.js: matches Mock Identity (sarah@kuracode.app)
+
+Auditing archive: kuracode-firefox-0.3.0.zip...
+tar: This does not look like a tar archive
+tar: Skipping to next header
+tar: Exiting with failure status due to previous errors
+  ✗ [FAIL] Forbidden content in kuracode-firefox-0.3.0.zip -> popup.js: matches Mock Identity (dev@kuracode.app)
+  ✗ [FAIL] Forbidden content in kuracode-firefox-0.3.0.zip -> popup.js: matches Mock Identity (sarah@kuracode.app)
+  ✗ [FAIL] Forbidden content in kuracode-firefox-0.3.0.zip -> sidepanel.js: matches Mock Identity (dev@kuracode.app)
+  ✗ [FAIL] Forbidden content in kuracode-firefox-0.3.0.zip -> sidepanel.js: matches Mock Identity (sarah@kuracode.app)
+
+Auditing AMO source archive: kuracode-source-0.3.0.zip...
+tar: This does not look like a tar archive
+tar: Skipping to next header
+tar: Exiting with failure status due to previous errors
+  ✓ [PASS] kuracode-source-0.3.0.zip: Clean source archive contains 753 source files with 0 build leaks
+
+=========================================================
+Release contents audit FAILED with 12 error(s).
+
+[ELIFECYCLE] Command failed with exit code 1.

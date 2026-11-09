@@ -10,6 +10,7 @@ const root = path.resolve(__dirname, "..");
 const distDirs = [
   path.join(root, "packages/web/dist"),
   path.join(root, "packages/extension/.output/chrome-mv3"),
+  path.join(root, "packages/extension/.output/edge-mv3"),
   path.join(root, "packages/extension/.output/firefox-mv3"),
 ];
 
@@ -19,6 +20,10 @@ const forbiddenPatterns = [
   { name: "Local Host Path (G:\\)", regex: /G:\\\\Code-Works/i },
   { name: "Local User Path (C:\\Users)", regex: /C:\\\\Users\\\\[A-Za-z0-9_-]+/i },
   { name: "Unix Home Path (/home/)", regex: /\/home\/[A-Za-z0-9_-]+/i },
+  { name: "Mock Identity (dev@kuracode.app)", regex: /dev@kuracode\.app/i },
+  { name: "Mock Identity (sarah@kuracode.app)", regex: /sarah@kuracode\.app/i },
+  { name: "Hardcoded Free Tier Plan Toast", regex: /• Free Tier/i },
+  { name: "Hardcoded Dev Localhost URL", regex: /http:\/\/(localhost|127\.0\.0\.1):(3000|5173|8080)/i },
 ];
 
 console.info("\n=== KuraCode Shipped Bundle Cleanliness Audit ===");

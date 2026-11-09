@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { SetupWizard } from './SetupWizard';
 import { DownloadPage } from './DownloadPage';
+import { DeviceApprove } from './DeviceApprove';
 import { isCloudConfigured, isGoogleConfigured, isGitHubConfigured, signInWithGoogle, signInWithGitHub, signOut, supabase, type User } from './lib/supabase';
 import { isFirebaseConfigured, analyticsPromise } from './lib/firebase';
 import { logEvent } from 'firebase/analytics';
@@ -375,6 +376,10 @@ export default function App() {
 
   if (currentPath === '/download') {
     return <DownloadPage onNavigateHome={() => navigateTo('/library')} />;
+  }
+
+  if (currentPath.startsWith('/device')) {
+    return <DeviceApprove user={user} onNavigateHome={() => navigateTo('/library')} />;
   }
 
   return (

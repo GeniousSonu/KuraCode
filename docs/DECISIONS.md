@@ -146,6 +146,33 @@ Reconciles the owner's domain plan for extensions and plugin download marketplac
   4. *Web App Verification Build*: Added `pnpm --filter @kuracode/web build` and `pnpm build:edge` to `scripts/verify.sh` before running Playwright e2e tests so `/download` and `dist` artifacts are compiled and available for host-split verification.
 - **Verification**: `pnpm verify` passed with 32/32 Playwright tests, 164 unit tests, and 0 lint/type errors.
 
+---
+
+### Decision: RFC 8628 Device-Code Flow for Extension Authentication (D-017)
+
+- **Date**: 2026-11-09T07:45:00Z
+- **Context**: Standard redirect-based auth (`launchWebAuthFlow`) breaks across Chrome Web Store IDs, Edge Add-ons IDs, Firefox Gecko IDs, and local unpacked extension development builds.
+- **Decision**:
+  1. Implemented browser-independent RFC 8628 Device Authorization Grant with S256 PKCE verifier binding.
+  2. The extension requests a short-lived user code and device session ID from the additive API endpoints (`POST /api/auth/device/code`, `POST /api/auth/device/approve`, `POST /api/auth/device/token`).
+  3. The extension opens `https://app.genioussonu.me/device?code=XXXX-XXXX` in a new tab.
+  4. The web application verifies the user's Supabase session (Google/GitHub) and displays client name and confirmation code for phishing protection.
+  5. The extension polls with the PKCE code verifier and receives session tokens upon user approval.
+  6. **Zero Permission Invariant**: Manifest permissions remain completely unchanged (no `"identity"` permission needed). Works identically on Edge, Chrome, Firefox, and unpacked builds.
+
+---
+
+### Decision: Fail-Closed Auth & Zero-Mock Policy in Production Builds (D-018)
+
+- **Date**: 2026-11-09T07:45:00Z
+- **Context**: Incident INCIDENT-AUTH-001 revealed placeholder toast `"Signed in as dev@kuracode.app • Free Tier"` and mock workspace members in shipped extensions.
+- **Decision**:
+  1. Completely eradicated `dev@kuracode.app` and `sarah@kuracode.app` from code, defaults, and shipped outputs.
+  2. Default state is strictly signed-out ("Not connected (Local-only mode)").
+  3. Storage migrations automatically purge any stale mock profile or workspace members on startup without modifying user snippets.
+  4. Negative build guards in `scripts/verify-shipped-clean.ts` and `scripts/verify-release-contents.ts` audit build directories and final release archives, failing immediately if mock emails, mock markers, or hardcoded localhost URLs are detected.
+
+
 
 
 

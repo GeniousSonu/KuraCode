@@ -196,4 +196,21 @@ Not currently possible until later phases: steps 7–8 (backend), Firefox/Safari
     - Verified non-destructive upgrade from v0.1.0 to v0.2.0 preserving personal and workspace snippets, settings, and one-time "What's new" notification trigger.
   - Mozilla `web-ext lint`: 0 errors on `.output/firefox-mv3`.
 
+## V-17 Hotfix Release v0.3.1 Fail-Closed Auth & Universal Sign-In (2026-11-09)
+
+- **Incident & Scope:** Contained INCIDENT-AUTH-001 (mock toast `"Signed in as dev@kuracode.app • Free Tier"` and mock workspace members in shipped extensions).
+- **Zero-Mock Enforcement:**
+  - Removed all occurrences of `dev@kuracode.app` and `sarah@kuracode.app` from code, default workspaces, and test seed data.
+  - `packages/extension/test/auth-fail-closed.test.ts` passed 3/3 asserting zero presence of mock emails or fake plan strings.
+  - `scripts/verify-shipped-clean.ts` and `scripts/verify-release-contents.ts` audit build output and final release archives, asserting zero mock markers, mock emails, or hardcoded localhost URLs.
+- **Universal Extension Sign-In (RFC 8628 Device-Code Flow):**
+  - Additive endpoints `POST /api/auth/device/code`, `POST /api/auth/device/approve`, and `POST /api/auth/device/token` verified via `packages/api/test/api.test.ts` (9/9 passed).
+  - S256 PKCE code_challenge / code_verifier binding verified with constant-time equality and single-use token consumption.
+  - Fail-closed Account & Sync modal opens cleanly in extension popup/sidepanel with signed-out default and honest server entitlement badges.
+  - Extension manifest permissions completely unchanged (no `"identity"` permission added).
+- **Release Packaging (v0.3.1):**
+  - Produced `kuracode-chrome-0.3.1.zip`, `kuracode-edge-0.3.1.zip`, `kuracode-firefox-0.3.1.zip`, `kuracode-source-0.3.1.zip`, `kuracode-sbom-0.3.1.json`, and `SHA256SUMS.txt`.
+  - Audited archives with `scripts/verify-release-contents.ts`: 100% allow-list conformance, zero mock leaks.
+
+
 

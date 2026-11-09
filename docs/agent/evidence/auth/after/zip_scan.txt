@@ -1,0 +1,6 @@
+=== Scanning kuracode-chrome-0.3.1.zip ===
+  CLEAN: 0 mock markers, 0 hardcoded emails, 0 test toasts found.
+=== Scanning kuracode-edge-0.3.1.zip ===
+  CLEAN: 0 mock markers, 0 hardcoded emails, 0 test toasts found.
+=== Scanning kuracode-firefox-0.3.1.zip ===
+  CLEAN: 0 mock markers, 0 hardcoded emails, 0 test toasts found.

@@ -4,6 +4,24 @@ All notable changes to KuraCode will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.1] - 2026-11-09
+
+### Fixed
+
+- **Hotfix Fail-Closed Authentication & Zero Mock Exposure (`HOTFIX-AUTH-001`, `GOLIVE-001`):**
+  - Eliminated hardcoded placeholder toast `"Signed in as dev@kuracode.app • Free Tier"` from the extension account profile button.
+  - Purged development mock accounts (`dev@kuracode.app`, `sarah@kuracode.app`) from workspace initial seeding and production builds.
+  - Added compile-time and packaging scanners preventing mock identities, development test emails, and localhost URLs in shipped bundles.
+  - Implemented automatic storage migration purging any stale mock profile or workspace members while keeping local user snippets 100% intact.
+
+### Added
+
+- **Browser-Independent RFC 8628 Device-Code Sign-In Flow:**
+  - Added secure device authorization grant for Chrome, Edge, Firefox, and unpacked builds without requiring `chrome.identity` manifest permissions.
+  - Web authorization route at `/device` displaying human-readable confirmation code and client name for phishing protection.
+  - Polling endpoint with S256 PKCE verifier binding, rate limiting, and single-use token consumption.
+  - Fail-closed Account & Sync dialog displaying real verified credentials, server entitlement badges, usage meters, and one-click Sign out.
+
 ## [0.3.0] - 2026-11-09
 
 ### Added

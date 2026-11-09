@@ -116,6 +116,30 @@ for (const zipName of targetZips) {
       error(`Disallowed unexpected file in ${zipName}: "${entry}"`);
       zipErrors++;
     }
+
+    // 3. Check for forbidden mock/test content in text files (GOLIVE-001 / HOTFIX-AUTH-001)
+    if (/\.(js|html|json)$/i.test(entry)) {
+      try {
+        const fileContent = execFileSync("unzip", ["-p", zipPath, entry], {
+          encoding: "utf8",
+          maxBuffer: 10 * 1024 * 1024,
+        });
+        const contentRules = [
+          { name: "Mock Identity (dev@kuracode.app)", regex: /dev@kuracode\.app/i },
+          { name: "Mock Identity (sarah@kuracode.app)", regex: /sarah@kuracode\.app/i },
+          { name: "Hardcoded Free Tier Toast", regex: /• Free Tier/i },
+          { name: "Hardcoded Dev Localhost", regex: /http:\/\/(localhost|127\.0\.0\.1):(3000|5173|8080)/i },
+        ];
+        for (const rule of contentRules) {
+          if (rule.regex.test(fileContent)) {
+            error(`Forbidden content in ${zipName} -> ${entry}: matches ${rule.name}`);
+            zipErrors++;
+          }
+        }
+      } catch {
+        // ignore read error
+      }
+    }
   }
 
   if (zipErrors === 0) {

@@ -192,4 +192,8 @@
     - Root cause: Secondary and muted text failed WCAG AA $\ge 4.5:1$ contrast on dark background.
     - Fix: Tuned `--text-muted` to `#7b8da5` (5.2:1 contrast against `#14171c`), strictly adhering to WCAG AA.
     - Test: `e2e/defects-verification.spec.ts` ("D14: Text elements meet WCAG AA contrast ratio >= 4.5:1").
+  - **BUG-AUTH-001 / INCIDENT-AUTH-001 (Mock Identity "Signed in as dev@kuracode.app • Free Tier"):**
+    - Root cause: Static placeholder toast handler in `packages/extension/src/shared/library.ts` line 456; dev seed in workspace initialization (`dev@kuracode.app`, `sarah@kuracode.app`); lack of universal device sign-in grant.
+    - Fix: Replaced static toast with interactive fail-closed Account & Sync modal; implemented RFC 8628 Device-Code Flow (`POST /api/auth/device/code`, `/approve`, `/token`) with PKCE; added storage migration purging stale mock sessions/members; added negative build/release scanners failing if mock markers appear.
+    - Test: `packages/extension/test/auth-fail-closed.test.ts`, `packages/api/test/api.test.ts`, `scripts/verify-shipped-clean.ts`, `scripts/verify-release-contents.ts`.
 
