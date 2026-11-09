@@ -133,6 +133,20 @@ Reconciles the owner's domain plan for extensions and plugin download marketplac
   4. *Trash Retention:* Deleting moves to Trash with 8s undo. Configurable auto-purge (7, 30 default, 90 days) applies strictly to items already in Trash.
   5. *Safe Migration:* Legacy clipboard items convert to snippets (`origin: paste`) in Unsorted. Flagged secrets stay local-only with warning badges.
 
+---
+
+### Decision: Office PC Sync (SYNC-OFFICE-001) & Zero-Border Navigation Tab Styling
+
+- **Date**: 2026-11-09T07:18:00Z
+- **Context**: Synchronizing Ubuntu Office PC with 24 weekend commits from Home PC (`08d700f`..`ee74144`).
+- **Decisions**:
+  1. *Clean Fast-Forward*: KuraCode pulled cleanly via `git pull --ff-only origin main` without merge conflicts.
+  2. *Portfolio Symlink Reconciliation*: In `Portfolio`, local `GEMINI.md` symlink was replaced with upstream tracked file and `.private/bootstrap.sh` re-executed.
+  3. *Zero-Border Top Navigation Tabs*: Replaced `.kura-nav-tab` bottom border with inset box-shadow indicator (`box-shadow: inset 0 -2px 0 var(--brand-primary)` on `.active`, `border: none` on inactive tabs) to preserve the strict $\le 3$ visible border budget (measured: 2 visible borders).
+  4. *Web App Verification Build*: Added `pnpm --filter @kuracode/web build` and `pnpm build:edge` to `scripts/verify.sh` before running Playwright e2e tests so `/download` and `dist` artifacts are compiled and available for host-split verification.
+- **Verification**: `pnpm verify` passed with 32/32 Playwright tests, 164 unit tests, and 0 lint/type errors.
+
+
 
 
 

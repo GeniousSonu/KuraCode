@@ -24,8 +24,14 @@ pnpm typecheck
 step "Build (Chrome MV3)"
 pnpm build:chrome
 
+step "Build (Edge MV3)"
+pnpm build:edge
+
 step "Build (Firefox MV3)"
 pnpm build:firefox
+
+step "Build (Web App & Downloads)"
+pnpm --filter @kuracode/web build
 
 step "Unit & Migration tests"
 pnpm test

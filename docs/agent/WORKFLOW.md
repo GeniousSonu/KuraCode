@@ -98,3 +98,45 @@ When developing larger multi-step features:
    bash scripts/create-pr.sh "feat: implement feature XYZ" "Details on changes..."
    ```
 4. GitHub Actions CI runs the full gate. Upon passing, the PR is automatically squash-merged into `main`.
+
+---
+
+## 5. Working Across Two Computers (Office PC & Home PC)
+
+When alternating between machines (e.g., Home PC and Office PC), adhere strictly to this protocol:
+
+### Start of Work on Any Machine
+```bash
+# 1. Fetch remote and sync state
+pnpm sync
+
+# 2. Verify environment & dependencies
+pnpm doctor
+
+# 3. Check capability status
+pnpm setup:status
+```
+
+### End of Work on Any Machine
+```bash
+# Verify, commit, and push so the other machine can cleanly fast-forward
+pnpm finish
+# or
+pnpm ship "feat(scope): completed task description"
+```
+
+### Machine Secrets & Untracked Files Checklist
+Gitignored files (`.env.local`, API tokens, private keys) **never** travel through git. When switching machines, ensure the local `.env.local` contains:
+
+- [ ] `PUBLIC_SUPABASE_URL` & `PUBLIC_SUPABASE_ANON_KEY` (Supabase project settings)
+- [ ] `UPSTASH_REDIS_REST_URL` & `UPSTASH_REDIS_REST_TOKEN` (Upstash console)
+- [ ] `ALTCHA_HMAC_KEY` (Generated 64-char hex secret)
+- [ ] `PUBLIC_GOOGLE_CLIENT_ID` (Google Cloud Console OAuth 2.0 Client)
+- [ ] `PUBLIC_GITHUB_CLIENT_ID` (GitHub OAuth Application)
+- [ ] `PUBLIC_MICROSOFT_CLIENT_ID` (Azure Entra ID App registration)
+- [ ] `RESEND_API_KEY` (Resend API Keys dashboard)
+- [ ] `PUBLIC_SENTRY_DSN` (Sentry project settings)
+- [ ] `UPTIMEROBOT_HEARTBEAT_URL` (UptimeRobot monitor configuration)
+
+Run `pnpm setup:status` on each machine to verify which capabilities are active vs falling back to offline local mocks.
+
