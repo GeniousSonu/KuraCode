@@ -10,6 +10,7 @@ import {
   emptyTrash,
   getActiveWorkspace,
   listSnippets,
+  listStoredInvites,
   listStoredWorkspaces,
   listTrash,
   makeSnippet,
@@ -193,6 +194,7 @@ export async function renderLibrary(
 ): Promise<void> {
   let activeWorkspaceId: string | null = await getActiveWorkspace();
   const storedWorkspaces = await listStoredWorkspaces();
+  const storedInvites = await listStoredInvites();
   await purgeStaleMockAuth();
 
   // Clean default workspace: 100% fail-closed, no mock or seeded users
@@ -212,7 +214,8 @@ export async function renderLibrary(
   };
 
   const workspaceMgr = new WorkspaceManager(
-    storedWorkspaces.length > 0 ? storedWorkspaces : [defaultWs]
+    storedWorkspaces.length > 0 ? storedWorkspaces : [defaultWs],
+    storedInvites
   );
   if (storedWorkspaces.length === 0) {
     await saveStoredWorkspace(defaultWs);

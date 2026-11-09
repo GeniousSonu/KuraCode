@@ -1,5 +1,5 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { evaluateCapabilities, generateRedirectUris } from "@kuracode/config";
+import { evaluateCapabilities, generateRedirectUris, getAppUrls } from "@kuracode/config";
 import { MockMailCatcher, AltchaCaptchaAdapter } from "@kuracode/adapters";
 import { API_SERVER_VERSION } from "./version.ts";
 import { initSentry, triggerSentryTestVerification } from "./sentry.ts";
@@ -108,7 +108,7 @@ export function createApiServer() {
           body.codeChallenge,
           body.clientName || body.browser || "KuraCode Extension"
         );
-        const appBase = process.env.PUBLIC_APP_URL || "https://app.genioussonu.me";
+        const appBase = getAppUrls().appBaseUrl;
         return sendJson(200, {
           ...result,
           verificationUrl: `${appBase}/device?code=${result.userCode}`,

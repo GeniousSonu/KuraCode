@@ -99,7 +99,7 @@ test.describe("Login Branding & Download Page Verification", () => {
 
     // 5. Version strip
     const versionStrip = page.locator("section[aria-label='Version information']");
-    await expect(versionStrip).toContainText("v0.3.0");
+    await expect(versionStrip).toContainText("v0.3.1");
     await expect(versionStrip).toContainText("November 2026");
 
     // 6. Manual install for testers: collapsed by default
@@ -165,7 +165,7 @@ test.describe("Login Branding & Download Page Verification", () => {
     expect(releaseRes.status()).toBe(200);
     const releaseData = await releaseRes.json();
     expect(releaseData.product).toBe("KuraCode");
-    expect(releaseData.version).toBe("0.3.0");
+    expect(releaseData.version).toBe("0.3.1");
     expect(releaseData.stores.chrome.status).toBe("coming-soon");
 
     const robotsRes = await request.get(`http://localhost:${serverPort}/robots.txt`);

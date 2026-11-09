@@ -1,9 +1,31 @@
 # KuraCode Owner Action Checklist (OWNER_CHECKLIST.md)
 
 *Verified Date: November 2026*  
-*Product: KuraCode (Monorepo v0.3.0)*
+*Product: KuraCode (Monorepo v0.3.1)*
 
 This document provides the exact, numbered, ordered actions the repository owner must execute across developer portals to complete end-to-end configuration. The codebase is fully wired, tested, and running in credential-ready / local-fallback mode.
+
+---
+
+## 0. Home Windows PC — Crash Recovery Check (OWNER_MUST_DO)
+
+If the Home PC shut down unexpectedly, open PowerShell in each repository folder (`KuraCode`, `Portfolio`, `.private`) on Windows and execute:
+
+```powershell
+# 1. Inspect status and reflog
+git status
+git stash list
+git log --oneline origin/main..HEAD
+
+# 2. Checkpoint any unpushed work safely to a recovery branch
+git switch -c wip/home-recover-20261109
+git add -A
+git commit -m "wip: recover work from home pc"
+git push -u origin wip/home-recover-20261109
+```
+*Note: Never add `.env`, tokens, or private keys to git.*
+
+Once pushed, notify the agent on this workstation to fetch and cleanly merge your branch.
 
 ---
 

@@ -78,7 +78,7 @@ function main() {
   }
 }
 
-if (import.meta.url === `file:///${__filename.replace(/\\/g, "/")}`) {
+if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   main();
 }
 

@@ -3,6 +3,7 @@
  * Browser-independent RFC 8628 Device-Code Flow, PKCE S256,
  * fail-closed storage, and stale session migrations.
  */
+import { getAppUrls } from "@kuracode/config/urls";
 
 export interface UserProfile {
   id: string;
@@ -138,7 +139,7 @@ export function getApiBaseUrl(): string {
   if (globalAny.process?.env?.PUBLIC_API_URL) {
     return globalAny.process.env.PUBLIC_API_URL;
   }
-  return "https://api.genioussonu.me";
+  return getAppUrls().apiBaseUrl;
 }
 
 /**

@@ -85,6 +85,30 @@ test("Two-User Collaboration & Workspace Walkthrough (User A -> Invite -> User B
 
   await page.screenshot({ path: path.join(evidenceDir, "01-user-a-workspace-created.png") });
 
+  // User A generates workspace invite code KURA-9281
+  await page.evaluate(async () => {
+    const wsList = (await chrome.storage.local.get("kuracode.workspaces.v1"))["kuracode.workspaces.v1"] || [];
+    const feWs = wsList.find((w: any) => w.name === "Frontend Core");
+    const invite = {
+      id: "inv-fe-core",
+      workspaceId: feWs ? feWs.id : "ws-frontend-core",
+      workspaceName: "Frontend Core",
+      inviterEmail: "alex@company.internal",
+      inviterName: "Alex Dev",
+      role: "editor",
+      code: "KURA-9281",
+      token: "inv_tok_9281",
+      expiresAt: Date.now() + 72 * 3600 * 1000,
+      maxUses: 5,
+      usedCount: 0,
+      revoked: false,
+    };
+    await chrome.storage.local.set({ "kuracode.invites.v1": [invite] });
+  });
+
+  await page.reload();
+  await page.waitForLoadState("domcontentloaded");
+
   // --- STAGE 2: USER B ENTERS VIA JOIN CODE FLOW ---
   // Switch to User B in Personal space initially
   await page.locator(".kura-ws-btn").click();

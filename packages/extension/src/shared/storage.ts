@@ -4,12 +4,13 @@
  * Supports workspace partitioning (null = Personal Space) and active workspace persistence.
  */
 import type { Snippet, SnippetOrigin } from './types';
-import type { Workspace } from './workspaces';
+import type { Workspace, WorkspaceInvite } from './workspaces';
 import { computeContentHash } from './hash';
 
 const KEY = 'kuracode.snippets.v1';
 const ACTIVE_WS_KEY = 'kuracode.active_workspace.v1';
 const WORKSPACES_KEY = 'kuracode.workspaces.v1';
+const INVITES_KEY = 'kuracode.invites.v1';
 const MAX_SNIPPETS = 50_000;
 
 export async function listStoredWorkspaces(): Promise<Workspace[]> {
@@ -29,6 +30,25 @@ export async function saveStoredWorkspace(workspace: Workspace): Promise<void> {
     all.push(workspace);
   }
   await chrome.storage.local.set({ [WORKSPACES_KEY]: all });
+}
+
+export async function listStoredInvites(): Promise<WorkspaceInvite[]> {
+  if (typeof chrome === 'undefined' || !chrome.storage?.local) return [];
+  const data = (await chrome.storage.local.get(INVITES_KEY)) as Record<string, unknown>;
+  const raw = data[INVITES_KEY] as WorkspaceInvite[] | undefined;
+  if (!Array.isArray(raw)) return [];
+  return raw;
+}
+
+export async function saveStoredInvite(invite: WorkspaceInvite): Promise<void> {
+  const all = await listStoredInvites();
+  const idx = all.findIndex((i) => i.id === invite.id);
+  if (idx >= 0) {
+    all[idx] = invite;
+  } else {
+    all.push(invite);
+  }
+  await chrome.storage.local.set({ [INVITES_KEY]: all });
 }
 
 export async function getActiveWorkspace(): Promise<string | null> {

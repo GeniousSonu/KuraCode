@@ -55,5 +55,6 @@
 | T-051 | M1        | MODEL-001, SNIP-1, DUP-1   | Unified Snippet Content Model, duplicate detection, v0.3.0   | DONE           | yes      | FNV-1a hash, soft delete trash, version bump v0.3.0            |
 | T-052 | M11       | —                          | Office PC Sync (SYNC-OFFICE-001)                             | DONE           | yes      | Fast-forward 24 weekend commits, zero-border fix, pnpm verify  |
 | T-053 | M7        | AUTH-1..7, GOLIVE-001      | Hotfix fail-closed auth, remove mock dev@kuracode.app, RFC 8628 device flow | DONE | yes | Regression & API tests pass, zips clean v0.3.1 |
+| T-054 | M11       | RECOVER-001                | Crash recovery audit, safety backups, remote audit, all gates green, push | DONE | yes | docs/agent/RECOVERY_REPORT.md, scripts/recover.sh, v0.3.1 |
 
 **Statuses:** TODO / IN_PROGRESS / DONE / DONE_WITH_GAPS / FAILED / BLOCKED / SKIPPED

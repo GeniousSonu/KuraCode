@@ -25,6 +25,7 @@
     "clean": "bash scripts/clean.sh",
     "verify": "bash scripts/verify.sh",
     "verify:fast": "bash scripts/verify-fast.sh",
+    "recover": "bash scripts/recover.sh",
     "ship": "bash scripts/ship.sh",
     "setup:status": "node --experimental-strip-types scripts/setup-status.ts",
     "setup:test": "node --experimental-strip-types scripts/setup-test.ts",

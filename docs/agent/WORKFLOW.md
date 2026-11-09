@@ -140,3 +140,34 @@ Gitignored files (`.env.local`, API tokens, private keys) **never** travel throu
 
 Run `pnpm setup:status` on each machine to verify which capabilities are active vs falling back to offline local mocks.
 
+---
+
+## 6. Crash Recovery Protocol & Resilience (RECOVER-001)
+
+If a workstation unexpectedly loses power or shuts down mid-task:
+
+### Immediate Recovery Steps
+```bash
+# 1. Run the automated repository health scanner
+pnpm recover
+
+# 2. Check git status and remote divergence
+git status
+git fetch --all --prune
+
+# 3. Clean and verify the workspace
+pnpm clean
+pnpm verify
+```
+
+### Pre-Shutdown & Autosave Discipline
+- Always run `pnpm finish` or `pnpm ship` before logging off.
+- For long-running tasks (>15 min), checkpoint local working changes to a temporary branch:
+  ```bash
+  git branch wip/$(hostname)-$(date +%Y%m%d)
+  ```
+- **Hardware & OS Recommendations for Developer Stability:**
+  - Ensure Ext4 / APFS / NTFS filesystems run with journaled commit timeouts (`commit=60`).
+  - Configure uninterruptible power supply (UPS) or laptop battery suspend triggers to avoid sudden power cuts.
+
+

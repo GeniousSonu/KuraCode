@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { signInWithGoogle, signInWithGitHub, type User } from "./lib/supabase";
+import { getAppUrls } from "@kuracode/config/urls";
 
 interface DeviceApproveProps {
   user: User | null;
@@ -24,7 +25,7 @@ export function DeviceApprove({ user, onNavigateHome }: DeviceApproveProps) {
     }
 
     // Inspect session from API
-    const apiUrl = import.meta.env.VITE_PUBLIC_API_URL || "https://api.genioussonu.me";
+    const apiUrl = getAppUrls().apiBaseUrl;
     fetch(`${apiUrl}/api/auth/device/session?code=${encodeURIComponent(code.trim().toUpperCase())}`)
       .then((res) => res.json())
       .then((data) => {
@@ -48,7 +49,7 @@ export function DeviceApprove({ user, onNavigateHome }: DeviceApproveProps) {
     setActionLoading(true);
     setErrorMessage(null);
     try {
-      const apiUrl = import.meta.env.VITE_PUBLIC_API_URL || "https://api.genioussonu.me";
+      const apiUrl = getAppUrls().apiBaseUrl;
       const res = await fetch(`${apiUrl}/api/auth/device/approve`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -79,7 +80,7 @@ export function DeviceApprove({ user, onNavigateHome }: DeviceApproveProps) {
   const handleDeny = async () => {
     setActionLoading(true);
     try {
-      const apiUrl = import.meta.env.VITE_PUBLIC_API_URL || "https://api.genioussonu.me";
+      const apiUrl = getAppUrls().apiBaseUrl;
       await fetch(`${apiUrl}/api/auth/device/approve`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },

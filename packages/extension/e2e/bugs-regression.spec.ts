@@ -93,6 +93,26 @@ test.describe("Live Bug Reproductions (BUG-1, BUG-2, BUG-3)", () => {
     await page.evaluate(async () => {
       await chrome.storage.local.set({
         "kuracode.active_workspace.v1": null, // Personal Space
+        "kuracode.workspaces.v1": [
+          {
+            id: "ws-personal",
+            name: "Personal Workspace",
+            slug: "personal",
+            ownerId: "local-user",
+            createdAt: Date.now(),
+            members: [],
+            settings: { stripUrlsByDefault: false, allowMemberInvites: false, retentionDays: 365 },
+          },
+          {
+            id: "ws-team-core",
+            name: "Core Engineering",
+            slug: "core-engineering",
+            ownerId: "local-user",
+            createdAt: Date.now(),
+            members: [],
+            settings: { stripUrlsByDefault: false, allowMemberInvites: false, retentionDays: 365 },
+          },
+        ],
         "kuracode.snippets.v1": [
           {
             id: "snip-personal",
