@@ -122,7 +122,7 @@ for (const dir of scanDirs) {
 
   for (const f of files) {
     if (!f.isFile()) continue;
-    const fullPath = path.join(f.parentPath || f.path, f.name);
+    const fullPath = path.join(f.parentPath || (f as unknown as { path: string }).path || dir, f.name);
     // Scan text files (js, html, css, json)
     if (/\.(js|html|css|json)$/.test(f.name)) {
       const content = fs.readFileSync(fullPath, "utf8");

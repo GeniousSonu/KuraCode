@@ -189,9 +189,9 @@ export function newId(): string {
 export function makeSnippet(partial: {
   title: string;
   code: string;
-  raw: string;
-  language: string;
-  context: Snippet['context'];
+  raw?: string;
+  language?: string;
+  context?: Snippet['context'];
   workspaceId?: string | null;
   tags?: string[];
   pinned?: boolean;
@@ -221,6 +221,10 @@ export function makeSnippet(partial: {
     localOnly: partial.localOnly ?? false,
     hasSecretWarning: partial.hasSecretWarning ?? false,
     context: {
+      sourceUrl: partial.context?.sourceUrl || '',
+      pageTitle: partial.context?.pageTitle || '',
+      domain: partial.context?.domain || '',
+      capturedAt: partial.context?.capturedAt || now,
       ...partial.context,
       origin: partial.origin || partial.context?.origin || 'paste',
     },

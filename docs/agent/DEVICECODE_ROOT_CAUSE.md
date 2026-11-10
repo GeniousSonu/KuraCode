@@ -64,3 +64,4 @@
 - `docs/agent/evidence/devicecode/dns_audit.txt`: DNS audit showing `app.genioussonu.me` on Vercel and `api.genioussonu.me` NXDOMAIN.
 - `docs/agent/evidence/devicecode/captured_traces.json`: Playwright traces capturing Firefox CORS block and Chromium 405.
 - `docs/agent/evidence/devicecode/chromium-device-auth-failure.png`: Screenshot of UI failure modal.
+

@@ -6,7 +6,7 @@
  * small interface. Chromium today; Firefox later uses the same interface so
  * the scenario library in ./steps.ts runs identically everywhere.
  */
-import type { BrowserContext, Page } from "@playwright/test";
+import type { BrowserContext, Page, Worker } from "@playwright/test";
 
 export const STORAGE_KEY = "kuracode.snippets.v1";
 
@@ -63,7 +63,7 @@ export function createDriver(context: BrowserContext): ScenarioDriver {
     ...args: A
   ): Promise<T> {
     const serviceWorker = await getServiceWorker(context);
-    return serviceWorker.evaluate(fn, ...args);
+    return (serviceWorker.evaluate as any)(fn, ...args);
   }
 
   return {

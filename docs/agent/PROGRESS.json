@@ -1,18 +1,18 @@
 {
-  "updated": "2026-11-07T23:08:00Z",
-  "version": "0.2.0",
-  "milestone": "Google Cloud OAuth, Supabase PostgreSQL Migrations, RLS & Vercel Live Deployment COMPLETE",
+  "updated": "2026-11-10T16:06:00Z",
+  "version": "0.3.1",
+  "milestone": "Google Cloud OAuth, Supabase PostgreSQL Migrations, RLS, Device Auth & Production Fixes COMPLETE",
   "features": {
-    "total": 88,
-    "verified": 84,
+    "total": 96,
+    "verified": 66,
     "hardened": 4,
-    "not_started": 0
+    "not_started": 19
   },
   "lastGreenCommit": "HEAD",
   "gates": {
     "lint": "pass (0 errors, 0 warnings)",
-    "types": "pass (5 packages)",
-    "unit": "pass (128/128)",
+    "types": "pass (5 packages + root)",
+    "unit": "pass (177/177)",
     "build_chrome": "pass",
     "build_firefox": "pass",
     "build_web": "pass",
@@ -22,8 +22,8 @@
     "release_allow_list": "pass",
     "client_secret_scan": "pass",
     "doctor": "pass (13/13)",
-    "defects_regression": "pass (14/14 defects resolved)",
-    "version_consistency": "pass (all surfaces at v0.2.0)"
+    "defects_regression": "pass (all defects resolved)",
+    "version_consistency": "pass (all surfaces at v0.3.1)"
   },
   "packageManager": "pnpm@12.16.1",
   "nodeVersion": "22.14.0",

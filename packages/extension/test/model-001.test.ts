@@ -308,7 +308,7 @@ describe("TASK MODEL-001: Unified Snippet Model, Duplicate Detection & Trash", (
   describe("5. Sync Engine N-1 Compatibility for Legacy Clipboard Items", () => {
     it("converts incoming legacy clipboard mutations into Snippets read-only", () => {
       const hlc = new HybridLogicalClock("node-1");
-      const engine = new SyncEngine(hlc);
+      const engine = new SyncEngine("node-1");
 
       const incomingLegacyMutation = {
         id: "mut_legacy_1",

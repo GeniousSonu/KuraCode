@@ -15,7 +15,9 @@ import {
   s11StrictCspShadowDom,
 } from "../tests/scenarios/steps";
 
-const test = base.extend({
+const test = base.extend<{
+  driver: ReturnType<typeof createDriver>;
+}>({
   driver: async ({ browser }, use) => {
     await use(createDriver(browser));
   },

@@ -176,7 +176,7 @@ export async function s6CopyExact(driver: ScenarioDriver): Promise<void> {
   const popup = await driver.popup();
 
   await popup.evaluate(() => {
-    window.__writes = [] as string[];
+    (window as unknown as { __writes: string[] }).__writes = [] as string[];
     Object.defineProperty(navigator, "clipboard", {
       configurable: true,
       value: {
