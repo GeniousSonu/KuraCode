@@ -106,3 +106,4 @@
   • Strict Row-Level Security tenant isolation.
   • 100% offline-first, zero remote scripts, zero telemetry.
   ```
+
