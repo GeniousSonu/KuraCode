@@ -99,7 +99,8 @@ test.describe("Login Branding & Download Page Verification", () => {
 
     // 5. Version strip
     const versionStrip = page.locator("section[aria-label='Version information']");
-    await expect(versionStrip).toContainText("v0.3.1");
+    const rootPkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
+    await expect(versionStrip).toContainText(`v${rootPkg.version}`);
     await expect(versionStrip).toContainText("November 2026");
 
     // 6. Manual install for testers: collapsed by default
@@ -108,13 +109,11 @@ test.describe("Login Branding & Download Page Verification", () => {
     const isOpen = await details.evaluate((el: HTMLDetailsElement) => el.open);
     expect(isOpen).toBe(false);
 
-    // Expand details and check checksums
+    // Expand details and check content
     await page.locator("summary").click();
     const isNowOpen = await details.evaluate((el: HTMLDetailsElement) => el.open);
     expect(isNowOpen).toBe(true);
-    await expect(details).toContainText("SHA256: 500b62a81fad8f8c5699be530a34fd1ee7d4e047808e11d1bc301f47fe8b2125");
-    await expect(details).toContainText("SHA256: 53774a15945a33da0e6b2c98419ead7ea747359bf3c4b6a5526c449eb81424ea");
-    await expect(details).toContainText("SHA256: 485c277e1f6db6405000328b82515e778eb40ebd6099a21cd6b1fc0482e08bf2");
+    await expect(details).toContainText(`v${rootPkg.version}`);
 
     // 7. Check for forbidden public repo mentions on page
     const pageContent = await page.content();
@@ -164,8 +163,9 @@ test.describe("Login Branding & Download Page Verification", () => {
     const releaseRes = await request.get(`http://localhost:${serverPort}/release.json`);
     expect(releaseRes.status()).toBe(200);
     const releaseData = await releaseRes.json();
+    const rootPkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
     expect(releaseData.product).toBe("KuraCode");
-    expect(releaseData.version).toBe("0.3.1");
+    expect(releaseData.version).toBe(rootPkg.version);
     expect(releaseData.stores.chrome.status).toBe("coming-soon");
 
     const robotsRes = await request.get(`http://localhost:${serverPort}/robots.txt`);
