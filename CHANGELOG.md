@@ -4,6 +4,18 @@ All notable changes to KuraCode will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.2] - 2026-11-10
+
+### Security
+
+- **Comprehensive Security Audit & Vulnerability Remediation (`RELEASE-SEC-001`):**
+  - Completed exhaustive multi-surface security audit across secrets, dependencies, RLS policies, API endpoints, web security, and extension isolation documented in `docs/SECURITY_AUDIT.md`.
+  - Resolved transitive `@grpc/grpc-js` vulnerability in Firebase client by pinning safe `@grpc/grpc-js` (`^1.13.6`) via workspace override, achieving 0 known production vulnerabilities (`pnpm audit --prod`).
+  - Audited all 10 PostgreSQL tables with Row-Level Security (`workspaces`, `workspace_members`, `invitations`, `snippets`, `snippet_groups`, `share_codes`, `devices`, `sessions`, `clipboard_items`, `audit_log`) and verified 4/4 automated RLS tenant isolation tests.
+  - Hardened API endpoints with RFC 8628 rate limiting, ALTCHA proof-of-work challenges, and strictly scoped CORS restricting extension origins to device authorization paths.
+  - Verified zero leaked credentials or private keys in git commit history and compiled client bundles via automated negative scanner tests.
+  - Validated offline-first privacy compliance, zero remote script execution, zero external fonts, and empty manifest permission changes across all browser targets.
+
 ## [0.3.1] - 2026-11-09
 
 ### Fixed

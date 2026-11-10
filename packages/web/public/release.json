@@ -1,6 +1,6 @@
 {
   "product": "KuraCode",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "releasedAt": "2026-11-09T00:00:00Z",
   "minBrowser": {
     "chrome": "114",

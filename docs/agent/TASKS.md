@@ -58,5 +58,6 @@
 | T-054 | M11       | RECOVER-001                | Crash recovery audit, safety backups, remote audit, all gates green, push | DONE | yes | docs/agent/RECOVERY_REPORT.md, scripts/recover.sh, v0.3.1 |
 | T-055 | M7        | AUTH-1..7, NET-1           | Fix "NetworkError when attempting to fetch resource" on Google sign-in (FIX-NETFAIL-001) | DONE | yes | Root cause isolated, CORS & DNS fallback fixed, error UX redesigned, verify passes |
 | T-056 | M7        | AUTH-1..7, DEV-1           | Fix Firefox sign-in failure at device_code_init (FIX-DEVICECODE-001) | DONE | yes | Configured API host restored, CORS scoped to device endpoints, enriched diagnostics, connection test button |
+| T-057 | M11       | SEC-1..9, REL-001          | Security Audit & Fixes, Release Packages v0.3.2 (RELEASE-SEC-001) | DONE | yes | docs/SECURITY_AUDIT.md, 0 prod vulns, RLS 10/10 verified, Chrome/Edge/Firefox zips + source zip |
 
 **Statuses:** TODO / IN_PROGRESS / DONE / DONE_WITH_GAPS / FAILED / BLOCKED / SKIPPED

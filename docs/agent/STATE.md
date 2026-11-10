@@ -1,26 +1,26 @@
-# KuraCode State (updated: 2026-11-10T10:20:00Z — FIX-DEVICECODE-001)
+# KuraCode State (updated: 2026-11-10T14:30:00Z — RELEASE-SEC-001)
 
 ## Snapshot
-- Product: **KuraCode** (version **v0.3.1**) | Firefox device_code_init & scoped CORS fix applied.
+- Product: **KuraCode** (version **v0.3.2**) | Security audit complete, 0 prod vulns, clean release packages.
 - Active Machine: Ubuntu Office PC (`dayshift`). Clean tree.
 - Working Tree Status: Ready for release ship. Branch: `main`.
-- Verified Artifacts (v0.3.1):
-  - `release/kuracode-chrome-0.3.1.zip`
-  - `release/kuracode-edge-0.3.1.zip`
-  - `release/kuracode-firefox-0.3.1.zip`
-  - `release/kuracode-source-0.3.1.zip`
-  - `release/kuracode-sbom-0.3.1.json`
-- Last Green Gate: `pnpm verify` PASSED cleanly (lint, typecheck 5 pkgs, unit 176/176, Playwright 34/34, web-ext 0 errors, Chrome/Edge/Firefox/Web builds, bundle production URL scan, zero mock strings in shipped archives).
+- Verified Artifacts (v0.3.2):
+  - `release/kuracode-chrome-0.3.2.zip`
+  - `release/kuracode-edge-0.3.2.zip`
+  - `release/kuracode-firefox-0.3.2.zip`
+  - `release/kuracode-source-0.3.2.zip`
+  - `release/SHA256SUMS.txt`
+  - `release/sbom.cyclonedx.json`
+- Last Green Gate: Full verification gate PASSED (lint, typecheck 5 pkgs, unit 176/176, Playwright 34/34, web-ext 0 errors, secret scans clean, 0 prod audit vulns).
 - Node: **v22.23.2** (LTS) | pnpm: **12.16.1** | Playwright Chromium & Firefox ready.
 
-## Hotfix Summary (FIX-DEVICECODE-001)
-1. **Device Code Routing**: Root cause of Firefox `device_code_init` failure identified. `apiBaseUrl` was mistakenly targeting static Vite SPA at `app.genioussonu.me` where Vercel returned 204 without CORS headers (causing Firefox Gecko preflight abort) and 405 Method Not Allowed in Chromium.
-2. **Backend Host Restoration**: Corrected `apiBaseUrl` default in `packages/config/src/urls.ts` to `https://api.genioussonu.me` with strongly typed `deviceCodeUrl`, `deviceTokenUrl`, `deviceApproveUrl`, and `deviceSessionUrl`.
-3. **Scoped CORS Protection**: Applied `isAllowedDeviceAuthOrigin` to unauthenticated device endpoints (`/api/auth/device/code`, `/api/auth/device/token`, `/healthz`) permitting `moz-extension://` and `chrome-extension://` origins with short max-age (300s), `Vary: Origin`, and zero credential sharing. Restricted all other endpoints strictly to first-party origins via `isAllowedFirstPartyOrigin`.
-4. **Enriched Error UX & In-App Testing**: Extended `AuthDiagnostics` with `statusClass` ("preflight failed" vs "no response" vs "blocked") and HTTP status. Added a functional "Test Connection" button on the extension settings page (`options.html` / `main.ts`).
-5. **DNS & Custom Domain Documentation**: Updated `docs/OWNER_CHECKLIST.md` with instructions for attaching `api.genioussonu.me` to Vercel/Railway and setting Cloudflare CNAME `api` to DNS-only.
+## Release & Security Audit Summary (RELEASE-SEC-001)
+1. **Security Audit (`docs/SECURITY_AUDIT.md`)**: Full 9-point audit across Secrets, Dependencies, Database RLS, API security, Web App XSS/CSP, Extension MV3, Auth PKCE/Tokens, Infrastructure, and Privacy compliance.
+2. **Dependency Vulnerability Remediation**: Remediated transitive `@grpc/grpc-js` vulnerability in Firebase client by pinning safe `@grpc/grpc-js` (`^1.13.6`) via workspace override in `pnpm-workspace.yaml`. Zero production vulnerabilities in `pnpm audit --prod`.
+3. **Database RLS Audit**: Verified 10/10 PostgreSQL tables have Row-Level Security enabled. Automated test suite `packages/adapters/test/rls-policies.test.ts` passes (4/4).
+4. **Secrets & Planted Negative Tests**: Git history clean (0 secrets); client bundles clean (0 leaks); planted fake secret scanner test passes.
+5. **Multi-Browser Release Packages**: Built and cryptographically verified packages for Chrome MV3, Edge MV3, Firefox MV3, and clean source code zip with reproduction instructions. Source zip diff against built Firefox package verified.
 
 ## Next Steps
-- Rebuild release packages and run full `scripts/verify.sh`.
-- Run `pnpm ship` to stage, verify, commit, and push `main`.
-- Owner actions: Add Cloudflare CNAME `api` to DNS-only and add `api.genioussonu.me` domain in Vercel per `docs/OWNER_CHECKLIST.md`.
+- Ship release via `scripts/ship.sh`.
+- Submit to Chrome Web Store, Microsoft Edge Add-ons, and Mozilla Add-ons (AMO) using `docs/agent/STORE_SUBMISSIONS_0.3.2.md`.

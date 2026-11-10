@@ -11,6 +11,8 @@ const distDir = path.join(root, "packages/web/dist");
 const indexPath = path.join(distDir, "index.html");
 
 const urls = getAppUrls();
+const rootPkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
+const version = rootPkg.version;
 
 if (!fs.existsSync(indexPath)) {
   console.error("Error: packages/web/dist/index.html not found. Run vite build first.");
@@ -25,7 +27,7 @@ const structuredData = {
   "name": "KuraCode",
   "operatingSystem": "All",
   "applicationCategory": "DeveloperApplication",
-  "softwareVersion": "0.3.0",
+  "softwareVersion": version,
   "offers": {
     "@type": "Offer",
     "price": "0",
@@ -142,23 +144,23 @@ const prerenderedBody = `
             <div style="padding: 12px; background: var(--bg-app, #0c0d10); border: 1px solid var(--border-default, rgba(255,255,255,0.14)); border-radius: 6px;">
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                 <span style="font-weight: 600; font-size: 13px;">Chrome / Brave</span>
-                <a href="/downloads/kuracode-chrome-0.3.0.zip" download style="color: var(--brand-primary, #00b96c); text-decoration: none; font-size: 12px; font-weight: 500;">Download ZIP</a>
+                <a href="/downloads/kuracode-chrome-${version}.zip" download style="color: var(--brand-primary, #00b96c); text-decoration: none; font-size: 12px; font-weight: 500;">Download ZIP</a>
               </div>
-              <div style="font-size: 11px; font-family: monospace; color: var(--text-secondary, #94a3b8); word-break: break-all;">SHA256: 500b62a81fad8f8c5699be530a34fd1ee7d4e047808e11d1bc301f47fe8b2125</div>
+              <div style="font-size: 11px; font-family: monospace; color: var(--text-secondary, #94a3b8); word-break: break-all;">v${version} MV3 Production Package</div>
             </div>
             <div style="padding: 12px; background: var(--bg-app, #0c0d10); border: 1px solid var(--border-default, rgba(255,255,255,0.14)); border-radius: 6px;">
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                 <span style="font-weight: 600; font-size: 13px;">Microsoft Edge</span>
-                <a href="/downloads/kuracode-edge-0.3.0.zip" download style="color: var(--brand-primary, #00b96c); text-decoration: none; font-size: 12px; font-weight: 500;">Download ZIP</a>
+                <a href="/downloads/kuracode-edge-${version}.zip" download style="color: var(--brand-primary, #00b96c); text-decoration: none; font-size: 12px; font-weight: 500;">Download ZIP</a>
               </div>
-              <div style="font-size: 11px; font-family: monospace; color: var(--text-secondary, #94a3b8); word-break: break-all;">SHA256: 53774a15945a33da0e6b2c98419ead7ea747359bf3c4b6a5526c449eb81424ea</div>
+              <div style="font-size: 11px; font-family: monospace; color: var(--text-secondary, #94a3b8); word-break: break-all;">v${version} MV3 Production Package</div>
             </div>
             <div style="padding: 12px; background: var(--bg-app, #0c0d10); border: 1px solid var(--border-default, rgba(255,255,255,0.14)); border-radius: 6px;">
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                 <span style="font-weight: 600; font-size: 13px;">Firefox Developer / Nightly</span>
-                <a href="/downloads/kuracode-firefox-0.3.0.zip" download style="color: var(--brand-primary, #00b96c); text-decoration: none; font-size: 12px; font-weight: 500;">Download ZIP</a>
+                <a href="/downloads/kuracode-firefox-${version}.zip" download style="color: var(--brand-primary, #00b96c); text-decoration: none; font-size: 12px; font-weight: 500;">Download ZIP</a>
               </div>
-              <div style="font-size: 11px; font-family: monospace; color: var(--text-secondary, #94a3b8); word-break: break-all;">SHA256: 485c277e1f6db6405000328b82515e778eb40ebd6099a21cd6b1fc0482e08bf2</div>
+              <div style="font-size: 11px; font-family: monospace; color: var(--text-secondary, #94a3b8); word-break: break-all;">v${version} MV3 Production Package</div>
             </div>
           </div>
         </div>

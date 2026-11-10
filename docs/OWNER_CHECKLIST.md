@@ -1,7 +1,7 @@
 # KuraCode Owner Action Checklist (OWNER_CHECKLIST.md)
 
 *Verified Date: November 2026*  
-*Product: KuraCode (Monorepo v0.3.1)*
+*Product: KuraCode (Monorepo v0.3.2)*
 
 This document provides the exact, numbered, ordered actions the repository owner must execute across developer portals to complete end-to-end configuration. The codebase is fully wired, tested, and running in credential-ready / local-fallback mode.
 

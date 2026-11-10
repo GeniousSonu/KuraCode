@@ -1,5 +1,7 @@
 packages:
   - packages/*
+overrides:
+  "@grpc/grpc-js": "^1.13.6"
 allowBuilds:
   esbuild: true
   sharp: true
