@@ -166,5 +166,25 @@ test.describe("Live Bug Reproductions (BUG-1, BUG-2, BUG-3)", () => {
     await expect(page.locator(".kura-card-title", { hasText: "Team Core Auth Hook" })).toBeVisible();
     await expect(page.locator(".kura-card-title", { hasText: "Personal Notes" })).toHaveCount(0);
   });
+
+  test("FIX-DEVICECODE-001: options page contains functional 'Test Connection' button reporting API connectivity", async ({ page, browser }) => {
+    const worker = browser.serviceWorkers()[0];
+    expect(worker).toBeTruthy();
+    const id = new URL(worker.url()).host;
+
+    await page.goto(urlOf(id, "options.html"));
+    await page.waitForLoadState("domcontentloaded");
+
+    const testBtn = page.locator("#btn-test-connection");
+    await expect(testBtn).toBeVisible();
+
+    const resultDiv = page.locator("#connection-test-result");
+    await expect(resultDiv).toBeHidden();
+
+    await testBtn.click();
+    await expect(resultDiv).toBeVisible({ timeout: 10000 });
+    const text = await resultDiv.innerText();
+    expect(text.length).toBeGreaterThan(0);
+  });
 });
 

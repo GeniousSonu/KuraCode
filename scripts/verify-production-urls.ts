@@ -62,6 +62,11 @@ function scanDirectory(dir: string, failures: string[]) {
           failures.push(`${path.relative(root, fullPath)} contains unapproved external host: ${host}`);
         }
       }
+
+      // Check 3: Ensure device code flow targets backend API host, never the static web app SPA
+      if (content.includes("https://app.genioussonu.me/api/auth/device")) {
+        failures.push(`${path.relative(root, fullPath)} incorrectly targets app.genioussonu.me for device auth instead of api.genioussonu.me`);
+      }
     }
   }
 }

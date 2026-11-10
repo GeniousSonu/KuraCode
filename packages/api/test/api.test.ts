@@ -250,22 +250,24 @@ describe("@kuracode/api (Liveness, Readiness, Mock OIDC, Mail Catcher)", () => {
   });
 
   it("handles CORS preflight (OPTIONS) and validates extension origins (Firefox moz-extension & Chrome)", async () => {
-    // 1. Firefox extension preflight
+    // 1. Firefox extension preflight on device code endpoint
     const mozOrigin = "moz-extension://76c49c7a-562b-4265-a0f1-4dfecbf81e58";
     const mozRes = await fetch(`${BASE}/api/auth/device/code`, {
       method: "OPTIONS",
       headers: {
         Origin: mozOrigin,
         "Access-Control-Request-Method": "POST",
-        "Access-Control-Request-Headers": "Content-Type, Authorization",
+        "Access-Control-Request-Headers": "Content-Type, X-KuraCode-Version",
       },
     });
     expect(mozRes.status).toBe(204);
     expect(mozRes.headers.get("access-control-allow-origin")).toBe(mozOrigin);
+    expect(mozRes.headers.get("vary")).toBe("Origin");
     expect(mozRes.headers.get("access-control-allow-methods")).toContain("POST");
     expect(mozRes.headers.get("access-control-allow-headers")).toContain("Content-Type");
+    expect(mozRes.headers.get("access-control-allow-credentials")).toBeNull(); // Cookie-free
 
-    // 2. Chrome extension preflight
+    // 2. Chrome extension preflight on device code endpoint
     const chromeOrigin = "chrome-extension://kmbodbaepkmhfeohkbfbkpmnnjfkknmg";
     const chromeRes = await fetch(`${BASE}/api/auth/device/code`, {
       method: "OPTIONS",
@@ -276,16 +278,42 @@ describe("@kuracode/api (Liveness, Readiness, Mock OIDC, Mail Catcher)", () => {
     });
     expect(chromeRes.status).toBe(204);
     expect(chromeRes.headers.get("access-control-allow-origin")).toBe(chromeOrigin);
+    expect(chromeRes.headers.get("access-control-allow-credentials")).toBeNull();
 
-    // 3. Unauthorized origin rejected from CORS
+    // 3. Unauthorized evil origin rejected from device endpoint preflight
     const evilOrigin = "https://malicious-site.example.com";
-    const evilRes = await fetch(`${BASE}/healthz`, {
-      method: "GET",
+    const evilRes = await fetch(`${BASE}/api/auth/device/code`, {
+      method: "OPTIONS",
       headers: {
         Origin: evilOrigin,
+        "Access-Control-Request-Method": "POST",
       },
     });
+    expect(evilRes.status).toBe(403);
     expect(evilRes.headers.get("access-control-allow-origin")).toBeNull();
+
+    // 4. Extension origins MUST be rejected from first-party authenticated routes (like /approve)
+    const mozApproveRes = await fetch(`${BASE}/api/auth/device/approve`, {
+      method: "OPTIONS",
+      headers: {
+        Origin: mozOrigin,
+        "Access-Control-Request-Method": "POST",
+      },
+    });
+    expect(mozApproveRes.status).toBe(403);
+    expect(mozApproveRes.headers.get("access-control-allow-origin")).toBeNull();
+
+    // 5. First-party web app allowed on /approve
+    const firstPartyOrigin = "https://app.genioussonu.me";
+    const firstPartyRes = await fetch(`${BASE}/api/auth/device/approve`, {
+      method: "OPTIONS",
+      headers: {
+        Origin: firstPartyOrigin,
+        "Access-Control-Request-Method": "POST",
+      },
+    });
+    expect(firstPartyRes.status).toBe(204);
+    expect(firstPartyRes.headers.get("access-control-allow-origin")).toBe(firstPartyOrigin);
   });
 });
 

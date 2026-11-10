@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Firefox Device Authorization & Scoped CORS Hotfix (`FIX-DEVICECODE-001`, `FIX-NETFAIL-001`):**
+  - Resolved `device_code_init` failure by restoring `apiBaseUrl` to backend API host `https://api.genioussonu.me` and separating from static web SPA.
+  - Implemented scoped CORS policy permitting extension origins (`moz-extension://`, `chrome-extension://`) exclusively on cookie-free device endpoints with short max-age and `Vary: Origin`.
+  - Added interactive "Test Connection" button in extension settings verifying API health and CORS preflight.
+  - Extended sanitized diagnostics export with HTTP status class (`statusClass`) and HTTP status.
+
 - **Hotfix Fail-Closed Authentication & Zero Mock Exposure (`HOTFIX-AUTH-001`, `GOLIVE-001`):**
   - Eliminated hardcoded placeholder toast `"Signed in as dev@kuracode.app • Free Tier"` from the extension account profile button.
   - Purged development mock accounts (`dev@kuracode.app`, `sarah@kuracode.app`) from workspace initial seeding and production builds.

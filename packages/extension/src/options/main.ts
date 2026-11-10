@@ -3,6 +3,7 @@
  */
 import { getAppUrls } from "@kuracode/config/urls";
 import { listAllSnippets } from "../shared/storage";
+import { checkAuthConnectivity } from "../shared/auth";
 
 interface KuraSettings {
   wrapLines: boolean;
@@ -80,6 +81,49 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (stripUrlsCheck) {
     stripUrlsCheck.checked = settings.stripUrls;
     stripUrlsCheck.addEventListener("change", () => saveStoredSettings({ stripUrls: stripUrlsCheck.checked }));
+  }
+
+  // Test API Server & CORS Connectivity
+  const testBtn = document.getElementById("btn-test-connection") as HTMLButtonElement | null;
+  const resultDiv = document.getElementById("connection-test-result") as HTMLDivElement | null;
+  if (testBtn && resultDiv) {
+    testBtn.addEventListener("click", async () => {
+      const apiHost = (() => {
+        try {
+          return new URL(getAppUrls().apiBaseUrl).host;
+        } catch {
+          return "backend server";
+        }
+      })();
+
+      testBtn.disabled = true;
+      testBtn.textContent = "Testing...";
+      resultDiv.style.display = "block";
+      resultDiv.style.background = "var(--bg-surface-elevated)";
+      resultDiv.style.color = "var(--text-secondary)";
+      resultDiv.textContent = `Connecting to KuraCode server (${apiHost})...`;
+
+      try {
+        const check = await checkAuthConnectivity();
+        if (check.ok) {
+          resultDiv.style.background = "rgba(0, 185, 108, 0.15)";
+          resultDiv.style.color = "#00b96c";
+          resultDiv.textContent = `✔ Connected to KuraCode API (${apiHost}) — Health: OK, CORS Preflight: OK`;
+        } else {
+          resultDiv.style.background = "rgba(239, 68, 68, 0.15)";
+          resultDiv.style.color = "#ef4444";
+          const classDesc = check.statusClass ? `[${check.statusClass}] ` : "";
+          resultDiv.textContent = `✗ Connection Failed: ${classDesc}${check.error || "Unable to reach server"}. Check your connection or blocker.`;
+        }
+      } catch (err: any) {
+        resultDiv.style.background = "rgba(239, 68, 68, 0.15)";
+        resultDiv.style.color = "#ef4444";
+        resultDiv.textContent = `✗ Connection Failed: ${err.message || "Unknown error"}`;
+      } finally {
+        testBtn.disabled = false;
+        testBtn.textContent = "Test Connection";
+      }
+    });
   }
 
   // Export Diagnostics (sanitized, 0 code)

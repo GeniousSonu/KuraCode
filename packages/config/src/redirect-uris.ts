@@ -74,32 +74,69 @@ export function generateRedirectUris(config: Partial<PublicConfig> = {}): Redire
 }
 
 /**
- * Validates whether an incoming HTTP request origin is authorized for CORS.
- * Strictly verifies first-party web hosts, localhost dev servers, and valid
- * extension origins (Chrome, Edge, Firefox). Never permits arbitrary third-party origins.
+ * Validates whether an incoming HTTP request origin is authorized for first-party authenticated routes.
+ * Strictly limited to first-party web app hosts, preview deployments, and local development servers.
+ * Never permits extension origins or arbitrary third-party websites.
  */
-export function isAllowedCorsOrigin(origin: string | undefined, config?: Partial<PublicConfig>): boolean {
+export function isAllowedFirstPartyOrigin(origin: string | undefined, config?: Partial<PublicConfig>): boolean {
   if (!origin) return false;
 
   const uris = generateRedirectUris(config);
-  if (uris.authorizedOrigins.includes(origin)) return true;
+  const firstPartyOrigins = [
+    uris.webAppRedirectUri.replace(/\/auth\/callback$/, ""),
+    "https://app.genioussonu.me",
+    "https://kuracode.app",
+    "https://www.kuracode.app",
+    "https://kuracode-web.vercel.app",
+    "https://www.genioussonu.me",
+  ];
 
-  // 1. Chromium & Chrome extensions: chrome-extension://<32-char-id>
+  if (firstPartyOrigins.includes(origin)) return true;
+
+  // Localhost dev servers
+  if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return true;
+
+  // Vercel deployment preview hosts for KuraCode web
+  if (/^https:\/\/kuracode-web(-[a-z0-9_-]+)?\.vercel\.app$/.test(origin)) return true;
+
+  return false;
+}
+
+/**
+ * Validates whether an incoming origin is authorized for unauthenticated, cookie-free
+ * device-code flow endpoints (POST /api/auth/device/code, POST /api/auth/device/token, OPTIONS preflight).
+ * Strictly accepts:
+ * - Firefox extension UUID origins: ^moz-extension://[0-9a-f-]{36}$
+ * - Chromium extension base16 IDs: ^chrome-extension://[a-p]{32}$
+ * - Edge extension origins: ^extension://[a-z0-9_-]+$
+ * - Approved first-party web app hosts & localhost dev servers.
+ * Never permits arbitrary third-party websites.
+ */
+export function isAllowedDeviceAuthOrigin(origin: string | undefined, config?: Partial<PublicConfig>): boolean {
+  if (!origin) return false;
+
+  // 1. Firefox extensions: moz-extension://<uuid> (36-char uuid)
+  if (/^moz-extension:\/\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(origin) ||
+      /^moz-extension:\/\/[0-9a-f-]{36}$/i.test(origin)) {
+    return true;
+  }
+
+  // 2. Chromium & Chrome extensions: chrome-extension://<32-char-id>
   if (/^chrome-extension:\/\/[a-p]{32}$/i.test(origin)) return true;
-
-  // 2. Firefox extensions: moz-extension://<uuid>
-  if (/^moz-extension:\/\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(origin)) return true;
 
   // 3. Microsoft Edge extensions: extension://<id>
   if (/^extension:\/\/[a-z0-9_-]+$/i.test(origin)) return true;
 
-  // 4. Localhost dev servers
-  if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return true;
+  // 4. First-party web apps and dev servers
+  return isAllowedFirstPartyOrigin(origin, config);
+}
 
-  // 5. Vercel deployment hosts for KuraCode web
-  if (/^https:\/\/kuracode-web(-[a-z0-9_-]+)?\.vercel\.app$/.test(origin)) return true;
-
-  return false;
+/**
+ * Validates whether an incoming HTTP request origin is authorized for CORS.
+ * Preserved for backward compatibility, delegates to isAllowedDeviceAuthOrigin.
+ */
+export function isAllowedCorsOrigin(origin: string | undefined, config?: Partial<PublicConfig>): boolean {
+  return isAllowedDeviceAuthOrigin(origin, config);
 }
 
 /**

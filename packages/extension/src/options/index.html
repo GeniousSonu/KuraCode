@@ -327,6 +327,15 @@
         <h2 class="kura-section-title">Diagnostics & Support</h2>
         <div class="kura-setting-row">
           <div class="kura-setting-info">
+            <span class="kura-setting-label">Test Server Connection</span>
+            <span class="kura-setting-desc" id="connection-status-desc">Verify health check and CORS preflight against backend API</span>
+          </div>
+          <button type="button" class="kura-btn" id="btn-test-connection">Test Connection</button>
+        </div>
+        <div id="connection-test-result" style="display: none; padding: 10px 14px; border-radius: 6px; font-size: 12px; margin-bottom: 12px; line-height: 1.4;"></div>
+
+        <div class="kura-setting-row">
+          <div class="kura-setting-info">
             <span class="kura-setting-label">Export Diagnostic Bundle</span>
             <span class="kura-setting-desc">Generates sanitized diagnostic telemetry (0 code contents) for troubleshooting</span>
           </div>

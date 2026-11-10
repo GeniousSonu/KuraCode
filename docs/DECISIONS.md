@@ -183,6 +183,19 @@ Reconciles the owner's domain plan for extensions and plugin download marketplac
   2. *Standardized CORS Origin Validator*: `isAllowedCorsOrigin(origin)` in `@kuracode/config` centralizes origin validation across Chrome (`chrome-extension://[a-p]{32}`), Firefox (`moz-extension://<uuid>`), Edge (`chrome-extension://`), local development (`localhost`, `127.0.0.1`), and production web domains (`*.genioussonu.me`, `kuracode.app`).
   3. *Pre-flight Auth Host Check & Sanitized Error UX*: Extension pre-checks `supabase.co/auth/v1/health` connectivity before initiating sign-in and wraps raw browser `NetworkError` / `Failed to fetch` exceptions into a structured, human-readable recovery dialog with retry actions and scrubbed diagnostic logs.
 
+---
+
+### Decision: Device-Endpoint CORS Scoping & Strict Backend Host Separation (D-020)
+
+- **Date**: 2026-11-10T10:15:00Z
+- **Context**: Task FIX-DEVICECODE-001 investigated Firefox sign-in failures at `device_code_init`. Reconciled that targeting `app.genioussonu.me` caused 204 preflights without CORS headers in Firefox and 405 Method Not Allowed in Chromium because `app.genioussonu.me` is a static SPA on Vercel.
+- **Decision**:
+  1. *Host Separation Invariant*: Extensions must always target `API_BASE_URL` (`https://api.genioussonu.me`), never the static web app or hub host. Device code flow URLs are generated directly from `@kuracode/config/urls` (`deviceCodeUrl`, `deviceTokenUrl`, `deviceApproveUrl`).
+  2. *Scoped CORS Policy*: Extension origins (`^moz-extension://[0-9a-f-]{36}$`, `^chrome-extension://[a-p]{32}$`) are permitted strictly on unauthenticated, cookie-free device endpoints (`/api/auth/device/code`, `/api/auth/device/token`, and `/healthz`) with `Vary: Origin`, exact reflected origin, and short max-age (300s). All authenticated routes (`/api/auth/device/approve`, etc.) strictly enforce `isAllowedFirstPartyOrigin` (rejecting extensions).
+  3. *Zero-Permission Manifest Policy*: Manifest permissions remain untouched (`activeTab`, `contextMenus`, `clipboardWrite`, `storage`, `unlimitedStorage`).
+  4. *Enriched Diagnostics & In-App Testing*: Added `statusClass` ("preflight failed" vs "no response" vs "blocked") and HTTP status to `AuthDiagnostics` (zero secrets), and added an interactive "Test Connection" button in extension settings.
+
+
 
 
 

@@ -2,10 +2,11 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import {
   checkAuthConnectivity,
   startDeviceCodeFlow,
+  pollDeviceCodeStatus,
   AuthConnectivityError,
 } from "../src/shared/auth.ts";
 
-describe("FIX-NETFAIL-001: Auth Network Error Resilience & Diagnostics", () => {
+describe("FIX-NETFAIL-001 & FIX-DEVICECODE-001: Auth Network Error Resilience & Diagnostics", () => {
   const originalFetch = globalThis.fetch;
 
   afterEach(() => {
@@ -13,14 +14,47 @@ describe("FIX-NETFAIL-001: Auth Network Error Resilience & Diagnostics", () => {
     vi.restoreAllMocks();
   });
 
-  it("checkAuthConnectivity catches network rejection and returns { ok: false }", async () => {
+  it("checkAuthConnectivity catches network rejection and returns { ok: false, statusClass: 'blocked' | 'no response' }", async () => {
     globalThis.fetch = vi.fn().mockRejectedValue(new TypeError("NetworkError when attempting to fetch resource."));
     const res = await checkAuthConnectivity("https://api.genioussonu.me");
     expect(res.ok).toBe(false);
+    expect(res.statusClass).toBe("blocked");
     expect(res.error).toContain("NetworkError");
   });
 
-  it("startDeviceCodeFlow throws AuthConnectivityError with actionable message and diagnostics on DNS/network failure", async () => {
+  it("checkAuthConnectivity rejects HTML SPA fallback pages with invalid_response statusClass", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response("<!doctype html><html><body>SPA Index</body></html>", {
+        status: 200,
+        headers: { "Content-Type": "text/html; charset=utf-8" },
+      })
+    );
+    const res = await checkAuthConnectivity("https://app.genioussonu.me");
+    expect(res.ok).toBe(false);
+    expect(res.statusClass).toBe("invalid_response");
+    expect(res.error).toContain("SPA fallback detected");
+  });
+
+  it("checkAuthConnectivity detects CORS preflight failure on /api/auth/device/code", async () => {
+    globalThis.fetch = vi.fn().mockImplementation(async (url: string, init?: RequestInit) => {
+      if (url.includes("/healthz")) {
+        return new Response(JSON.stringify({ status: "ok" }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      if (init?.method === "OPTIONS") {
+        throw new TypeError("NetworkError when attempting to fetch resource.");
+      }
+      return new Response("Not found", { status: 404 });
+    });
+
+    const res = await checkAuthConnectivity("https://api.genioussonu.me");
+    expect(res.ok).toBe(false);
+    expect(res.statusClass).toBe("preflight failed");
+  });
+
+  it("startDeviceCodeFlow throws AuthConnectivityError targeting api.genioussonu.me on failure", async () => {
     globalThis.fetch = vi.fn().mockRejectedValue(new TypeError("NetworkError when attempting to fetch resource."));
 
     await expect(startDeviceCodeFlow("Mozilla Firefox")).rejects.toThrowError(
@@ -33,7 +67,9 @@ describe("FIX-NETFAIL-001: Auth Network Error Resilience & Diagnostics", () => {
       expect(err).toBeInstanceOf(AuthConnectivityError);
       expect(err.diagnostics).toBeDefined();
       expect(err.diagnostics.step).toBe("connectivity_check");
+      expect(err.diagnostics.targetHost).toBe("api.genioussonu.me");
       expect(err.diagnostics.clientBrowser).toBe("Mozilla Firefox");
+      expect(err.diagnostics.statusClass).toBe("blocked");
       expect(err.diagnostics.actionableMessage).toBe(
         "Can't reach KuraCode servers. Check your connection, a blocker, or try again."
       );
@@ -46,9 +82,15 @@ describe("FIX-NETFAIL-001: Auth Network Error Resilience & Diagnostics", () => {
   });
 
   it("startDeviceCodeFlow succeeds when API endpoint is healthy", async () => {
-    globalThis.fetch = vi.fn().mockImplementation(async (url: string) => {
+    globalThis.fetch = vi.fn().mockImplementation(async (url: string, init?: RequestInit) => {
       if (url.includes("/healthz")) {
-        return new Response(JSON.stringify({ status: "healthy" }), { status: 200 });
+        return new Response(JSON.stringify({ status: "ok" }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      if (init?.method === "OPTIONS") {
+        return new Response(null, { status: 204 });
       }
       if (url.includes("/api/auth/device/code")) {
         return new Response(
@@ -70,5 +112,15 @@ describe("FIX-NETFAIL-001: Auth Network Error Resilience & Diagnostics", () => {
     expect(init.userCode).toBe("ABCD-EFGH");
     expect(init.verificationUrl).toContain("ABCD-EFGH");
     expect(init.codeVerifier).toBeDefined();
+  });
+
+  it("pollDeviceCodeStatus catches network failures and returns status 'error' with diagnostics", async () => {
+    globalThis.fetch = vi.fn().mockRejectedValue(new TypeError("NetworkError when attempting to fetch resource."));
+
+    const result = await pollDeviceCodeStatus("dev_sess_123", "verifier_abc");
+    expect(result.status).toBe("error");
+    expect(result.diagnostics).toBeDefined();
+    expect(result.diagnostics?.step).toBe("token_poll");
+    expect(result.diagnostics?.targetHost).toBe("api.genioussonu.me");
   });
 });

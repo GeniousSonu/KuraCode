@@ -1,0 +1,67 @@
+{
+  "timestamp": "2026-11-10T10:00:11.252Z",
+  "chromium": {
+    "extId": "cbaaehgpmolopigggmiipkkfkohcdjhi",
+    "uiText": "Can't reach KuraCode servers\nCheck your connection, ad/content blocker, or try again.\nFailed at: device_code_init\nRetry\nCopy diagnostics\nNeed help? Visit KuraCode Support ↗",
+    "requests": [
+      {
+        "url": "https://app.genioussonu.me/api/auth/device/code",
+        "method": "POST",
+        "headers": {
+          "sec-ch-ua-platform": "\"Linux\"",
+          "referer": "",
+          "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36",
+          "sec-ch-ua": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\"",
+          "content-type": "application/json",
+          "sec-ch-ua-mobile": "?0"
+        }
+      }
+    ],
+    "responses": [
+      {
+        "url": "https://app.genioussonu.me/api/auth/device/code",
+        "status": 405,
+        "statusText": "",
+        "headers": {
+          "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
+          "cache-control": "public, max-age=0, must-revalidate",
+          "x-vercel-cache": "BYPASS",
+          "x-content-type-options": "nosniff",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "permissions-policy": "camera=(), microphone=(), geolocation=()",
+          "date": "Tue, 10 Nov 2026 10:00:15 GMT",
+          "content-disposition": "inline; filename=\"index.html\"",
+          "server": "Vercel",
+          "x-vercel-id": "bom1::q8ww2-1794304815184-ffb8d2e6bbd5",
+          "x-frame-options": "DENY"
+        },
+        "bodyPreview": ""
+      }
+    ],
+    "console": [
+      "[error] Failed to load resource: the server responded with a status of 405 ()"
+    ]
+  },
+  "firefox": {
+    "eval": [
+      {
+        "url": "https://app.genioussonu.me/api/auth/device/code",
+        "errorName": "TypeError",
+        "errorMessage": "NetworkError when attempting to fetch resource.",
+        "errorStack": ""
+      },
+      {
+        "url": "https://api.genioussonu.me/api/auth/device/code",
+        "errorName": "TypeError",
+        "errorMessage": "NetworkError when attempting to fetch resource.",
+        "errorStack": ""
+      }
+    ],
+    "console": [
+      "[error] [JavaScript Error: \"Cross-Origin Request Blocked: The Same Origin Policy disallows reading the remote resource at https://app.genioussonu.me/api/auth/device/code. (Reason: CORS header ‘Access-Control-Allow-Origin’ missing). Status code: 204.\"]",
+      "[error] [JavaScript Error: \"Cross-Origin Request Blocked: The Same Origin Policy disallows reading the remote resource at https://app.genioussonu.me/api/auth/device/code. (Reason: CORS request did not succeed). Status code: (null).\"]",
+      "[error] [JavaScript Error: \"Cross-Origin Request Blocked: The Same Origin Policy disallows reading the remote resource at https://api.genioussonu.me/api/auth/device/code. (Reason: CORS request did not succeed). Status code: (null).\"]",
+      "[error] [JavaScript Error: \"Cross-Origin Request Blocked: The Same Origin Policy disallows reading the remote resource at https://api.genioussonu.me/api/auth/device/code. (Reason: CORS request did not succeed). Status code: (null).\"]"
+    ]
+  }
+}

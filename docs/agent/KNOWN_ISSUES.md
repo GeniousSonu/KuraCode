@@ -219,4 +219,27 @@
   - `scripts/verify-production-urls.ts`
   - `scripts/post-deploy-smoke.sh`
 
+## #12 (closed) FIX-DEVICECODE-001: Firefox sign-in fails at device_code_init ("Can't reach KuraCode servers", target app.genioussonu.me)
+
+- Severity: high | Req: AUTH-1, DEV-1 | Status: closed (T-056)
+- Symptom: Starting device-code sign-in from Firefox fails with `{"error":"AuthConnectivityError","step":"device_code_init","target":"app.genioussonu.me","client":"Mozilla Firefox"}`. In Firefox Gecko, preflight fails (`CORS header 'Access-Control-Allow-Origin' missing, Status code: 204`); in Chromium it fails with HTTP 405 Method Not Allowed.
+- Root Cause:
+  1. Base URL Routing: `apiBaseUrl` mistakenly fell back to `appBase` (`https://app.genioussonu.me`), which is a static Vite SPA on Vercel with wildcard rewrite `/(.*) -> /index.html`, and lacks backend API endpoints.
+  2. CORS Preflight Omission on Vercel: Vercel responds to OPTIONS requests on static SPA paths with 204 No Content but omits CORS headers (`Access-Control-Allow-Origin`), causing Firefox Gecko to abort with `NetworkError`.
+  3. Chromium POST 405: In Chromium, where host permissions bypass preflight in background contexts, the POST request is rejected by Vercel with HTTP 405.
+- Fix:
+  1. Restored `apiBaseUrl` in `packages/config/src/urls.ts` to `https://api.genioussonu.me` and added strongly typed `deviceCodeUrl`, `deviceTokenUrl`, `deviceApproveUrl`, and `deviceSessionUrl`.
+  2. Implemented scoped CORS in `packages/api/src/server.ts` and `packages/config/src/redirect-uris.ts`: `isAllowedDeviceAuthOrigin` permits extension origins (`moz-extension://[0-9a-f-]{36}`, `chrome-extension://[a-p]{32}`) on device endpoints only (`/api/auth/device/code`, `/api/auth/device/token`, `/healthz`) with short max-age (300s), `Vary: Origin`, and zero credential leaking. Authenticated routes strictly enforce `isAllowedFirstPartyOrigin` (rejecting extensions).
+  3. Enriched diagnostics: Extended `AuthDiagnostics` with `statusClass` ("preflight failed" | "no response" | "blocked" | "invalid_response" | "http_4xx" | "http_5xx") and `httpStatus`.
+  4. Added "Test Connection" button in extension settings (`options.html` / `main.ts`) testing health and CORS preflight.
+  5. Updated `docs/OWNER_CHECKLIST.md` with Vercel custom domain & Cloudflare CNAME record for `api.genioussonu.me`.
+- Regression Tests:
+  - `packages/config/test/redirect-uris.test.ts`
+  - `packages/api/test/api.test.ts`
+  - `packages/extension/test/auth-network-resilience.test.ts`
+  - `packages/extension/e2e/bugs-regression.spec.ts`
+  - `scripts/verify-production-urls.ts`
+  - `scripts/post-deploy-smoke.sh`
+
+
 

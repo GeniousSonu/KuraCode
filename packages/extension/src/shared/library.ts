@@ -2271,6 +2271,8 @@ export async function renderLibrary(
                 step: err.diagnostics?.step || "device_code_flow",
                 target: err.diagnostics?.targetHost || "api",
                 client: err.diagnostics?.clientBrowser || "extension",
+                statusClass: err.diagnostics?.statusClass || "no response",
+                httpStatus: err.diagnostics?.httpStatus ?? null,
                 secrets_included: false,
               };
               try {

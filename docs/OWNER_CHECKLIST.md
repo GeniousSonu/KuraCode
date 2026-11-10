@@ -53,6 +53,12 @@ bash scripts/post-deploy-smoke.sh
 ```
 *Expected:* Resolves to `cname.vercel-dns.com` and your verification token.
 
+### Vercel Custom Domain Action (FIX-DEVICECODE-001):
+If routing `api.genioussonu.me` through Vercel:
+1. In Vercel dashboard: Project `kuracode-web` -> Settings -> Domains.
+2. Add `api.genioussonu.me`.
+3. Ensure DNS status is Valid (or deploy `packages/api` to Railway/Render and point CNAME `api` to that service).
+
 ### Error & Fix:
 - *Error:* `Error 1000: DNS points to prohibited IP` or Vercel shows `Invalid Configuration`.
   *Fix:* Cloudflare Proxy (Orange Cloud) must be switched to **DNS only (Gray Cloud)** so Vercel can issue Let's Encrypt certificates directly.

@@ -53,6 +53,8 @@ export interface AuthDiagnostics {
   errorName: string;
   errorMessage: string;
   actionableMessage: string;
+  statusClass?: "preflight failed" | "no response" | "blocked" | "invalid_response" | "http_4xx" | "http_5xx";
+  httpStatus?: number | null;
 }
 
 export class AuthConnectivityError extends Error {
@@ -66,28 +68,86 @@ export class AuthConnectivityError extends Error {
 }
 
 /**
- * Lightweight connectivity check to determine if the authentication endpoint is reachable.
+ * Connectivity & CORS preflight check to determine if the authentication endpoint is reachable.
+ * Rejects HTML SPA fallback pages and validates CORS preflight to /api/auth/device/code.
  */
-export async function checkAuthConnectivity(apiBase = getApiBaseUrl()): Promise<{ ok: boolean; status?: number; error?: string }> {
+export async function checkAuthConnectivity(apiBase = getApiBaseUrl()): Promise<{
+  ok: boolean;
+  status?: number;
+  statusClass?: "ok" | "preflight failed" | "no response" | "blocked" | "invalid_response" | "http_4xx" | "http_5xx";
+  error?: string;
+}> {
   try {
     const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
     const timeoutId = controller ? setTimeout(() => controller.abort(), 3500) : null;
 
-    const res = await fetch(`${apiBase}/healthz`, {
-      method: "GET",
-      signal: controller?.signal,
-    }).catch(() => {
-      // Fallback path if hosted under /api
-      return fetch(`${apiBase}/api/healthz`, {
+    let res: Response;
+    try {
+      res = await fetch(`${apiBase}/healthz`, {
         method: "GET",
         signal: controller?.signal,
       });
-    });
+    } catch (healthErr: any) {
+      if (timeoutId) clearTimeout(timeoutId);
+      const isAbort = healthErr.name === "AbortError";
+      return {
+        ok: false,
+        statusClass: isAbort ? "no response" : "blocked",
+        error: isAbort ? "Server request timed out (no response)" : (healthErr.message || "Failed to reach health endpoint"),
+      };
+    }
 
     if (timeoutId) clearTimeout(timeoutId);
-    return { ok: res.ok, status: res.status };
+
+    // Reject HTML SPA fallbacks
+    const contentType = res.headers.get("content-type") || "";
+    if (contentType.includes("text/html")) {
+      return {
+        ok: false,
+        status: res.status,
+        statusClass: "invalid_response",
+        error: `Server returned HTML instead of API JSON (SPA fallback detected at ${apiBase})`,
+      };
+    }
+
+    if (!res.ok) {
+      const statusClass = res.status >= 500 ? "http_5xx" : "http_4xx";
+      return {
+        ok: false,
+        status: res.status,
+        statusClass,
+        error: `Server returned HTTP ${res.status}`,
+      };
+    }
+
+    // Probe CORS preflight to /api/auth/device/code
+    try {
+      const optionsRes = await fetch(`${apiBase}/api/auth/device/code`, {
+        method: "OPTIONS",
+        headers: {
+          "Access-Control-Request-Method": "POST",
+          "Access-Control-Request-Headers": "Content-Type",
+        },
+      });
+      if (!optionsRes.ok && optionsRes.status !== 204 && optionsRes.status !== 200) {
+        return {
+          ok: false,
+          status: optionsRes.status,
+          statusClass: "preflight failed",
+          error: `CORS preflight failed with HTTP ${optionsRes.status}`,
+        };
+      }
+    } catch (corsErr: any) {
+      return {
+        ok: false,
+        statusClass: "preflight failed",
+        error: corsErr.message || "CORS preflight blocked by browser",
+      };
+    }
+
+    return { ok: true, status: res.status, statusClass: "ok" };
   } catch (err: any) {
-    return { ok: false, error: err.message || "Network unreachable" };
+    return { ok: false, statusClass: "no response", error: err.message || "Network unreachable" };
   }
 }
 
@@ -272,7 +332,8 @@ export async function purgeStaleMockAuth(): Promise<boolean> {
 export async function startDeviceCodeFlow(clientName?: string): Promise<DeviceLoginInit> {
   const pkce = await generatePKCE();
   const browser = clientName || detectBrowserClientName();
-  const apiBase = getApiBaseUrl();
+  const urls = getAppUrls();
+  const apiBase = urls.apiBaseUrl;
   let targetHost: string;
   try {
     targetHost = new URL(apiBase).host;
@@ -280,7 +341,7 @@ export async function startDeviceCodeFlow(clientName?: string): Promise<DeviceLo
     targetHost = apiBase;
   }
 
-  // Pre-flight connectivity check for precise error identification
+  // Pre-flight connectivity & CORS check for precise error identification
   const connectivity = await checkAuthConnectivity(apiBase);
   if (!connectivity.ok && connectivity.error) {
     throw new AuthConnectivityError({
@@ -288,23 +349,29 @@ export async function startDeviceCodeFlow(clientName?: string): Promise<DeviceLo
       step: "connectivity_check",
       targetHost,
       clientBrowser: browser,
-      errorName: "ConnectivityPreflightFailed",
+      errorName: connectivity.statusClass === "preflight failed" ? "CorsPreflightFailed" : "ConnectivityPreflightFailed",
       errorMessage: connectivity.error,
+      statusClass: connectivity.statusClass === "ok" ? "no response" : connectivity.statusClass,
+      httpStatus: connectivity.status || null,
       actionableMessage: "Can't reach KuraCode servers. Check your connection, a blocker, or try again.",
     });
   }
 
   let res: Response;
   try {
-    res = await fetch(`${apiBase}/api/auth/device/code`, {
+    res = await fetch(urls.deviceCodeUrl, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "X-KuraCode-Version": "0.3.1",
+      },
       body: JSON.stringify({
         codeChallenge: pkce.codeChallenge,
         clientName: browser,
       }),
     });
   } catch (err: any) {
+    const isNetworkError = err.name === "TypeError" || (err.message && /NetworkError|fetch/i.test(err.message));
     throw new AuthConnectivityError({
       timestamp: new Date().toISOString(),
       step: "device_code_init",
@@ -312,11 +379,14 @@ export async function startDeviceCodeFlow(clientName?: string): Promise<DeviceLo
       clientBrowser: browser,
       errorName: err.name || "NetworkError",
       errorMessage: err.message || "Failed to fetch device code",
+      statusClass: isNetworkError ? "preflight failed" : "no response",
+      httpStatus: null,
       actionableMessage: "Can't reach KuraCode servers. Check your connection, a blocker, or try again.",
     });
   }
 
   if (!res.ok) {
+    const statusClass = res.status >= 500 ? "http_5xx" : "http_4xx";
     throw new AuthConnectivityError({
       timestamp: new Date().toISOString(),
       step: "device_code_init",
@@ -324,6 +394,23 @@ export async function startDeviceCodeFlow(clientName?: string): Promise<DeviceLo
       clientBrowser: browser,
       errorName: `HTTP_${res.status}`,
       errorMessage: `Server returned HTTP ${res.status}`,
+      statusClass,
+      httpStatus: res.status,
+      actionableMessage: "Can't reach KuraCode servers. Check your connection, a blocker, or try again.",
+    });
+  }
+
+  const contentType = res.headers.get("content-type") || "";
+  if (contentType.includes("text/html")) {
+    throw new AuthConnectivityError({
+      timestamp: new Date().toISOString(),
+      step: "device_code_init",
+      targetHost,
+      clientBrowser: browser,
+      errorName: "InvalidContentType",
+      errorMessage: "Received HTML instead of JSON from API endpoint",
+      statusClass: "invalid_response",
+      httpStatus: res.status,
       actionableMessage: "Can't reach KuraCode servers. Check your connection, a blocker, or try again.",
     });
   }
@@ -332,7 +419,7 @@ export async function startDeviceCodeFlow(clientName?: string): Promise<DeviceLo
   return {
     deviceSessionId: data.deviceSessionId,
     userCode: data.userCode,
-    verificationUrl: data.verificationUrl,
+    verificationUrl: data.verificationUrl || urls.deviceApproveUrl(data.userCode),
     codeVerifier: pkce.codeVerifier,
     expiresIn: data.expiresIn || 600,
     interval: data.interval || 3,
@@ -349,12 +436,24 @@ export async function pollDeviceCodeStatus(
   status: "success" | "pending" | "denied" | "expired" | "error";
   session?: AuthSession;
   error?: string;
+  diagnostics?: AuthDiagnostics;
 }> {
+  const urls = getAppUrls();
+  const apiBase = urls.apiBaseUrl;
+  let targetHost: string;
   try {
-    const apiBase = getApiBaseUrl();
-    const res = await fetch(`${apiBase}/api/auth/device/token`, {
+    targetHost = new URL(apiBase).host;
+  } catch {
+    targetHost = apiBase;
+  }
+
+  try {
+    const res = await fetch(urls.deviceTokenUrl, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "X-KuraCode-Version": "0.3.1",
+      },
       body: JSON.stringify({
         deviceSessionId,
         codeVerifier,
@@ -383,6 +482,20 @@ export async function pollDeviceCodeStatus(
 
     return { status: "error", error: data.error || "Authorization error." };
   } catch (err: any) {
-    return { status: "error", error: err.message || "Network polling error" };
+    return {
+      status: "error",
+      error: err.message || "Network polling error",
+      diagnostics: {
+        timestamp: new Date().toISOString(),
+        step: "token_poll",
+        targetHost,
+        clientBrowser: detectBrowserClientName(),
+        errorName: err.name || "NetworkError",
+        errorMessage: err.message || "Network polling error",
+        statusClass: "no response",
+        httpStatus: null,
+        actionableMessage: "Can't reach KuraCode servers during authentication poll.",
+      },
+    };
   }
 }

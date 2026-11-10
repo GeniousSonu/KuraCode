@@ -38,8 +38,8 @@ test.describe("Interactive Controls Surface Audit (Dead Control & Error Detectio
           const role = await btn.getAttribute("role");
           const text = (await btn.textContent())?.trim() || (await btn.getAttribute("aria-label")) || "";
 
-          // Skip clear all data button to preserve test isolation
-          if (text.includes("Clear All") || text.includes("Move to Trash")) continue;
+          // Skip clear all data button to preserve test isolation; skip live network probe button tested in defects-verification
+          if (text.includes("Clear All") || text.includes("Move to Trash") || text.includes("Test Connection")) continue;
 
           try {
             if (tagName === "button" || role === "button") {

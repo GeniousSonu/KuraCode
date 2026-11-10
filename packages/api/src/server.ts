@@ -1,5 +1,5 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { evaluateCapabilities, getAppUrls, isAllowedCorsOrigin } from "@kuracode/config";
+import { evaluateCapabilities, getAppUrls, isAllowedDeviceAuthOrigin, isAllowedFirstPartyOrigin } from "@kuracode/config";
 import { MockMailCatcher, AltchaCaptchaAdapter } from "@kuracode/adapters";
 import { API_SERVER_VERSION } from "./version.ts";
 import { initSentry, triggerSentryTestVerification } from "./sentry.ts";
@@ -23,25 +23,60 @@ export function createApiServer() {
     const method = req.method || "GET";
     const requestId = `req_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
     res.setHeader("X-Request-Id", requestId);
-
-    // Set CORS headers based on validated caller origin
-    const origin = req.headers.origin;
-    if (isAllowedCorsOrigin(origin)) {
-      res.setHeader("Access-Control-Allow-Origin", origin!);
-      res.setHeader("Vary", "Origin");
-    } else if (process.env.NODE_ENV !== "production" && !origin) {
-      // Allow non-browser direct calls (curl / server-to-server / tests)
-      res.setHeader("Access-Control-Allow-Origin", "*");
-    }
-
-    res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS, DELETE, PUT");
-    res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, apikey, X-KuraCode-Version");
-    res.setHeader("Access-Control-Max-Age", "86400");
     res.setHeader("X-KuraCode-Version", API_SERVER_VERSION);
 
-    if (method === "OPTIONS") {
-      res.writeHead(204).end();
-      return;
+    const origin = req.headers.origin;
+    const isDeviceEndpoint =
+      url.pathname === "/api/auth/device/code" ||
+      url.pathname === "/api/auth/device/token" ||
+      url.pathname === "/healthz" ||
+      url.pathname === "/heartbeat";
+
+    // 1. Device-Code Endpoints: Unauthenticated, cookie-free, PKCE-bound.
+    // Accepts moz-extension://[0-9a-f-]{36}, chrome-extension://[a-p]{32}, and first-party web hosts.
+    if (isDeviceEndpoint) {
+      if (origin && isAllowedDeviceAuthOrigin(origin)) {
+        res.setHeader("Access-Control-Allow-Origin", origin);
+        res.setHeader("Vary", "Origin");
+        res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS, GET");
+        res.setHeader("Access-Control-Allow-Headers", "Content-Type, X-KuraCode-Version");
+        res.setHeader("Access-Control-Max-Age", "300");
+        // Cookie-free: never send Access-Control-Allow-Credentials
+      } else if (origin) {
+        // Disallowed origin attempting to access device endpoint
+        if (method === "OPTIONS") {
+          res.writeHead(403).end();
+          return;
+        }
+      }
+
+      if (method === "OPTIONS") {
+        res.writeHead(204).end();
+        return;
+      }
+    } else {
+      // 2. All Other Endpoints: Strict first-party web app and dev server origins ONLY.
+      // Rejects extension origins and random third-party websites.
+      if (origin && isAllowedFirstPartyOrigin(origin)) {
+        res.setHeader("Access-Control-Allow-Origin", origin);
+        res.setHeader("Vary", "Origin");
+        res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS, DELETE, PUT");
+        res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, apikey, X-KuraCode-Version");
+        res.setHeader("Access-Control-Max-Age", "300");
+      } else if (origin) {
+        if (method === "OPTIONS") {
+          res.writeHead(403).end();
+          return;
+        }
+        res.writeHead(403, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: "Forbidden origin" }));
+        return;
+      }
+
+      if (method === "OPTIONS") {
+        res.writeHead(204).end();
+        return;
+      }
     }
 
     // Helper: JSON response with structured auth error logging

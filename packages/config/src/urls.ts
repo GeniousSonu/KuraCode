@@ -26,6 +26,12 @@ export interface AppUrls {
   shareUrl: (shareId: string) => string;
   quickCodeUrl: (code: string) => string;
   releaseJsonUrl: string;
+
+  // Device Authorization Routes (RFC 8628)
+  deviceCodeUrl: string;
+  deviceTokenUrl: string;
+  deviceApproveUrl: (code?: string) => string;
+  deviceSessionUrl: (code: string) => string;
 }
 
 function getEnvVar(key: string): string | undefined {
@@ -68,7 +74,7 @@ export function getAppUrls(config?: Partial<PublicConfig>): AppUrls {
     getEnvVar("API_BASE_URL") ||
     getEnvVar("VITE_API_BASE_URL") ||
     getEnvVar("PUBLIC_API_URL") ||
-    appBase
+    "https://api.genioussonu.me"
   ).replace(/\/$/, "");
 
   const statusBase = (
@@ -102,6 +108,11 @@ export function getAppUrls(config?: Partial<PublicConfig>): AppUrls {
     shareUrl: (shareId: string) => `${appBase}/s/${encodeURIComponent(shareId)}`,
     quickCodeUrl: (code: string) => `${appBase}/quick/${encodeURIComponent(code)}`,
     releaseJsonUrl: `${appBase}/release.json`,
+
+    deviceCodeUrl: `${apiBase}/api/auth/device/code`,
+    deviceTokenUrl: `${apiBase}/api/auth/device/token`,
+    deviceApproveUrl: (code?: string) => code ? `${appBase}/device?code=${encodeURIComponent(code)}` : `${appBase}/device`,
+    deviceSessionUrl: (code: string) => `${apiBase}/api/auth/device/session?code=${encodeURIComponent(code)}`,
   };
 }
 

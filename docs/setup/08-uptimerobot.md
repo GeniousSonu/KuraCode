@@ -35,6 +35,11 @@ This guide sets up UptimeRobot to monitor KuraCode services and host a public st
      - Friendly Name: `Nightly Database Keep-Alive Heartbeat`
      - Interval: `24 hours`
      - Copy the generated Heartbeat URL.
+   - **Monitor 6 (Device Code Endpoint Health):**
+     - Type: `HTTP(s)`
+     - Friendly Name: `KuraCode Device Auth API`
+     - URL: `https://api.genioussonu.me/healthz`
+     - Monitoring Interval: `5 minutes`
 
 ---
 
