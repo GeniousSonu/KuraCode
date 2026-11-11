@@ -6,3 +6,4 @@ export * from "./redirect-uris.ts";
 export * from "./upstash.ts";
 export * from "./urls.ts";
 export * from "./plans.ts";
+export * from "./cors.ts";

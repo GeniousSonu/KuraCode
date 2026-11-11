@@ -1,7 +1,7 @@
 {
-  "updated": "2026-11-10T14:30:00Z",
-  "version": "0.3.2",
-  "milestone": "Security Audit, Zero Prod Vulns, RFC 8628 Device Sign-In & Release Packaging COMPLETE",
+  "updated": "2026-11-11T14:40:00Z",
+  "version": "0.3.3",
+  "milestone": "FIX-API-REACH-001 & WSDELETE-001 COMPLETE (Dual-Host Fallback & Server-Enforced Workspace Deletion)",
   "features": {
     "total": 96,
     "verified": 72,

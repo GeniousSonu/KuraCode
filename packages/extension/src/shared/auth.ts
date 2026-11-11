@@ -53,7 +53,17 @@ export interface AuthDiagnostics {
   errorName: string;
   errorMessage: string;
   actionableMessage: string;
-  statusClass?: "preflight failed" | "no response" | "blocked" | "invalid_response" | "http_4xx" | "http_5xx";
+  statusClass?:
+    | "ok"
+    | "dns_or_offline"
+    | "tls_error"
+    | "timeout"
+    | "preflight failed"
+    | "no response"
+    | "blocked"
+    | "invalid_response"
+    | "http_4xx"
+    | "http_5xx";
   httpStatus?: number | null;
 }
 
@@ -68,13 +78,36 @@ export class AuthConnectivityError extends Error {
 }
 
 /**
+ * Tracks the last base URL that responded successfully to an API request.
+ */
+let lastSuccessfulApiBase: string | null = null;
+
+export function getLastSuccessfulApiBase(): string | null {
+  return lastSuccessfulApiBase;
+}
+
+export function setLastSuccessfulApiBase(base: string | null): void {
+  lastSuccessfulApiBase = base;
+}
+
+/**
  * Connectivity & CORS preflight check to determine if the authentication endpoint is reachable.
  * Rejects HTML SPA fallback pages and validates CORS preflight to /api/auth/device/code.
  */
 export async function checkAuthConnectivity(apiBase = getApiBaseUrl()): Promise<{
   ok: boolean;
   status?: number;
-  statusClass?: "ok" | "preflight failed" | "no response" | "blocked" | "invalid_response" | "http_4xx" | "http_5xx";
+  statusClass?:
+    | "ok"
+    | "dns_or_offline"
+    | "tls_error"
+    | "timeout"
+    | "preflight failed"
+    | "no response"
+    | "blocked"
+    | "invalid_response"
+    | "http_4xx"
+    | "http_5xx";
   error?: string;
 }> {
   try {
@@ -90,10 +123,28 @@ export async function checkAuthConnectivity(apiBase = getApiBaseUrl()): Promise<
     } catch (healthErr: any) {
       if (timeoutId) clearTimeout(timeoutId);
       const isAbort = healthErr.name === "AbortError";
+      const errMsg = healthErr.message || "";
+      let statusClass: "timeout" | "dns_or_offline" | "tls_error" | "blocked" | "no response" = "blocked";
+
+      if (isAbort) {
+        statusClass = "timeout";
+      } else if (
+        /ENOTFOUND|EAI_AGAIN|offline/i.test(errMsg) ||
+        (typeof window !== "undefined" && typeof navigator !== "undefined" && navigator.onLine === false)
+      ) {
+        statusClass = "dns_or_offline";
+      } else if (/cert|ssl|tls|untrusted/i.test(errMsg)) {
+        statusClass = "tls_error";
+      } else {
+        statusClass = "blocked";
+      }
+
       return {
         ok: false,
-        statusClass: isAbort ? "no response" : "blocked",
-        error: isAbort ? "Server request timed out (no response)" : (healthErr.message || "Failed to reach health endpoint"),
+        statusClass,
+        error: isAbort
+          ? "Server request timed out (no response)"
+          : (healthErr.message || "Failed to reach health endpoint"),
       };
     }
 
@@ -328,110 +379,111 @@ export async function purgeStaleMockAuth(): Promise<boolean> {
 
 /**
  * Step 1: Initiates RFC 8628 Device Code authorization flow.
+ * Resilient multi-host fallback: tries candidate hosts (apiBaseUrl, appBaseUrl) directly.
+ * Does NOT block on a pre-flight connectivity check; diagnostics run only if all hosts fail.
  */
 export async function startDeviceCodeFlow(clientName?: string): Promise<DeviceLoginInit> {
   const pkce = await generatePKCE();
   const browser = clientName || detectBrowserClientName();
   const urls = getAppUrls();
-  const apiBase = urls.apiBaseUrl;
-  let targetHost: string;
-  try {
-    targetHost = new URL(apiBase).host;
-  } catch {
-    targetHost = apiBase;
+
+  const candidates: string[] = [];
+  if (urls.apiBaseUrl) candidates.push(urls.apiBaseUrl.replace(/\/$/, ""));
+  if (urls.appBaseUrl && !candidates.includes(urls.appBaseUrl.replace(/\/$/, ""))) {
+    candidates.push(urls.appBaseUrl.replace(/\/$/, ""));
+  }
+  if (candidates.length === 0) {
+    candidates.push(urls.apiBaseUrl, urls.appBaseUrl);
   }
 
-  // Pre-flight connectivity & CORS check for precise error identification
-  const connectivity = await checkAuthConnectivity(apiBase);
-  if (!connectivity.ok && connectivity.error) {
-    throw new AuthConnectivityError({
-      timestamp: new Date().toISOString(),
-      step: "connectivity_check",
-      targetHost,
-      clientBrowser: browser,
-      errorName: connectivity.statusClass === "preflight failed" ? "CorsPreflightFailed" : "ConnectivityPreflightFailed",
-      errorMessage: connectivity.error,
-      statusClass: connectivity.statusClass === "ok" ? "no response" : connectivity.statusClass,
-      httpStatus: connectivity.status || null,
-      actionableMessage: "Can't reach KuraCode servers. Check your connection, a blocker, or try again.",
-    });
+  let lastError: any = null;
+  let lastHttpStatus: number | null = null;
+
+  for (const candidate of candidates) {
+    try {
+      const res = await fetch(`${candidate}/api/auth/device/code`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-KuraCode-Version": "0.3.3",
+        },
+        body: JSON.stringify({
+          codeChallenge: pkce.codeChallenge,
+          clientName: browser,
+        }),
+      });
+
+      if (!res.ok) {
+        lastError = new Error(`Server returned HTTP ${res.status}`);
+        lastHttpStatus = res.status;
+        continue;
+      }
+
+      const contentType = res.headers.get("content-type") || "";
+      if (contentType.includes("text/html")) {
+        lastError = new Error("Received HTML instead of JSON from API endpoint");
+        lastHttpStatus = res.status;
+        continue;
+      }
+
+      const data = await res.json();
+      if (!data || !data.deviceSessionId || !data.userCode) {
+        lastError = new Error("Invalid response format from device authorization endpoint");
+        continue;
+      }
+
+      // Success! Remember working base host for subsequent polling
+      lastSuccessfulApiBase = candidate;
+
+      return {
+        deviceSessionId: data.deviceSessionId,
+        userCode: data.userCode,
+        verificationUrl: data.verificationUrl || urls.deviceApproveUrl(data.userCode),
+        codeVerifier: pkce.codeVerifier,
+        expiresIn: data.expiresIn || 600,
+        interval: data.interval || 3,
+      };
+    } catch (err: any) {
+      lastError = err;
+      continue;
+    }
   }
 
-  let res: Response;
-  try {
-    res = await fetch(urls.deviceCodeUrl, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-KuraCode-Version": "0.3.1",
-      },
-      body: JSON.stringify({
-        codeChallenge: pkce.codeChallenge,
-        clientName: browser,
-      }),
-    });
-  } catch (err: any) {
-    const isNetworkError = err.name === "TypeError" || (err.message && /NetworkError|fetch/i.test(err.message));
-    throw new AuthConnectivityError({
-      timestamp: new Date().toISOString(),
-      step: "device_code_init",
-      targetHost,
-      clientBrowser: browser,
-      errorName: err.name || "NetworkError",
-      errorMessage: err.message || "Failed to fetch device code",
-      statusClass: isNetworkError ? "preflight failed" : "no response",
-      httpStatus: null,
-      actionableMessage: "Can't reach KuraCode servers. Check your connection, a blocker, or try again.",
-    });
-  }
+  // All candidate hosts failed: run diagnostics for precise error reporting
+  const primaryHost = (() => {
+    try {
+      return new URL(candidates[0]).host;
+    } catch {
+      return candidates[0];
+    }
+  })();
 
-  if (!res.ok) {
-    const statusClass = res.status >= 500 ? "http_5xx" : "http_4xx";
-    throw new AuthConnectivityError({
-      timestamp: new Date().toISOString(),
-      step: "device_code_init",
-      targetHost,
-      clientBrowser: browser,
-      errorName: `HTTP_${res.status}`,
-      errorMessage: `Server returned HTTP ${res.status}`,
-      statusClass,
-      httpStatus: res.status,
-      actionableMessage: "Can't reach KuraCode servers. Check your connection, a blocker, or try again.",
-    });
-  }
+  const connectivity = await checkAuthConnectivity(candidates[0]);
 
-  const contentType = res.headers.get("content-type") || "";
-  if (contentType.includes("text/html")) {
-    throw new AuthConnectivityError({
-      timestamp: new Date().toISOString(),
-      step: "device_code_init",
-      targetHost,
-      clientBrowser: browser,
-      errorName: "InvalidContentType",
-      errorMessage: "Received HTML instead of JSON from API endpoint",
-      statusClass: "invalid_response",
-      httpStatus: res.status,
-      actionableMessage: "Can't reach KuraCode servers. Check your connection, a blocker, or try again.",
-    });
-  }
-
-  const data = await res.json();
-  return {
-    deviceSessionId: data.deviceSessionId,
-    userCode: data.userCode,
-    verificationUrl: data.verificationUrl || urls.deviceApproveUrl(data.userCode),
-    codeVerifier: pkce.codeVerifier,
-    expiresIn: data.expiresIn || 600,
-    interval: data.interval || 3,
-  };
+  throw new AuthConnectivityError({
+    timestamp: new Date().toISOString(),
+    step: "connectivity_check",
+    targetHost: primaryHost,
+    clientBrowser: browser,
+    errorName:
+      connectivity.statusClass === "preflight failed"
+        ? "CorsPreflightFailed"
+        : lastError?.name || "ConnectivityPreflightFailed",
+    errorMessage: connectivity.error || lastError?.message || "Failed to reach KuraCode server",
+    statusClass: connectivity.statusClass === "ok" ? "blocked" : connectivity.statusClass,
+    httpStatus: connectivity.status ?? lastHttpStatus,
+    actionableMessage: "Can't reach KuraCode servers. Check your connection, a blocker, or try again.",
+  });
 }
 
 /**
  * Step 2: Polls the device authorization endpoint for completion.
+ * Resilient multi-host fallback using last successful host, apiBaseUrl, or appBaseUrl.
  */
 export async function pollDeviceCodeStatus(
   deviceSessionId: string,
-  codeVerifier: string
+  codeVerifier: string,
+  preferredBase?: string
 ): Promise<{
   status: "success" | "pending" | "denied" | "expired" | "error";
   session?: AuthSession;
@@ -439,63 +491,81 @@ export async function pollDeviceCodeStatus(
   diagnostics?: AuthDiagnostics;
 }> {
   const urls = getAppUrls();
-  const apiBase = urls.apiBaseUrl;
-  let targetHost: string;
-  try {
-    targetHost = new URL(apiBase).host;
-  } catch {
-    targetHost = apiBase;
+  const candidates: string[] = [];
+  if (preferredBase) candidates.push(preferredBase.replace(/\/$/, ""));
+  if (lastSuccessfulApiBase && !candidates.includes(lastSuccessfulApiBase)) {
+    candidates.push(lastSuccessfulApiBase);
+  }
+  if (urls.apiBaseUrl && !candidates.includes(urls.apiBaseUrl.replace(/\/$/, ""))) {
+    candidates.push(urls.apiBaseUrl.replace(/\/$/, ""));
+  }
+  if (urls.appBaseUrl && !candidates.includes(urls.appBaseUrl.replace(/\/$/, ""))) {
+    candidates.push(urls.appBaseUrl.replace(/\/$/, ""));
   }
 
-  try {
-    const res = await fetch(urls.deviceTokenUrl, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-KuraCode-Version": "0.3.1",
-      },
-      body: JSON.stringify({
-        deviceSessionId,
-        codeVerifier,
-      }),
-    });
-
-    if (res.status === 202) {
-      return { status: "pending" };
+  let lastErr: any = null;
+  const primaryHost = (() => {
+    try {
+      return new URL(candidates[0] || urls.apiBaseUrl).host;
+    } catch {
+      return urls.apiBaseUrl;
     }
+  })();
 
-    const data = await res.json();
-    if (res.status === 200 && data.status === "success" && data.session) {
-      return {
-        status: "success",
-        session: data.session,
-      };
+  for (const candidate of candidates) {
+    try {
+      const res = await fetch(`${candidate}/api/auth/device/token`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-KuraCode-Version": "0.3.3",
+        },
+        body: JSON.stringify({
+          deviceSessionId,
+          codeVerifier,
+        }),
+      });
+
+      if (res.status === 202) {
+        return { status: "pending" };
+      }
+
+      const data = await res.json();
+      if (res.status === 200 && data.status === "success" && data.session) {
+        return {
+          status: "success",
+          session: data.session,
+        };
+      }
+
+      if (data.status === "denied" || data.error === "access_denied") {
+        return { status: "denied", error: "Access was denied by the user." };
+      }
+
+      if (data.status === "expired") {
+        return { status: "expired", error: "Authorization code has expired." };
+      }
+
+      return { status: "error", error: data.error || "Authorization error." };
+    } catch (err: any) {
+      lastErr = err;
+      continue;
     }
-
-    if (data.status === "denied" || data.error === "access_denied") {
-      return { status: "denied", error: "Access was denied by the user." };
-    }
-
-    if (data.status === "expired") {
-      return { status: "expired", error: "Authorization code has expired." };
-    }
-
-    return { status: "error", error: data.error || "Authorization error." };
-  } catch (err: any) {
-    return {
-      status: "error",
-      error: err.message || "Network polling error",
-      diagnostics: {
-        timestamp: new Date().toISOString(),
-        step: "token_poll",
-        targetHost,
-        clientBrowser: detectBrowserClientName(),
-        errorName: err.name || "NetworkError",
-        errorMessage: err.message || "Network polling error",
-        statusClass: "no response",
-        httpStatus: null,
-        actionableMessage: "Can't reach KuraCode servers during authentication poll.",
-      },
-    };
   }
+
+  return {
+    status: "error",
+    error: lastErr?.message || "Network polling error",
+    diagnostics: {
+      timestamp: new Date().toISOString(),
+      step: "token_poll",
+      targetHost: primaryHost,
+      clientBrowser: detectBrowserClientName(),
+      errorName: lastErr?.name || "NetworkError",
+      errorMessage: lastErr?.message || "Network polling error",
+      statusClass: "no response",
+      httpStatus: null,
+      actionableMessage: "Can't reach KuraCode servers during authentication poll.",
+    },
+  };
 }

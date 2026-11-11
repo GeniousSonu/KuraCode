@@ -189,5 +189,99 @@ describe("Workspace Data Isolation & Multi-Tenancy (BUG-3, WS-1..WS-3, INV-1..IN
     // Subsequent attempt during lockout period fails with rate limit message
     expect(() => mgr.previewCode("bad-code-6")).toThrow(/Too many incorrect attempts/);
   });
+
+  describe("STEP 4: Workspace Deletion with Personal Space Protection", () => {
+    it("strictly prevents deletion of Personal Space", () => {
+      const mgr = new WorkspaceManager();
+      const personalWs = mgr.createWorkspace(
+        "Personal Space",
+        { id: "usr_alice", email: "alice@example.com", name: "Alice" },
+        "📁",
+        true
+      );
+
+      expect(() => {
+        mgr.deleteWorkspace(personalWs.id, "usr_alice");
+      }).toThrowError("Personal workspace cannot be deleted");
+
+      expect(mgr.listWorkspaces().length).toBe(1);
+    });
+
+    it("rejects non-owner attempts to delete a workspace", () => {
+      const mgr = new WorkspaceManager();
+      const ws = mgr.createWorkspace(
+        "Backend Team",
+        { id: "usr_owner", email: "owner@team.com", name: "Owner" }
+      );
+      // Add member
+      ws.members.push({
+        userId: "usr_admin",
+        email: "admin@team.com",
+        name: "Admin",
+        role: "admin",
+        joinedAt: Date.now(),
+      });
+
+      expect(() => {
+        mgr.deleteWorkspace(ws.id, "usr_admin");
+      }).toThrowError(/only the workspace owner/);
+
+      expect(mgr.listWorkspaces().length).toBe(1);
+    });
+
+    it("allows owner to soft-delete non-personal workspace, revokes invites, reverts active to Personal, and restores within 14 days", () => {
+      const now = 1700000000000;
+      const mgr = new WorkspaceManager();
+      const ws = mgr.createWorkspace(
+        "Design Systems",
+        { id: "usr_lead", email: "lead@design.com", name: "Lead" }
+      );
+      mgr.createInvite(ws.id, { email: "lead@design.com", name: "Lead" });
+      mgr.setActiveWorkspaceId(ws.id);
+      expect(mgr.getActiveWorkspaceId()).toBe(ws.id);
+
+      // Delete workspace
+      mgr.deleteWorkspace(ws.id, "usr_lead", now);
+
+      // Active workspace reverts to Personal (null)
+      expect(mgr.getActiveWorkspaceId()).toBe(null);
+
+      // Excluded from standard list
+      expect(mgr.listWorkspaces().map((w) => w.id)).not.toContain(ws.id);
+
+      // Invite is revoked
+      expect(mgr.listInvites(ws.id).length).toBe(0);
+
+      // Appears in trash
+      const trash = mgr.listTrashWorkspaces("usr_lead", now);
+      expect(trash.length).toBe(1);
+      expect(trash[0].id).toBe(ws.id);
+
+      // Restore workspace within 14-day window
+      mgr.restoreWorkspace(ws.id, "usr_lead", now + 7 * 86400000); // 7 days later
+      expect(mgr.listWorkspaces().map((w) => w.id)).toContain(ws.id);
+    });
+
+    it("prevents restoration of workspaces after 14-day grace period and purges them", () => {
+      const deletedAt = 1700000000000;
+      const now = deletedAt + 15 * 86400000; // 15 days later
+      const mgr = new WorkspaceManager();
+      const ws = mgr.createWorkspace(
+        "Old Prototype",
+        { id: "usr_dev", email: "dev@work.com", name: "Dev" }
+      );
+      mgr.deleteWorkspace(ws.id, "usr_dev", deletedAt);
+
+      // Cannot restore after grace period
+      expect(() => {
+        mgr.restoreWorkspace(ws.id, "usr_dev", now);
+      }).toThrowError(/grace period has expired/);
+
+      // Purge removes it completely
+      const purgedCount = mgr.purgeExpiredWorkspaces(now);
+      expect(purgedCount).toBe(1);
+      expect(mgr.listTrashWorkspaces(undefined, now).length).toBe(0);
+    });
+  });
 });
 

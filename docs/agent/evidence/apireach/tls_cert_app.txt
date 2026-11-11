@@ -1,0 +1,95 @@
+CONNECTED(00000004)
+---
+Certificate chain
+ 0 s:CN=app.genioussonu.me
+   i:C=US, O=Let's Encrypt, CN=YR1
+   a:PKEY: RSA, 2048 (bit); sigalg: sha256WithRSAEncryption
+   v:NotBefore: Nov  8 05:22:49 2026 GMT; NotAfter: Feb  6 05:22:48 2027 GMT
+ 1 s:C=US, O=Let's Encrypt, CN=YR1
+   i:C=US, O=ISRG, CN=Root YR
+   a:PKEY: RSA, 2048 (bit); sigalg: sha256WithRSAEncryption
+   v:NotBefore: Sep  3 00:00:00 2025 GMT; NotAfter: Sep  2 23:59:59 2028 GMT
+ 2 s:C=US, O=ISRG, CN=Root YR
+   i:C=US, O=Internet Security Research Group, CN=ISRG Root X1
+   a:PKEY: RSA, 4096 (bit); sigalg: sha256WithRSAEncryption
+   v:NotBefore: May 13 00:00:00 2026 GMT; NotAfter: Sep  2 23:59:59 2032 GMT
+---
+Server certificate
+-----BEGIN CERTIFICATE-----
+MIIE/TCCA+WgAwIBAgISBYx6aBm3RFpSBZ7RfOQwkswMMA0GCSqGSIb3DQEBCwUA
+MDMxCzAJBgNVBAYTAlVTMRYwFAYDVQQKEw1MZXQncyBFbmNyeXB0MQwwCgYDVQQD
+EwNZUjEwHhcNMjYxMTA4MDUyMjQ5WhcNMjcwMjA2MDUyMjQ4WjAdMRswGQYDVQQD
+ExJhcHAuZ2VuaW91c3NvbnUubWUwggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEK
+AoIBAQCosacH9KbOATUqHEUxZTvfQ9Mow44iHS9ASAiNb8xyCA4h6OJ/mGUpjtEq
+fxIptpQx262Wi7ld6L0vnGOFKmmnBLOkOHPllCugP3eAeZFAn+GqNhZgt00eOKvI
+k0eCLRLyBFCo9E6xA/Upo+EThqcyZPGhNx9Sqzck4qp1UuOWlfXhObreJSbk5fPm
+7Dlflir46N9rsj6jjrQGP3eg0DlPRiBTUtVd48LiBOA33pIJFkT1JEn733Q92U9W
+w5PyTq+wtVz7lDbFPtNNSWgMIhRV/f+CLppFLQSc2b5VH7qbZ56gTN4SbYCmwFWb
+BnzWUs8GU+uOULy4ytvdLxjDoSzFAgMBAAGjggIfMIICGzAOBgNVHQ8BAf8EBAMC
+BaAwEwYDVR0lBAwwCgYIKwYBBQUHAwEwDAYDVR0TAQH/BAIwADAdBgNVHQ4EFgQU
+aaq32yG7e9qGuLKXsFXxr0639eowHwYDVR0jBBgwFoAUHy81vkYUgs1Asa55LFV4
++vfUaPswMwYIKwYBBQUHAQEEJzAlMCMGCCsGAQUFBzAChhdodHRwOi8veXIxLmku
+bGVuY3Iub3JnLzAdBgNVHREEFjAUghJhcHAuZ2VuaW91c3NvbnUubWUwEwYDVR0g
+BAwwCjAIBgZngQwBAgEwLgYDVR0fBCcwJTAjoCGgH4YdaHR0cDovL3lyMS5jLmxl
+bmNyLm9yZy8xMy5jcmwwggELBgorBgEEAdZ5AgQCBIH8BIH5APcAdgBGojlnxg22
+RofGbz35mZR2k6amESCEV9VV5+PQodm2RgAAAaG50YkKAAAEAwBHMEUCIACiuQdR
+23iQxWAWMRaXn6cN82JuQocou9v1/zXI8yfYAiEAifRO/RSNueuPSnMB8zqdZlZX
+ftKhxAZDnIUtQ/h+LLoAfQCOykcLrN5q86IGsKR6hLdG/h/Gv5U+JeabTuQCSPPG
+6AAAAaG50YuUAAgAAAUAPe4bzAQDAEYwRAIgW6dLAGEERfuf1YQAM4I9s1xxMrFj
+HB1aE8WkC94vrnsCIB5p0YAzRAbRwkZ4zOX88L2P7gdl5l7tcQNZgPB5hZk4MA0G
+CSqGSIb3DQEBCwUAA4IBAQCMIOtawI7J3CkGvFiifPrSqpSckCDeUkDai/8vtVQ/
+vBoe7lWca08t3cmS9dJV8bCuTIiheqmzIBl6Ls5ZY47wZ9sQkEm6naFde3D6gL5z
+Le54xYN/uWz30sP22PyEYy9Qa3WSPFx8j9Yrz0T6DMfxyn9sKWH7btrzP7dPDV9Y
+vIT2Jwt6tOPQsBmbX4G7SRhqHIkAdxPPg7k8nHcH92YLjDYm43FYjT8lgsqqoz+n
+VeEU22BEo1tsj0r7DG2mB/BqwnnS8nqnHPF4fuAXKTExpa307V1yuWc1qOpy2eUm
+BipFrS+icLgxp7s3fkVW0K1GaAxEDlsb4TkQrQCGmye/
+-----END CERTIFICATE-----
+subject=CN=app.genioussonu.me
+issuer=C=US, O=Let's Encrypt, CN=YR1
+---
+No client certificate CA names sent
+Peer signing digest: SHA256
+Peer signature type: rsa_pss_rsae_sha256
+Negotiated TLS1.3 group: X25519MLKEM768
+---
+SSL handshake has read 5698 bytes and written 1624 bytes
+Verification: OK
+---
+New, TLSv1.3, Cipher is TLS_AES_128_GCM_SHA256
+Protocol: TLSv1.3
+Server public key is 2048 bit
+This TLS version forbids renegotiation.
+Compression: NONE
+Expansion: NONE
+No ALPN negotiated
+Early data was not sent
+Verify return code: 0 (ok)
+---
+---
+Post-Handshake New Session Ticket arrived:
+SSL-Session:
+    Protocol  : TLSv1.3
+    Cipher    : TLS_AES_128_GCM_SHA256
+    Session-ID: E9925FFCD075ED495D792FECDE04DDFBA9ACAF9FD419A0A18EAC7762B37B1900
+    Session-ID-ctx: 
+    Resumption PSK: 5290FAA714E96BE098E3D71C29CD0E1C72BA5165C41C20076F09CC51242D3E70
+    PSK identity: None
+    PSK identity hint: None
+    SRP username: None
+    TLS session ticket lifetime hint: 604800 (seconds)
+    TLS session ticket:
+    0000 - e0 21 92 5b 1e da 3d 31-13 84 8c cc 84 43 db cd   .!.[..=1.....C..
+    0010 - e5 7b d9 cb 16 b7 d1 22-2e e7 71 64 3d f2 03 53   .{....."..qd=..S
+    0020 - 40 56 86 d4 c5 81 34 16-37 69 04 a6 bd 61 aa 3c   @V....4.7i...a.<
+    0030 - c6 d1 cf 38 9b 7f ad 75-67 d5 c9 d5 50 3e 1b 47   ...8...ug...P>.G
+    0040 - 6a c4 1e d1 57 14 97 4f-89 eb 49 d5 01 52 87 aa   j...W..O..I..R..
+    0050 - ee 0f 1b 0d 25 f9 e7 91-c6 80 9f 16 fd e3 74 8b   ....%.........t.
+    0060 - 6f 4f a8 23 b2 84 44 7d-4e                        oO.#..D}N
+
+    Start Time: 1794386490
+    Timeout   : 7200 (sec)
+    Verify return code: 0 (ok)
+    Extended master secret: no
+    Max Early Data: 0
+---
+read R BLOCK

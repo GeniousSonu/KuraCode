@@ -1,0 +1,20 @@
+
+; <<>> DiG 9.20.24-1ubuntu0.5-Ubuntu <<>> api.genioussonu.me CNAME
+;; global options: +cmd
+;; Got answer:
+;; ->>HEADER<<- opcode: QUERY, status: NXDOMAIN, id: 39914
+;; flags: qr rd ra; QUERY: 1, ANSWER: 0, AUTHORITY: 1, ADDITIONAL: 1
+
+;; OPT PSEUDOSECTION:
+; EDNS: version: 0, flags:; udp: 65494
+;; QUESTION SECTION:
+;api.genioussonu.me.		IN	CNAME
+
+;; AUTHORITY SECTION:
+genioussonu.me.		1800	IN	SOA	addyson.ns.cloudflare.com. dns.cloudflare.com. 2419604572 10000 2400 604800 1800
+
+;; Query time: 53 msec
+;; SERVER: 127.0.0.53#53(127.0.0.53) (UDP)
+;; WHEN: Wed Nov 11 14:09:33 IST 2026
+;; MSG SIZE  rcvd: 112
+

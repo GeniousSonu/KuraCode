@@ -185,4 +185,14 @@
   7. *Migration (`MIG-*`):* Converts non-expired clipboard items into snippets with `origin: paste`. Flagged secrets remain local-only.
 
 
+## #19 Vercel Serverless Function Deployment & Dual-Host Fallback for API Endpoints (FIX-API-REACH-001)
+
+- Date: 2026-11-11 | Status: accepted
+- Context: `api.genioussonu.me` returned NXDOMAIN (DNS record missing on Cloudflare), while `app.genioussonu.me` returned HTML fallback without CORS headers on `/api/*`. Firefox extensions failed unconditionally.
+- Decision:
+  1. *Serverless API Co-location:* Placed serverless functions inside `packages/web/api/` with rewrites and CORS headers in `packages/web/vercel.json`, allowing `app.genioussonu.me` to immediately serve both web SPA and RFC 8628 authentication endpoints without waiting for DNS records.
+  2. *Dual-Host Resilient Client:* Implemented transparent dual-host fallback in `packages/extension/src/shared/auth.ts`: attempts `apiBaseUrl` first, falling back to `appBaseUrl` on network/DNS errors.
+  3. *Fail-Fast Authentication:* Removed blocking pre-flight connectivity check from `startDeviceCodeFlow()`: directly attempt device-code POST and only trigger diagnostics if all candidates fail.
+  4. *Server-Enforced Workspace Deletion (`WSDELETE-001`):* Personal Space protected by PostgreSQL trigger/constraint (`P0001`), owner-only permissions, 14-day soft-delete grace period with restore in Trash, auto-purge, and confirmation by typing workspace name.
+
 

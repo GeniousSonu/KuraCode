@@ -123,4 +123,48 @@ describe("FIX-NETFAIL-001 & FIX-DEVICECODE-001: Auth Network Error Resilience & 
     expect(result.diagnostics?.step).toBe("token_poll");
     expect(result.diagnostics?.targetHost).toBe("api.genioussonu.me");
   });
+
+  it("startDeviceCodeFlow seamlessly falls back from apiBaseUrl to appBaseUrl when api fails", async () => {
+    globalThis.fetch = vi.fn().mockImplementation(async (url: string, init?: RequestInit) => {
+      // api.genioussonu.me fails with NetworkError
+      if (url.includes("api.genioussonu.me")) {
+        throw new TypeError("NetworkError when attempting to fetch resource.");
+      }
+      // app.genioussonu.me succeeds with valid JSON
+      if (url.includes("app.genioussonu.me/api/auth/device/code")) {
+        return new Response(
+          JSON.stringify({
+            deviceSessionId: "dev_fallback_456",
+            userCode: "FALL-BACK1",
+            verificationUrl: "https://app.genioussonu.me/device?code=FALL-BACK1",
+            expiresIn: 600,
+            interval: 3,
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      }
+      return new Response("Not found", { status: 404 });
+    });
+
+    const init = await startDeviceCodeFlow("Mozilla Firefox");
+    expect(init.deviceSessionId).toBe("dev_fallback_456");
+    expect(init.userCode).toBe("FALL-BACK1");
+    expect(init.verificationUrl).toContain("FALL-BACK1");
+  });
+
+  it("checkAuthConnectivity identifies dns_or_offline and timeout statusClasses correctly", async () => {
+    // 1. DNS / Offline error
+    globalThis.fetch = vi.fn().mockRejectedValue(new Error("getaddrinfo ENOTFOUND api.genioussonu.me"));
+    const dnsRes = await checkAuthConnectivity("https://api.genioussonu.me");
+    expect(dnsRes.ok).toBe(false);
+    expect(dnsRes.statusClass).toBe("dns_or_offline");
+
+    // 2. Abort / Timeout error
+    const abortErr = new Error("The operation was aborted");
+    abortErr.name = "AbortError";
+    globalThis.fetch = vi.fn().mockRejectedValue(abortErr);
+    const timeoutRes = await checkAuthConnectivity("https://api.genioussonu.me");
+    expect(timeoutRes.ok).toBe(false);
+    expect(timeoutRes.statusClass).toBe("timeout");
+  });
 });

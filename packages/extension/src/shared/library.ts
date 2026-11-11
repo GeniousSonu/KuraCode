@@ -20,6 +20,7 @@ import {
   restoreFromTrash,
   saveSnippet,
   saveStoredWorkspace,
+  saveAllStoredWorkspaces,
   setActiveWorkspace,
 } from "./storage";
 import { findDuplicateInWorkspace } from "./hash";
@@ -1871,10 +1872,16 @@ export async function renderLibrary(
     listContainer.append(banner);
 
     const workspaces = [
-      { id: null, name: "Personal Space", label: "Owner" },
+      { id: null, name: "Personal Space", label: "Owner", isPersonal: true },
       ...workspaceMgr
         .listWorkspaces()
-        .map((w) => ({ id: w.id, name: w.name, label: `${w.members?.length || 1} member(s)` })),
+        .map((w) => ({
+          id: w.id,
+          name: w.name,
+          label: `${w.members?.length || 1} member(s)`,
+          isPersonal: Boolean(w.isPersonal || w.name === "Personal Space"),
+          raw: w,
+        })),
     ];
 
     for (const ws of workspaces) {
@@ -1884,10 +1891,18 @@ export async function renderLibrary(
 
       row.innerHTML = `
         <div class="kura-group-info">
-          <div class="kura-group-name">${escapeHtml(ws.name)}</div>
+          <div class="kura-group-name">
+            ${escapeHtml(ws.name)}
+            ${ws.isPersonal ? `<span style="font-size: 10px; color: var(--text-tertiary); margin-left: 6px; padding: 2px 5px; background: var(--bg-surface-elevated); border-radius: 4px;">Default Space</span>` : ""}
+          </div>
           <div class="kura-group-count">${wsSnippetCount} snippet${wsSnippetCount === 1 ? "" : "s"} • ${ws.label}</div>
         </div>
       `;
+
+      const actionsDiv = document.createElement("div");
+      actionsDiv.style.display = "flex";
+      actionsDiv.style.gap = "6px";
+      actionsDiv.style.alignItems = "center";
 
       const switchBtn = document.createElement("button");
       switchBtn.type = "button";
@@ -1904,9 +1919,222 @@ export async function renderLibrary(
           await switchWorkspace(ws.id);
         });
       }
-      row.append(switchBtn);
+      actionsDiv.append(switchBtn);
+
+      if (ws.id !== null && (ws as any).raw) {
+        const settingsBtn = document.createElement("button");
+        settingsBtn.type = "button";
+        settingsBtn.className = "kura-btn";
+        settingsBtn.textContent = "Settings";
+        settingsBtn.setAttribute("aria-label", `Settings for ${ws.name}`);
+        settingsBtn.addEventListener("click", () => {
+          openWorkspaceDangerZoneDialog((ws as any).raw);
+        });
+        actionsDiv.append(settingsBtn);
+      }
+
+      row.append(actionsDiv);
       listContainer.append(row);
     }
+
+    // Recently Deleted Workspaces (Trash 14-day Grace Period)
+    const trashWorkspaces = workspaceMgr.listTrashWorkspaces();
+    if (trashWorkspaces.length > 0) {
+      const trashBanner = document.createElement("div");
+      trashBanner.className = "kura-trash-banner";
+      trashBanner.style.marginTop = "16px";
+      trashBanner.innerHTML = `
+        <div class="kura-trash-banner-info">
+          <span class="kura-trash-banner-title">Recently Deleted (Trash)</span>
+          <span class="kura-trash-banner-desc">Workspaces in 14-day grace period. Workspaces older than 14 days are purged automatically.</span>
+        </div>
+      `;
+      listContainer.append(trashBanner);
+
+      for (const tws of trashWorkspaces) {
+        const row = document.createElement("div");
+        row.className = "kura-group-row";
+        const daysLeft = Math.max(
+          1,
+          Math.ceil((14 * 86400000 - (Date.now() - (tws.deletedAt || 0))) / 86400000)
+        );
+        row.innerHTML = `
+          <div class="kura-group-info">
+            <div class="kura-group-name">${escapeHtml(tws.name)}</div>
+            <div class="kura-group-count" style="color: var(--color-warning, #f59e0b);">${daysLeft} day${daysLeft === 1 ? "" : "s"} remaining before permanent purge</div>
+          </div>
+        `;
+        const restoreBtn = document.createElement("button");
+        restoreBtn.type = "button";
+        restoreBtn.className = "kura-btn kura-btn-primary";
+        restoreBtn.textContent = "Restore";
+        restoreBtn.addEventListener("click", async () => {
+          const session = await getAuthSession();
+          const actorId = session?.user?.id || tws.ownerId || "owner-me";
+          workspaceMgr.restoreWorkspace(tws.id, actorId);
+          await saveAllStoredWorkspaces(workspaceMgr.listWorkspaces(true));
+          renderGroupsView();
+          showToast(`Workspace "${tws.name}" restored!`, "success");
+        });
+        row.append(restoreBtn);
+        listContainer.append(row);
+      }
+    }
+  }
+
+  function downloadWorkspaceFile(content: string, filename: string, mimeType = "application/json"): void {
+    const blob = new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }, 100);
+  }
+
+  async function openWorkspaceDangerZoneDialog(workspace: Workspace): Promise<void> {
+    const backdrop = document.createElement("div");
+    backdrop.className = "kura-modal-backdrop";
+
+    const closeModal = () => {
+      backdrop.remove();
+      document.removeEventListener("keydown", onKeyDown);
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeModal();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    backdrop.addEventListener("click", (e) => {
+      if (e.target === backdrop) closeModal();
+    });
+
+    const session = await getAuthSession();
+    const currentUserId = session?.user?.id || "owner-me";
+    const isOwner = workspace.ownerId === currentUserId || workspace.ownerId === "owner-me";
+    const wsSnippets = snippets.filter((s) => s.workspaceId === workspace.id);
+    const memberCount = workspace.members?.length || 1;
+
+    const modal = document.createElement("div");
+    modal.className = "kura-modal";
+    modal.innerHTML = `
+      <div class="kura-modal-header">
+        <h3>Workspace Settings: ${escapeHtml(workspace.name)}</h3>
+        <button type="button" class="kura-modal-close">✕</button>
+      </div>
+      <div class="kura-modal-body">
+        <div style="font-size: 13px; color: var(--text-secondary); margin-bottom: 12px;">
+          <span><strong>${wsSnippets.length}</strong> snippet${wsSnippets.length === 1 ? "" : "s"}</span> ·
+          <span><strong>${memberCount}</strong> member${memberCount === 1 ? "" : "s"}</span> ·
+          <span>Created ${new Date(workspace.createdAt).toLocaleDateString()}</span>
+        </div>
+
+        <div style="margin-bottom: 16px; padding: 12px; background: var(--bg-surface-elevated); border-radius: 6px;">
+          <div style="font-weight: 600; font-size: 13px; margin-bottom: 4px;">Export First</div>
+          <p style="font-size: 12px; color: var(--text-secondary); margin-bottom: 8px;">
+            Download all snippets in this workspace before modifying or deleting.
+          </p>
+          <div style="display: flex; gap: 8px;">
+            <button type="button" id="kura-btn-export-json" class="kura-btn">Export JSON</button>
+            <button type="button" id="kura-btn-export-md" class="kura-btn">Export Markdown</button>
+          </div>
+        </div>
+
+        <div style="padding: 12px; border: 1px solid var(--color-danger, #ef4444); border-radius: 6px; background: rgba(239, 68, 68, 0.05);">
+          <div style="font-weight: 600; font-size: 13px; color: var(--color-danger, #ef4444); margin-bottom: 4px;">Danger Zone</div>
+          ${
+            workspace.isPersonal || workspace.name === "Personal Space"
+              ? `<p style="font-size: 12px; color: var(--text-secondary);">Personal Workspace — Default space cannot be deleted.</p>`
+              : !isOwner
+              ? `
+                <p style="font-size: 12px; color: var(--text-secondary); margin-bottom: 8px;">
+                  Only the workspace owner can delete this workspace. As a member, you can leave.
+                </p>
+                <button type="button" id="kura-btn-leave-ws" class="kura-btn kura-btn-danger">Leave Workspace</button>
+              `
+              : `
+                <p style="font-size: 12px; color: var(--text-secondary); margin-bottom: 8px;">
+                  Deleting this workspace will move it to the 14-day Trash. Snippets and invitations will be temporarily hidden.
+                </p>
+                <label style="display: block; font-size: 12px; margin-bottom: 4px;">
+                  To confirm, please type <strong>${escapeHtml(workspace.name)}</strong> below:
+                </label>
+                <input type="text" id="kura-danger-confirm-inp" class="kura-input" style="margin-bottom: 8px;" placeholder="Type workspace name to confirm" />
+                <button type="button" id="kura-btn-delete-ws-confirm" class="kura-btn kura-btn-danger" disabled>Delete permanently</button>
+              `
+          }
+        </div>
+      </div>
+    `;
+
+    modal.querySelector(".kura-modal-close")?.addEventListener("click", closeModal);
+
+    modal.querySelector("#kura-btn-export-json")?.addEventListener("click", () => {
+      const data = {
+        workspace: workspace.name,
+        exportedAt: new Date().toISOString(),
+        total: wsSnippets.length,
+        snippets: wsSnippets,
+      };
+      downloadWorkspaceFile(JSON.stringify(data, null, 2), `${workspace.slug || "workspace"}-snippets.json`, "application/json");
+      showToast("Workspace exported as JSON", "success");
+    });
+
+    modal.querySelector("#kura-btn-export-md")?.addEventListener("click", () => {
+      let md = `# Workspace: ${workspace.name}\n\nExported: ${new Date().toISOString()}\nTotal Snippets: ${wsSnippets.length}\n\n---\n\n`;
+      for (const s of wsSnippets) {
+        md += `## ${s.title}\n\n- **Language**: ${s.language}\n- **Origin**: ${s.origin || "paste"}\n- **Created**: ${new Date(s.createdAt).toISOString()}\n\n\`\`\`${s.language}\n${s.code}\n\`\`\`\n\n---\n\n`;
+      }
+      downloadWorkspaceFile(md, `${workspace.slug || "workspace"}-snippets.md`, "text/markdown");
+      showToast("Workspace exported as Markdown", "success");
+    });
+
+    const confirmInp = modal.querySelector("#kura-danger-confirm-inp") as HTMLInputElement | null;
+    const deleteBtn = modal.querySelector("#kura-btn-delete-ws-confirm") as HTMLButtonElement | null;
+    if (confirmInp && deleteBtn) {
+      confirmInp.addEventListener("input", () => {
+        deleteBtn.disabled = confirmInp.value.trim() !== workspace.name;
+      });
+      deleteBtn.addEventListener("click", async () => {
+        workspaceMgr.deleteWorkspace(workspace.id, currentUserId);
+        await saveAllStoredWorkspaces(workspaceMgr.listWorkspaces(true));
+        if (activeWorkspaceId === workspace.id) {
+          await switchWorkspace(null);
+        }
+        closeModal();
+        renderGroupsView();
+        showToast(
+          `Workspace "${workspace.name}" deleted (14-day grace period).`,
+          "warning",
+          async () => {
+            workspaceMgr.restoreWorkspace(workspace.id, currentUserId);
+            await saveAllStoredWorkspaces(workspaceMgr.listWorkspaces(true));
+            renderGroupsView();
+            showToast(`Workspace "${workspace.name}" restored!`, "success");
+          }
+        );
+      });
+    }
+
+    const leaveBtn = modal.querySelector("#kura-btn-leave-ws") as HTMLButtonElement | null;
+    if (leaveBtn) {
+      leaveBtn.addEventListener("click", async () => {
+        workspace.members = workspace.members.filter((m) => m.userId !== currentUserId);
+        await saveStoredWorkspace(workspace);
+        if (activeWorkspaceId === workspace.id) {
+          await switchWorkspace(null);
+        }
+        closeModal();
+        renderGroupsView();
+        showToast(`Left workspace "${workspace.name}"`, "info");
+      });
+    }
+
+    backdrop.append(modal);
+    document.body.append(backdrop);
   }
 
   // --- UNIFIED JOIN DIALOG ---

@@ -32,6 +32,11 @@ export async function saveStoredWorkspace(workspace: Workspace): Promise<void> {
   await chrome.storage.local.set({ [WORKSPACES_KEY]: all });
 }
 
+export async function saveAllStoredWorkspaces(workspaces: Workspace[]): Promise<void> {
+  if (typeof chrome === 'undefined' || !chrome.storage?.local) return;
+  await chrome.storage.local.set({ [WORKSPACES_KEY]: workspaces });
+}
+
 export async function listStoredInvites(): Promise<WorkspaceInvite[]> {
   if (typeof chrome === 'undefined' || !chrome.storage?.local) return [];
   const data = (await chrome.storage.local.get(INVITES_KEY)) as Record<string, unknown>;

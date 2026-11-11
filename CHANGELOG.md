@@ -4,6 +4,27 @@ All notable changes to KuraCode will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.3] - 2026-11-11
+
+### Fixed
+
+- **Resilient Dual-Host Device Authentication (`FIX-API-REACH-001`):**
+  - Deployed serverless API endpoints in `packages/web/api/` (`/api/*`, `/healthz`, `/readyz`) with centralized CORS (`applyCorsHeaders`) and rewrites in `packages/web/vercel.json`.
+  - Implemented dual-host resilient client in extension: attempts primary API endpoint with transparent fallback to web app API host on network or DNS errors.
+  - Removed mandatory pre-flight connectivity block from `startDeviceCodeFlow()`, attempting device authorization directly and running diagnostics only upon complete failure.
+  - Enhanced connection test with layer-by-layer primary and fallback diagnostics.
+  - Verified 0 manifest permission changes across all browser targets.
+
+### Added
+
+- **Server-Enforced Workspace Deletion with Personal Space Protection (`WSDELETE-001`):**
+  - Created idempotent PostgreSQL migration `docs/setup/supabase-migration-WSDELETE-001.sql` adding `is_personal` and `deleted_at` to `workspaces`.
+  - Database-level constraint and trigger ensuring Personal Space cannot be deleted or soft-deleted (fails closed with `P0001`).
+  - Owner-only authorization for deletion with cascading invalidation of invitations and share codes, and cascading snippet soft-delete.
+  - 14-day soft-delete grace period with restore capability and automated purge function.
+  - Added Danger Zone in Extension and Web App UI with snippet counts, "Export First" (JSON/Markdown), and mandatory typing of workspace name to confirm deletion.
+  - Added "Recently Deleted Workspaces" Trash view in switcher with countdown timer and instant restore.
+
 ## [0.3.2] - 2026-11-10
 
 ### Security

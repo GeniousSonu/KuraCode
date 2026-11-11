@@ -57,3 +57,6 @@ Thumbs.db
 
 .agents/
 skills-lock.json
+packages/web/public/downloads/*.zip
+packages/web/dist/downloads/*.zip
+

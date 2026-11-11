@@ -78,6 +78,23 @@ export default function App() {
   const [authLoading, setAuthLoading] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [activeWorkspace, setActiveWorkspace] = useState('Personal Space');
+  const [workspaces, setWorkspaces] = useState<Array<{ id: string; name: string; isPersonal: boolean; ownerId: string; deletedAt?: number | null }>>(() => {
+    try {
+      const stored = localStorage.getItem('kuracode_workspaces');
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {
+      // fallback
+    }
+    return [
+      { id: 'ws_personal', name: 'Personal Space', isPersonal: true, ownerId: 'current' },
+      { id: 'ws_team', name: 'Team Workspace', isPersonal: false, ownerId: 'current' },
+    ];
+  });
+  const [showWorkspaceModal, setShowWorkspaceModal] = useState(false);
+  const [wsDeleteConfirmInput, setWsDeleteConfirmInput] = useState('');
   const [currentPath, setCurrentPath] = useState(() => {
     return typeof window !== 'undefined' ? window.location.pathname : '/';
   });
@@ -112,6 +129,15 @@ export default function App() {
       // ignore
     }
   }, [snippets]);
+
+  // Persist workspaces to localStorage on change
+  useEffect(() => {
+    try {
+      localStorage.setItem('kuracode_workspaces', JSON.stringify(workspaces));
+    } catch {
+      // ignore
+    }
+  }, [workspaces]);
 
   // Auth state listener & Firebase Analytics page view
   useEffect(() => {
@@ -419,23 +445,49 @@ export default function App() {
             </span>
           )}
 
-          <select
-            value={activeWorkspace}
-            onChange={(e) => setActiveWorkspace(e.target.value)}
-            style={{
-              background: '#161b22',
-              border: '1px solid #30363d',
-              borderRadius: '6px',
-              color: '#c9d1d9',
-              padding: '4px 8px',
-              fontSize: '12px',
-              fontFamily: 'inherit',
-              cursor: 'pointer',
-            }}
-          >
-            <option value="Personal Space">Personal Space (Local / Private)</option>
-            <option value="Team Workspace">Team Workspace (Shared)</option>
-          </select>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+            <select
+              value={activeWorkspace}
+              onChange={(e) => setActiveWorkspace(e.target.value)}
+              style={{
+                background: '#161b22',
+                border: '1px solid #30363d',
+                borderRadius: '6px',
+                color: '#c9d1d9',
+                padding: '4px 8px',
+                fontSize: '12px',
+                fontFamily: 'inherit',
+                cursor: 'pointer',
+              }}
+            >
+              {workspaces
+                .filter((w) => !w.deletedAt)
+                .map((w) => (
+                  <option key={w.id} value={w.name}>
+                    {w.name} {w.isPersonal ? '(Personal)' : '(Shared)'}
+                  </option>
+                ))}
+            </select>
+            <button
+              type="button"
+              onClick={() => {
+                setWsDeleteConfirmInput('');
+                setShowWorkspaceModal(true);
+              }}
+              style={{
+                background: '#21262d',
+                border: '1px solid #30363d',
+                borderRadius: '6px',
+                color: '#c9d1d9',
+                padding: '4px 6px',
+                fontSize: '12px',
+                cursor: 'pointer',
+              }}
+              title="Workspace Settings & Danger Zone"
+            >
+              ⚙
+            </button>
+          </div>
           <div
             style={{
               display: 'flex',
@@ -1083,6 +1135,255 @@ export default function App() {
           </div>
         </div>
       )}
+
+      {/* Workspace Settings & Danger Zone Modal (STEP 4) */}
+      {showWorkspaceModal && (() => {
+        const currentWs = workspaces.find((w) => w.name === activeWorkspace) || workspaces[0];
+        const isPersonal = currentWs?.isPersonal || currentWs?.name === 'Personal Space';
+        const isOwner = currentWs?.ownerId === 'current' || !currentWs?.ownerId;
+        const wsSnippets = snippets.filter((s) => !s.deletedAt);
+        const trashWorkspaces = workspaces.filter((w) => w.deletedAt);
+
+        const handleExportJson = () => {
+          const data = {
+            workspace: currentWs.name,
+            exportedAt: new Date().toISOString(),
+            totalSnippets: wsSnippets.length,
+            snippets: wsSnippets,
+          };
+          const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `${currentWs.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-snippets.json`;
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(() => {
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+          }, 100);
+          showToast('Workspace snippets exported as JSON', 'success');
+        };
+
+        const handleExportMd = () => {
+          let md = `# Workspace: ${currentWs.name}\n\nExported: ${new Date().toISOString()}\nTotal Snippets: ${wsSnippets.length}\n\n---\n\n`;
+          for (const s of wsSnippets) {
+            md += `## ${s.title}\n\n- **Language**: ${s.language}\n- **Origin**: ${s.origin || 'paste'}\n- **Updated**: ${s.updatedAt}\n\n\`\`\`${s.language}\n${s.code}\n\`\`\`\n\n---\n\n`;
+          }
+          const blob = new Blob([md], { type: 'text/markdown' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `${currentWs.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-snippets.md`;
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(() => {
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+          }, 100);
+          showToast('Workspace snippets exported as Markdown', 'success');
+        };
+
+        const handleDeleteWorkspace = () => {
+          if (isPersonal) return;
+          const targetId = currentWs.id;
+          const targetName = currentWs.name;
+          const now = Date.now();
+          setWorkspaces((prev) =>
+            prev.map((w) => (w.id === targetId ? { ...w, deletedAt: now } : w))
+          );
+          setActiveWorkspace('Personal Space');
+          setShowWorkspaceModal(false);
+          showToast(
+            `Workspace "${targetName}" moved to Trash (14-day grace period)`,
+            'warning',
+            () => {
+              setWorkspaces((prev) =>
+                prev.map((w) => (w.id === targetId ? { ...w, deletedAt: null } : w))
+              );
+              showToast(`Restored workspace "${targetName}"`, 'success');
+            }
+          );
+        };
+
+        return (
+          <div
+            style={{
+              position: 'fixed',
+              inset: 0,
+              background: 'rgba(0, 0, 0, 0.75)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              zIndex: 1000,
+            }}
+            onClick={() => setShowWorkspaceModal(false)}
+          >
+            <div
+              style={{
+                background: '#161b22',
+                border: '1px solid #30363d',
+                borderRadius: '8px',
+                padding: '20px',
+                width: '100%',
+                maxWidth: '480px',
+                boxShadow: '0 8px 24px rgba(0, 0, 0, 0.5)',
+              }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
+                <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 600, color: '#f1f5f9' }}>
+                  Workspace Settings: {currentWs.name}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setShowWorkspaceModal(false)}
+                  style={{ background: 'transparent', border: 'none', color: '#8b949e', fontSize: '16px', cursor: 'pointer' }}
+                >
+                  ✕
+                </button>
+              </div>
+
+              <div style={{ fontSize: '13px', color: '#8b949e', marginBottom: '16px' }}>
+                <span><strong>{wsSnippets.length}</strong> active snippet{wsSnippets.length === 1 ? '' : 's'}</span> ·
+                <span style={{ marginLeft: '6px' }}>Type: {isPersonal ? 'Personal Default' : 'Team / Multi-tenant'}</span>
+              </div>
+
+              {/* Export First */}
+              <div style={{ background: '#0d1117', border: '1px solid #30363d', borderRadius: '6px', padding: '12px', marginBottom: '16px' }}>
+                <div style={{ fontWeight: 600, fontSize: '13px', color: '#f1f5f9', marginBottom: '4px' }}>Export First</div>
+                <p style={{ fontSize: '12px', color: '#8b949e', margin: '0 0 10px 0' }}>
+                  One-click backup download of all snippets in this workspace.
+                </p>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <button
+                    type="button"
+                    onClick={handleExportJson}
+                    style={{ background: '#21262d', border: '1px solid #30363d', color: '#c9d1d9', padding: '6px 12px', borderRadius: '6px', fontSize: '12px', cursor: 'pointer' }}
+                  >
+                    Export JSON
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleExportMd}
+                    style={{ background: '#21262d', border: '1px solid #30363d', color: '#c9d1d9', padding: '6px 12px', borderRadius: '6px', fontSize: '12px', cursor: 'pointer' }}
+                  >
+                    Export Markdown
+                  </button>
+                </div>
+              </div>
+
+              {/* Danger Zone */}
+              <div style={{ border: '1px solid #ef4444', background: '#ef44440d', borderRadius: '6px', padding: '12px', marginBottom: '16px' }}>
+                <div style={{ fontWeight: 600, fontSize: '13px', color: '#ef4444', marginBottom: '6px' }}>Danger Zone</div>
+                {isPersonal ? (
+                  <div style={{ fontSize: '12.5px', color: '#8b949e' }}>
+                    <span style={{ padding: '2px 6px', background: '#30363d', borderRadius: '4px', fontSize: '11px', color: '#c9d1d9', marginRight: '6px' }}>
+                      Protected
+                    </span>
+                    Personal Workspace — Default space cannot be deleted.
+                  </div>
+                ) : !isOwner ? (
+                  <div>
+                    <p style={{ fontSize: '12px', color: '#8b949e', margin: '0 0 10px 0' }}>
+                      Only the workspace owner can delete this workspace. As a member, you can leave.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveWorkspace('Personal Space');
+                        setShowWorkspaceModal(false);
+                        showToast(`Left workspace "${currentWs.name}"`, 'info');
+                      }}
+                      style={{ background: '#ef4444', border: 'none', color: '#fff', padding: '6px 14px', borderRadius: '6px', fontSize: '12px', cursor: 'pointer' }}
+                    >
+                      Leave Workspace
+                    </button>
+                  </div>
+                ) : (
+                  <div>
+                    <p style={{ fontSize: '12px', color: '#8b949e', margin: '0 0 10px 0' }}>
+                      Deleting this workspace removes access for all members and places it into a 14-day Trash grace period.
+                    </p>
+                    <label style={{ display: 'block', fontSize: '12px', color: '#c9d1d9', marginBottom: '6px' }}>
+                      To confirm, please type <strong>{currentWs.name}</strong> below:
+                    </label>
+                    <input
+                      type="text"
+                      value={wsDeleteConfirmInput}
+                      onChange={(e) => setWsDeleteConfirmInput(e.target.value)}
+                      placeholder="Type workspace name to confirm"
+                      style={{
+                        width: '100%',
+                        padding: '6px 10px',
+                        background: '#0d1117',
+                        border: '1px solid #30363d',
+                        borderRadius: '6px',
+                        color: '#c9d1d9',
+                        fontSize: '12px',
+                        boxSizing: 'border-box',
+                        marginBottom: '10px',
+                      }}
+                    />
+                    <button
+                      type="button"
+                      disabled={wsDeleteConfirmInput.trim() !== currentWs.name}
+                      onClick={handleDeleteWorkspace}
+                      style={{
+                        background: wsDeleteConfirmInput.trim() === currentWs.name ? '#ef4444' : '#21262d',
+                        border: '1px solid #30363d',
+                        color: wsDeleteConfirmInput.trim() === currentWs.name ? '#fff' : '#8b949e',
+                        padding: '6px 14px',
+                        borderRadius: '6px',
+                        fontSize: '12px',
+                        fontWeight: 600,
+                        cursor: wsDeleteConfirmInput.trim() === currentWs.name ? 'pointer' : 'not-allowed',
+                      }}
+                    >
+                      Delete permanently
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* Recently Deleted Workspaces (Trash) */}
+              {trashWorkspaces.length > 0 && (
+                <div style={{ background: '#0d1117', border: '1px solid #30363d', borderRadius: '6px', padding: '12px' }}>
+                  <div style={{ fontWeight: 600, fontSize: '12.5px', color: '#f1f5f9', marginBottom: '8px' }}>
+                    Recently Deleted (14-Day Trash)
+                  </div>
+                  {trashWorkspaces.map((tws) => {
+                    const daysLeft = Math.max(1, Math.ceil((14 * 86400000 - (Date.now() - (tws.deletedAt || 0))) / 86400000));
+                    return (
+                      <div
+                        key={tws.id}
+                        style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0', borderTop: '1px solid #21262d' }}
+                      >
+                        <div>
+                          <div style={{ fontSize: '12px', fontWeight: 500, color: '#f1f5f9' }}>{tws.name}</div>
+                          <div style={{ fontSize: '11px', color: '#f59e0b' }}>{daysLeft} days remaining</div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setWorkspaces((prev) =>
+                              prev.map((w) => (w.id === tws.id ? { ...w, deletedAt: null } : w))
+                            );
+                            showToast(`Restored workspace "${tws.name}"`, 'success');
+                          }}
+                          style={{ background: '#21262d', border: '1px solid #30363d', color: '#00b96c', padding: '4px 10px', borderRadius: '4px', fontSize: '11px', cursor: 'pointer' }}
+                        >
+                          Restore
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Floating Toast Notification */}
       {toast && (

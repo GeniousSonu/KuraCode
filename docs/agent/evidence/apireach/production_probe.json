@@ -1,0 +1,146 @@
+{
+  "api.genioussonu.me": {
+    "GET /healthz (firefox)": {
+      "exit_code": 6,
+      "stdout_snippet": "",
+      "stderr_snippet": "Note: Unnecessary use of -X or --request, GET is already inferred.\n* Could not resolve host: api.genioussonu.me\n* Store negative name resolve for api.genioussonu.me:443\n* shutting down connection #0\ncurl: (6) Could not resolve host: api.genioussonu.me\n"
+    },
+    "GET /healthz (chrome)": {
+      "exit_code": 6,
+      "stdout_snippet": "",
+      "stderr_snippet": "Note: Unnecessary use of -X or --request, GET is already inferred.\n* Could not resolve host: api.genioussonu.me\n* Store negative name resolve for api.genioussonu.me:443\n* shutting down connection #0\ncurl: (6) Could not resolve host: api.genioussonu.me\n"
+    },
+    "GET /readyz (firefox)": {
+      "exit_code": 6,
+      "stdout_snippet": "",
+      "stderr_snippet": "Note: Unnecessary use of -X or --request, GET is already inferred.\n* Could not resolve host: api.genioussonu.me\n* Store negative name resolve for api.genioussonu.me:443\n* shutting down connection #0\ncurl: (6) Could not resolve host: api.genioussonu.me\n"
+    },
+    "GET /readyz (chrome)": {
+      "exit_code": 6,
+      "stdout_snippet": "",
+      "stderr_snippet": "Note: Unnecessary use of -X or --request, GET is already inferred.\n* Could not resolve host: api.genioussonu.me\n* Store negative name resolve for api.genioussonu.me:443\n* shutting down connection #0\ncurl: (6) Could not resolve host: api.genioussonu.me\n"
+    },
+    "OPTIONS /api/auth/device/code (firefox)": {
+      "exit_code": 6,
+      "stdout_snippet": "",
+      "stderr_snippet": "* Could not resolve host: api.genioussonu.me\n* Store negative name resolve for api.genioussonu.me:443\n* shutting down connection #0\ncurl: (6) Could not resolve host: api.genioussonu.me\n"
+    },
+    "OPTIONS /api/auth/device/code (chrome)": {
+      "exit_code": 6,
+      "stdout_snippet": "",
+      "stderr_snippet": "* Could not resolve host: api.genioussonu.me\n* Store negative name resolve for api.genioussonu.me:443\n* shutting down connection #0\ncurl: (6) Could not resolve host: api.genioussonu.me\n"
+    },
+    "POST /api/auth/device/code (firefox)": {
+      "exit_code": 6,
+      "stdout_snippet": "",
+      "stderr_snippet": "Note: Unnecessary use of -X or --request, POST is already inferred.\n* Could not resolve host: api.genioussonu.me\n* Store negative name resolve for api.genioussonu.me:443\n* shutting down connection #0\ncurl: (6) Could not resolve host: api.genioussonu.me\n"
+    },
+    "POST /api/auth/device/code (chrome)": {
+      "exit_code": 6,
+      "stdout_snippet": "",
+      "stderr_snippet": "Note: Unnecessary use of -X or --request, POST is already inferred.\n* Could not resolve host: api.genioussonu.me\n* Store negative name resolve for api.genioussonu.me:443\n* shutting down connection #0\ncurl: (6) Could not resolve host: api.genioussonu.me\n"
+    },
+    "OPTIONS /api/auth/device/token (firefox)": {
+      "exit_code": 6,
+      "stdout_snippet": "",
+      "stderr_snippet": "* Could not resolve host: api.genioussonu.me\n* Store negative name resolve for api.genioussonu.me:443\n* shutting down connection #0\ncurl: (6) Could not resolve host: api.genioussonu.me\n"
+    },
+    "OPTIONS /api/auth/device/token (chrome)": {
+      "exit_code": 6,
+      "stdout_snippet": "",
+      "stderr_snippet": "* Could not resolve host: api.genioussonu.me\n* Store negative name resolve for api.genioussonu.me:443\n* shutting down connection #0\ncurl: (6) Could not resolve host: api.genioussonu.me\n"
+    },
+    "POST /api/auth/device/token (firefox)": {
+      "exit_code": 6,
+      "stdout_snippet": "",
+      "stderr_snippet": "Note: Unnecessary use of -X or --request, POST is already inferred.\n* Could not resolve host: api.genioussonu.me\n* Store negative name resolve for api.genioussonu.me:443\n* shutting down connection #0\ncurl: (6) Could not resolve host: api.genioussonu.me\n"
+    },
+    "POST /api/auth/device/token (chrome)": {
+      "exit_code": 6,
+      "stdout_snippet": "",
+      "stderr_snippet": "Note: Unnecessary use of -X or --request, POST is already inferred.\n* Could not resolve host: api.genioussonu.me\n* Store negative name resolve for api.genioussonu.me:443\n* shutting down connection #0\ncurl: (6) Could not resolve host: api.genioussonu.me\n"
+    },
+    "GET /api/capabilities (firefox)": {
+      "exit_code": 6,
+      "stdout_snippet": "",
+      "stderr_snippet": "Note: Unnecessary use of -X or --request, GET is already inferred.\n* Could not resolve host: api.genioussonu.me\n* Store negative name resolve for api.genioussonu.me:443\n* shutting down connection #0\ncurl: (6) Could not resolve host: api.genioussonu.me\n"
+    },
+    "GET /api/capabilities (chrome)": {
+      "exit_code": 6,
+      "stdout_snippet": "",
+      "stderr_snippet": "Note: Unnecessary use of -X or --request, GET is already inferred.\n* Could not resolve host: api.genioussonu.me\n* Store negative name resolve for api.genioussonu.me:443\n* shutting down connection #0\ncurl: (6) Could not resolve host: api.genioussonu.me\n"
+    }
+  },
+  "app.genioussonu.me": {
+    "GET /healthz (firefox)": {
+      "exit_code": 0,
+      "stdout_snippet": "<!doctype html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n    <title>KuraCode</title>\n    <meta\n      name=\"description\"\n      content=\"Capture code from any page in one click, with its context intact.\"\n    />\n    <meta name=\"theme-color\" content=\"#0C0D10\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\" />\n    <link rel=\"icon\" type=\"image/png\" sizes=\"16x16\" href=\"/favicon-16.png\" />\n    <li",
+      "stderr_snippet": "Note: Unnecessary use of -X or --request, GET is already inferred.\n* Host app.genioussonu.me:443 was resolved.\n* IPv6: (none)\n* IPv4: 64.29.17.1, 216.198.79.1\n*   Trying 64.29.17.1:443...\n* ALPN: curl offers h2,http/1.1\n} [5 bytes data]\n* TLSv1.3 (OUT), TLS handshake, Client hello (1):\n} [1573 bytes data]\n* SSL Trust Anchors:\n*   CAfile: /etc/ssl/certs/ca-certificates.crt\n*   CApath: /etc/ssl/certs\n{ [5 bytes data]\n* TLSv1.3 (IN), TLS handshake, Server hello (2):\n{ [1210 bytes data]\n* TLSv1.3 (IN), TLS change cipher, Change cipher spec (1):\n{ [1 bytes data]\n* TLSv1.3 (IN), TLS handshake, Encrypted Extensions (8):\n{ [19 bytes data]\n* TLSv1.3 (IN), TLS handshake, Certificate (11):\n{ [4079 bytes data]\n* TLSv1.3 (IN), TLS handshake, CERT verify (15):\n{ [264 bytes data]\n* TLSv1.3 (IN), TLS handshake, Finished (20):\n{ [36 bytes data]\n* TLSv1.3 (OUT), TLS change cipher, Change cipher spec (1):\n} [1 bytes data]\n* TLSv1.3 (OUT), TLS handshake, Finished (20):\n} [36 bytes data]\n* SSL connection u"
+    },
+    "GET /healthz (chrome)": {
+      "exit_code": 0,
+      "stdout_snippet": "<!doctype html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n    <title>KuraCode</title>\n    <meta\n      name=\"description\"\n      content=\"Capture code from any page in one click, with its context intact.\"\n    />\n    <meta name=\"theme-color\" content=\"#0C0D10\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\" />\n    <link rel=\"icon\" type=\"image/png\" sizes=\"16x16\" href=\"/favicon-16.png\" />\n    <li",
+      "stderr_snippet": "Note: Unnecessary use of -X or --request, GET is already inferred.\n* Host app.genioussonu.me:443 was resolved.\n* IPv6: (none)\n* IPv4: 216.198.79.1, 64.29.17.1\n*   Trying 216.198.79.1:443...\n* ALPN: curl offers h2,http/1.1\n} [5 bytes data]\n* TLSv1.3 (OUT), TLS handshake, Client hello (1):\n} [1573 bytes data]\n* SSL Trust Anchors:\n*   CAfile: /etc/ssl/certs/ca-certificates.crt\n*   CApath: /etc/ssl/certs\n{ [5 bytes data]\n* TLSv1.3 (IN), TLS handshake, Server hello (2):\n{ [1210 bytes data]\n* TLSv1.3 (IN), TLS change cipher, Change cipher spec (1):\n{ [1 bytes data]\n* TLSv1.3 (IN), TLS handshake, Encrypted Extensions (8):\n{ [19 bytes data]\n* TLSv1.3 (IN), TLS handshake, Certificate (11):\n{ [4079 bytes data]\n* TLSv1.3 (IN), TLS handshake, CERT verify (15):\n{ [264 bytes data]\n* TLSv1.3 (IN), TLS handshake, Finished (20):\n{ [36 bytes data]\n* TLSv1.3 (OUT), TLS change cipher, Change cipher spec (1):\n} [1 bytes data]\n* TLSv1.3 (OUT), TLS handshake, Finished (20):\n} [36 bytes data]\n* SSL connection"
+    },
+    "GET /readyz (firefox)": {
+      "exit_code": 0,
+      "stdout_snippet": "<!doctype html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n    <title>KuraCode</title>\n    <meta\n      name=\"description\"\n      content=\"Capture code from any page in one click, with its context intact.\"\n    />\n    <meta name=\"theme-color\" content=\"#0C0D10\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\" />\n    <link rel=\"icon\" type=\"image/png\" sizes=\"16x16\" href=\"/favicon-16.png\" />\n    <li",
+      "stderr_snippet": "Note: Unnecessary use of -X or --request, GET is already inferred.\n* Host app.genioussonu.me:443 was resolved.\n* IPv6: (none)\n* IPv4: 216.198.79.1, 64.29.17.1\n*   Trying 216.198.79.1:443...\n* ALPN: curl offers h2,http/1.1\n} [5 bytes data]\n* TLSv1.3 (OUT), TLS handshake, Client hello (1):\n} [1573 bytes data]\n* SSL Trust Anchors:\n*   CAfile: /etc/ssl/certs/ca-certificates.crt\n*   CApath: /etc/ssl/certs\n{ [5 bytes data]\n* TLSv1.3 (IN), TLS handshake, Server hello (2):\n{ [1210 bytes data]\n* TLSv1.3 (IN), TLS change cipher, Change cipher spec (1):\n{ [1 bytes data]\n* TLSv1.3 (IN), TLS handshake, Encrypted Extensions (8):\n{ [19 bytes data]\n* TLSv1.3 (IN), TLS handshake, Certificate (11):\n{ [4079 bytes data]\n* TLSv1.3 (IN), TLS handshake, CERT verify (15):\n{ [264 bytes data]\n* TLSv1.3 (IN), TLS handshake, Finished (20):\n{ [36 bytes data]\n* TLSv1.3 (OUT), TLS change cipher, Change cipher spec (1):\n} [1 bytes data]\n* TLSv1.3 (OUT), TLS handshake, Finished (20):\n} [36 bytes data]\n* SSL connection"
+    },
+    "GET /readyz (chrome)": {
+      "exit_code": 0,
+      "stdout_snippet": "<!doctype html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n    <title>KuraCode</title>\n    <meta\n      name=\"description\"\n      content=\"Capture code from any page in one click, with its context intact.\"\n    />\n    <meta name=\"theme-color\" content=\"#0C0D10\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\" />\n    <link rel=\"icon\" type=\"image/png\" sizes=\"16x16\" href=\"/favicon-16.png\" />\n    <li",
+      "stderr_snippet": "Note: Unnecessary use of -X or --request, GET is already inferred.\n* Host app.genioussonu.me:443 was resolved.\n* IPv6: (none)\n* IPv4: 216.198.79.1, 64.29.17.1\n*   Trying 216.198.79.1:443...\n* ALPN: curl offers h2,http/1.1\n} [5 bytes data]\n* TLSv1.3 (OUT), TLS handshake, Client hello (1):\n} [1573 bytes data]\n* SSL Trust Anchors:\n*   CAfile: /etc/ssl/certs/ca-certificates.crt\n*   CApath: /etc/ssl/certs\n{ [5 bytes data]\n* TLSv1.3 (IN), TLS handshake, Server hello (2):\n{ [1210 bytes data]\n* TLSv1.3 (IN), TLS change cipher, Change cipher spec (1):\n{ [1 bytes data]\n* TLSv1.3 (IN), TLS handshake, Encrypted Extensions (8):\n{ [19 bytes data]\n* TLSv1.3 (IN), TLS handshake, Certificate (11):\n{ [4079 bytes data]\n* TLSv1.3 (IN), TLS handshake, CERT verify (15):\n{ [264 bytes data]\n* TLSv1.3 (IN), TLS handshake, Finished (20):\n{ [36 bytes data]\n* TLSv1.3 (OUT), TLS change cipher, Change cipher spec (1):\n} [1 bytes data]\n* TLSv1.3 (OUT), TLS handshake, Finished (20):\n} [36 bytes data]\n* SSL connection"
+    },
+    "OPTIONS /api/auth/device/code (firefox)": {
+      "exit_code": 0,
+      "stdout_snippet": "",
+      "stderr_snippet": "* Host app.genioussonu.me:443 was resolved.\n* IPv6: (none)\n* IPv4: 216.198.79.1, 64.29.17.1\n*   Trying 216.198.79.1:443...\n* ALPN: curl offers h2,http/1.1\n} [5 bytes data]\n* TLSv1.3 (OUT), TLS handshake, Client hello (1):\n} [1573 bytes data]\n* SSL Trust Anchors:\n*   CAfile: /etc/ssl/certs/ca-certificates.crt\n*   CApath: /etc/ssl/certs\n{ [5 bytes data]\n* TLSv1.3 (IN), TLS handshake, Server hello (2):\n{ [1210 bytes data]\n* TLSv1.3 (IN), TLS change cipher, Change cipher spec (1):\n{ [1 bytes data]\n* TLSv1.3 (IN), TLS handshake, Encrypted Extensions (8):\n{ [19 bytes data]\n* TLSv1.3 (IN), TLS handshake, Certificate (11):\n{ [4079 bytes data]\n* TLSv1.3 (IN), TLS handshake, CERT verify (15):\n{ [264 bytes data]\n* TLSv1.3 (IN), TLS handshake, Finished (20):\n{ [36 bytes data]\n* TLSv1.3 (OUT), TLS change cipher, Change cipher spec (1):\n} [1 bytes data]\n* TLSv1.3 (OUT), TLS handshake, Finished (20):\n} [36 bytes data]\n* SSL connection using TLSv1.3 / TLS_AES_128_GCM_SHA256 / X25519MLKEM768 / RSASSA-P"
+    },
+    "OPTIONS /api/auth/device/code (chrome)": {
+      "exit_code": 0,
+      "stdout_snippet": "",
+      "stderr_snippet": "* Host app.genioussonu.me:443 was resolved.\n* IPv6: (none)\n* IPv4: 216.198.79.1, 64.29.17.1\n*   Trying 216.198.79.1:443...\n* ALPN: curl offers h2,http/1.1\n} [5 bytes data]\n* TLSv1.3 (OUT), TLS handshake, Client hello (1):\n} [1573 bytes data]\n* SSL Trust Anchors:\n*   CAfile: /etc/ssl/certs/ca-certificates.crt\n*   CApath: /etc/ssl/certs\n{ [5 bytes data]\n* TLSv1.3 (IN), TLS handshake, Server hello (2):\n{ [1210 bytes data]\n* TLSv1.3 (IN), TLS change cipher, Change cipher spec (1):\n{ [1 bytes data]\n* TLSv1.3 (IN), TLS handshake, Encrypted Extensions (8):\n{ [19 bytes data]\n* TLSv1.3 (IN), TLS handshake, Certificate (11):\n{ [4079 bytes data]\n* TLSv1.3 (IN), TLS handshake, CERT verify (15):\n{ [264 bytes data]\n* TLSv1.3 (IN), TLS handshake, Finished (20):\n{ [36 bytes data]\n* TLSv1.3 (OUT), TLS change cipher, Change cipher spec (1):\n} [1 bytes data]\n* TLSv1.3 (OUT), TLS handshake, Finished (20):\n} [36 bytes data]\n* SSL connection using TLSv1.3 / TLS_AES_128_GCM_SHA256 / X25519MLKEM768 / RSASSA-P"
+    },
+    "POST /api/auth/device/code (firefox)": {
+      "exit_code": 0,
+      "stdout_snippet": "",
+      "stderr_snippet": "Note: Unnecessary use of -X or --request, POST is already inferred.\n* Host app.genioussonu.me:443 was resolved.\n* IPv6: (none)\n* IPv4: 64.29.17.1, 216.198.79.1\n*   Trying 64.29.17.1:443...\n* ALPN: curl offers h2,http/1.1\n} [5 bytes data]\n* TLSv1.3 (OUT), TLS handshake, Client hello (1):\n} [1573 bytes data]\n* SSL Trust Anchors:\n*   CAfile: /etc/ssl/certs/ca-certificates.crt\n*   CApath: /etc/ssl/certs\n{ [5 bytes data]\n* TLSv1.3 (IN), TLS handshake, Server hello (2):\n{ [1210 bytes data]\n* TLSv1.3 (IN), TLS change cipher, Change cipher spec (1):\n{ [1 bytes data]\n* TLSv1.3 (IN), TLS handshake, Encrypted Extensions (8):\n{ [19 bytes data]\n* TLSv1.3 (IN), TLS handshake, Certificate (11):\n{ [4079 bytes data]\n* TLSv1.3 (IN), TLS handshake, CERT verify (15):\n{ [264 bytes data]\n* TLSv1.3 (IN), TLS handshake, Finished (20):\n{ [36 bytes data]\n* TLSv1.3 (OUT), TLS change cipher, Change cipher spec (1):\n} [1 bytes data]\n* TLSv1.3 (OUT), TLS handshake, Finished (20):\n} [36 bytes data]\n* SSL connection "
+    },
+    "POST /api/auth/device/code (chrome)": {
+      "exit_code": 0,
+      "stdout_snippet": "",
+      "stderr_snippet": "Note: Unnecessary use of -X or --request, POST is already inferred.\n* Host app.genioussonu.me:443 was resolved.\n* IPv6: (none)\n* IPv4: 216.198.79.1, 64.29.17.1\n*   Trying 216.198.79.1:443...\n* ALPN: curl offers h2,http/1.1\n} [5 bytes data]\n* TLSv1.3 (OUT), TLS handshake, Client hello (1):\n} [1573 bytes data]\n* SSL Trust Anchors:\n*   CAfile: /etc/ssl/certs/ca-certificates.crt\n*   CApath: /etc/ssl/certs\n{ [5 bytes data]\n* TLSv1.3 (IN), TLS handshake, Server hello (2):\n{ [1210 bytes data]\n* TLSv1.3 (IN), TLS change cipher, Change cipher spec (1):\n{ [1 bytes data]\n* TLSv1.3 (IN), TLS handshake, Encrypted Extensions (8):\n{ [19 bytes data]\n* TLSv1.3 (IN), TLS handshake, Certificate (11):\n{ [4079 bytes data]\n* TLSv1.3 (IN), TLS handshake, CERT verify (15):\n{ [264 bytes data]\n* TLSv1.3 (IN), TLS handshake, Finished (20):\n{ [36 bytes data]\n* TLSv1.3 (OUT), TLS change cipher, Change cipher spec (1):\n} [1 bytes data]\n* TLSv1.3 (OUT), TLS handshake, Finished (20):\n} [36 bytes data]\n* SSL connectio"
+    },
+    "OPTIONS /api/auth/device/token (firefox)": {
+      "exit_code": 0,
+      "stdout_snippet": "",
+      "stderr_snippet": "* Host app.genioussonu.me:443 was resolved.\n* IPv6: (none)\n* IPv4: 216.198.79.1, 64.29.17.1\n*   Trying 216.198.79.1:443...\n* ALPN: curl offers h2,http/1.1\n} [5 bytes data]\n* TLSv1.3 (OUT), TLS handshake, Client hello (1):\n} [1573 bytes data]\n* SSL Trust Anchors:\n*   CAfile: /etc/ssl/certs/ca-certificates.crt\n*   CApath: /etc/ssl/certs\n{ [5 bytes data]\n* TLSv1.3 (IN), TLS handshake, Server hello (2):\n{ [1210 bytes data]\n* TLSv1.3 (IN), TLS change cipher, Change cipher spec (1):\n{ [1 bytes data]\n* TLSv1.3 (IN), TLS handshake, Encrypted Extensions (8):\n{ [19 bytes data]\n* TLSv1.3 (IN), TLS handshake, Certificate (11):\n{ [4079 bytes data]\n* TLSv1.3 (IN), TLS handshake, CERT verify (15):\n{ [264 bytes data]\n* TLSv1.3 (IN), TLS handshake, Finished (20):\n{ [36 bytes data]\n* TLSv1.3 (OUT), TLS change cipher, Change cipher spec (1):\n} [1 bytes data]\n* TLSv1.3 (OUT), TLS handshake, Finished (20):\n} [36 bytes data]\n* SSL connection using TLSv1.3 / TLS_AES_128_GCM_SHA256 / X25519MLKEM768 / RSASSA-P"
+    },
+    "OPTIONS /api/auth/device/token (chrome)": {
+      "exit_code": 0,
+      "stdout_snippet": "",
+      "stderr_snippet": "* Host app.genioussonu.me:443 was resolved.\n* IPv6: (none)\n* IPv4: 216.198.79.1, 64.29.17.1\n*   Trying 216.198.79.1:443...\n* ALPN: curl offers h2,http/1.1\n} [5 bytes data]\n* TLSv1.3 (OUT), TLS handshake, Client hello (1):\n} [1573 bytes data]\n* SSL Trust Anchors:\n*   CAfile: /etc/ssl/certs/ca-certificates.crt\n*   CApath: /etc/ssl/certs\n{ [5 bytes data]\n* TLSv1.3 (IN), TLS handshake, Server hello (2):\n{ [1210 bytes data]\n* TLSv1.3 (IN), TLS change cipher, Change cipher spec (1):\n{ [1 bytes data]\n* TLSv1.3 (IN), TLS handshake, Encrypted Extensions (8):\n{ [19 bytes data]\n* TLSv1.3 (IN), TLS handshake, Certificate (11):\n{ [4079 bytes data]\n* TLSv1.3 (IN), TLS handshake, CERT verify (15):\n{ [264 bytes data]\n* TLSv1.3 (IN), TLS handshake, Finished (20):\n{ [36 bytes data]\n* TLSv1.3 (OUT), TLS change cipher, Change cipher spec (1):\n} [1 bytes data]\n* TLSv1.3 (OUT), TLS handshake, Finished (20):\n} [36 bytes data]\n* SSL connection using TLSv1.3 / TLS_AES_128_GCM_SHA256 / X25519MLKEM768 / RSASSA-P"
+    },
+    "POST /api/auth/device/token (firefox)": {
+      "exit_code": 0,
+      "stdout_snippet": "",
+      "stderr_snippet": "Note: Unnecessary use of -X or --request, POST is already inferred.\n* Host app.genioussonu.me:443 was resolved.\n* IPv6: (none)\n* IPv4: 64.29.17.1, 216.198.79.1\n*   Trying 64.29.17.1:443...\n* ALPN: curl offers h2,http/1.1\n} [5 bytes data]\n* TLSv1.3 (OUT), TLS handshake, Client hello (1):\n} [1573 bytes data]\n* SSL Trust Anchors:\n*   CAfile: /etc/ssl/certs/ca-certificates.crt\n*   CApath: /etc/ssl/certs\n{ [5 bytes data]\n* TLSv1.3 (IN), TLS handshake, Server hello (2):\n{ [1210 bytes data]\n* TLSv1.3 (IN), TLS change cipher, Change cipher spec (1):\n{ [1 bytes data]\n* TLSv1.3 (IN), TLS handshake, Encrypted Extensions (8):\n{ [19 bytes data]\n* TLSv1.3 (IN), TLS handshake, Certificate (11):\n{ [4079 bytes data]\n* TLSv1.3 (IN), TLS handshake, CERT verify (15):\n{ [264 bytes data]\n* TLSv1.3 (IN), TLS handshake, Finished (20):\n{ [36 bytes data]\n* TLSv1.3 (OUT), TLS change cipher, Change cipher spec (1):\n} [1 bytes data]\n* TLSv1.3 (OUT), TLS handshake, Finished (20):\n} [36 bytes data]\n* SSL connection "
+    },
+    "POST /api/auth/device/token (chrome)": {
+      "exit_code": 0,
+      "stdout_snippet": "",
+      "stderr_snippet": "Note: Unnecessary use of -X or --request, POST is already inferred.\n* Host app.genioussonu.me:443 was resolved.\n* IPv6: (none)\n* IPv4: 64.29.17.1, 216.198.79.1\n*   Trying 64.29.17.1:443...\n* ALPN: curl offers h2,http/1.1\n} [5 bytes data]\n* TLSv1.3 (OUT), TLS handshake, Client hello (1):\n} [1573 bytes data]\n* SSL Trust Anchors:\n*   CAfile: /etc/ssl/certs/ca-certificates.crt\n*   CApath: /etc/ssl/certs\n{ [5 bytes data]\n* TLSv1.3 (IN), TLS handshake, Server hello (2):\n{ [1210 bytes data]\n* TLSv1.3 (IN), TLS change cipher, Change cipher spec (1):\n{ [1 bytes data]\n* TLSv1.3 (IN), TLS handshake, Encrypted Extensions (8):\n{ [19 bytes data]\n* TLSv1.3 (IN), TLS handshake, Certificate (11):\n{ [4079 bytes data]\n* TLSv1.3 (IN), TLS handshake, CERT verify (15):\n{ [264 bytes data]\n* TLSv1.3 (IN), TLS handshake, Finished (20):\n{ [36 bytes data]\n* TLSv1.3 (OUT), TLS change cipher, Change cipher spec (1):\n} [1 bytes data]\n* TLSv1.3 (OUT), TLS handshake, Finished (20):\n} [36 bytes data]\n* SSL connection "
+    },
+    "GET /api/capabilities (firefox)": {
+      "exit_code": 0,
+      "stdout_snippet": "<!doctype html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n    <title>KuraCode</title>\n    <meta\n      name=\"description\"\n      content=\"Capture code from any page in one click, with its context intact.\"\n    />\n    <meta name=\"theme-color\" content=\"#0C0D10\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\" />\n    <link rel=\"icon\" type=\"image/png\" sizes=\"16x16\" href=\"/favicon-16.png\" />\n    <li",
+      "stderr_snippet": "Note: Unnecessary use of -X or --request, GET is already inferred.\n* Host app.genioussonu.me:443 was resolved.\n* IPv6: (none)\n* IPv4: 64.29.17.1, 216.198.79.1\n*   Trying 64.29.17.1:443...\n* ALPN: curl offers h2,http/1.1\n} [5 bytes data]\n* TLSv1.3 (OUT), TLS handshake, Client hello (1):\n} [1573 bytes data]\n* SSL Trust Anchors:\n*   CAfile: /etc/ssl/certs/ca-certificates.crt\n*   CApath: /etc/ssl/certs\n{ [5 bytes data]\n* TLSv1.3 (IN), TLS handshake, Server hello (2):\n{ [1210 bytes data]\n* TLSv1.3 (IN), TLS change cipher, Change cipher spec (1):\n{ [1 bytes data]\n* TLSv1.3 (IN), TLS handshake, Encrypted Extensions (8):\n{ [19 bytes data]\n* TLSv1.3 (IN), TLS handshake, Certificate (11):\n{ [4079 bytes data]\n* TLSv1.3 (IN), TLS handshake, CERT verify (15):\n{ [264 bytes data]\n* TLSv1.3 (IN), TLS handshake, Finished (20):\n{ [36 bytes data]\n* TLSv1.3 (OUT), TLS change cipher, Change cipher spec (1):\n} [1 bytes data]\n* TLSv1.3 (OUT), TLS handshake, Finished (20):\n} [36 bytes data]\n* SSL connection u"
+    },
+    "GET /api/capabilities (chrome)": {
+      "exit_code": 0,
+      "stdout_snippet": "<!doctype html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n    <title>KuraCode</title>\n    <meta\n      name=\"description\"\n      content=\"Capture code from any page in one click, with its context intact.\"\n    />\n    <meta name=\"theme-color\" content=\"#0C0D10\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\" />\n    <link rel=\"icon\" type=\"image/png\" sizes=\"16x16\" href=\"/favicon-16.png\" />\n    <li",
+      "stderr_snippet": "Note: Unnecessary use of -X or --request, GET is already inferred.\n* Host app.genioussonu.me:443 was resolved.\n* IPv6: (none)\n* IPv4: 216.198.79.1, 64.29.17.1\n*   Trying 216.198.79.1:443...\n* ALPN: curl offers h2,http/1.1\n} [5 bytes data]\n* TLSv1.3 (OUT), TLS handshake, Client hello (1):\n} [1573 bytes data]\n* SSL Trust Anchors:\n*   CAfile: /etc/ssl/certs/ca-certificates.crt\n*   CApath: /etc/ssl/certs\n{ [5 bytes data]\n* TLSv1.3 (IN), TLS handshake, Server hello (2):\n{ [1210 bytes data]\n* TLSv1.3 (IN), TLS change cipher, Change cipher spec (1):\n{ [1 bytes data]\n* TLSv1.3 (IN), TLS handshake, Encrypted Extensions (8):\n{ [19 bytes data]\n* TLSv1.3 (IN), TLS handshake, Certificate (11):\n{ [4079 bytes data]\n* TLSv1.3 (IN), TLS handshake, CERT verify (15):\n{ [264 bytes data]\n* TLSv1.3 (IN), TLS handshake, Finished (20):\n{ [36 bytes data]\n* TLSv1.3 (OUT), TLS change cipher, Change cipher spec (1):\n} [1 bytes data]\n* TLSv1.3 (OUT), TLS handshake, Finished (20):\n} [36 bytes data]\n* SSL connection"
+    }
+  }
+}

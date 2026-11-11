@@ -110,10 +110,26 @@ document.addEventListener("DOMContentLoaded", async () => {
           resultDiv.style.color = "#00b96c";
           resultDiv.textContent = `✔ Connected to KuraCode API (${apiHost}) — Health: OK, CORS Preflight: OK`;
         } else {
-          resultDiv.style.background = "rgba(239, 68, 68, 0.15)";
-          resultDiv.style.color = "#ef4444";
-          const classDesc = check.statusClass ? `[${check.statusClass}] ` : "";
-          resultDiv.textContent = `✗ Connection Failed: ${classDesc}${check.error || "Unable to reach server"}. Check your connection or blocker.`;
+          // Probe fallback host (appBaseUrl)
+          const fallbackBase = getAppUrls().appBaseUrl;
+          const fallbackHost = (() => {
+            try {
+              return new URL(fallbackBase).host;
+            } catch {
+              return "fallback server";
+            }
+          })();
+          const fallbackCheck = await checkAuthConnectivity(fallbackBase);
+          if (fallbackCheck.ok) {
+            resultDiv.style.background = "rgba(0, 185, 108, 0.15)";
+            resultDiv.style.color = "#00b96c";
+            resultDiv.textContent = `✔ Connected via fallback (${fallbackHost}) — Health: OK, CORS Preflight: OK (Primary ${apiHost}: ${check.statusClass || "unreachable"})`;
+          } else {
+            resultDiv.style.background = "rgba(239, 68, 68, 0.15)";
+            resultDiv.style.color = "#ef4444";
+            const classDesc = check.statusClass ? `[${check.statusClass}] ` : "";
+            resultDiv.textContent = `✗ Connection Failed: ${classDesc}${check.error || "Unable to reach server"}. Both ${apiHost} and ${fallbackHost} unreachable.`;
+          }
         }
       } catch (err: any) {
         resultDiv.style.background = "rgba(239, 68, 68, 0.15)";
@@ -129,7 +145,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   // Export Diagnostics (sanitized, 0 code)
   document.getElementById("btn-export-diagnostics")?.addEventListener("click", async () => {
     const snippets = await listAllSnippets();
-    const manifest = chrome.runtime?.getManifest ? chrome.runtime.getManifest() : { version: "0.3.2" };
+    const manifest = chrome.runtime?.getManifest ? chrome.runtime.getManifest() : { version: "0.3.3" };
     const bundle = {
       app: "KuraCode",
       version: manifest.version,

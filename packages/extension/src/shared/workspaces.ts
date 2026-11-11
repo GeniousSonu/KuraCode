@@ -28,6 +28,8 @@ export interface Workspace {
   createdAt: number;
   members: WorkspaceMember[];
   settings: WorkspaceSettings;
+  isPersonal?: boolean;
+  deletedAt?: number | null;
 }
 
 export interface WorkspaceInvite {
@@ -106,7 +108,8 @@ export class WorkspaceManager {
   createWorkspace(
     name: string,
     owner: { id: string; email: string; name: string },
-    icon?: string
+    icon?: string,
+    isPersonal = false
   ): Workspace {
     const ws: Workspace = {
       id: `ws_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -115,6 +118,8 @@ export class WorkspaceManager {
       icon: icon || "📁",
       ownerId: owner.id,
       createdAt: Date.now(),
+      isPersonal: isPersonal || name === "Personal Space",
+      deletedAt: null,
       members: [
         {
           userId: owner.id,
@@ -134,25 +139,78 @@ export class WorkspaceManager {
     return ws;
   }
 
-  listWorkspaces(): Workspace[] {
-    return [...this.workspaces];
+  listWorkspaces(includeDeleted = false): Workspace[] {
+    if (includeDeleted) {
+      return [...this.workspaces];
+    }
+    return this.workspaces.filter((w) => !w.deletedAt);
   }
 
   getWorkspace(id: string): Workspace | undefined {
     return this.workspaces.find((w) => w.id === id);
   }
 
-  deleteWorkspace(id: string, actorId: string): void {
+  deleteWorkspace(id: string, actorId: string, now = Date.now()): void {
     const ws = this.getWorkspace(id);
     if (!ws) throw new Error("Workspace not found");
-    const member = ws.members.find((m) => m.userId === actorId);
-    if (!member || !canPerformAction(member.role, "delete")) {
-      throw new Error("Insufficient permissions to delete workspace");
+
+    if (ws.isPersonal || ws.name === "Personal Space") {
+      throw new Error("Personal workspace cannot be deleted");
     }
-    this.workspaces = this.workspaces.filter((w) => w.id !== id);
+
+    if (ws.ownerId !== actorId) {
+      throw new Error("Insufficient permissions: only the workspace owner can delete this workspace");
+    }
+
+    ws.deletedAt = now;
+
+    // Invalidate active invites for this workspace
+    for (const inv of this.invites) {
+      if (inv.workspaceId === id) {
+        inv.revoked = true;
+      }
+    }
+
     if (this.activeWorkspaceId === id) {
       this.activeWorkspaceId = null; // revert to Personal
     }
+  }
+
+  restoreWorkspace(id: string, actorId: string, now = Date.now()): void {
+    const ws = this.getWorkspace(id);
+    if (!ws) throw new Error("Workspace not found");
+
+    if (ws.ownerId !== actorId) {
+      throw new Error("Insufficient permissions: only the workspace owner can restore this workspace");
+    }
+
+    if (!ws.deletedAt) return;
+
+    const graceMs = 14 * 24 * 60 * 60 * 1000;
+    if (now - ws.deletedAt > graceMs) {
+      throw new Error("Workspace deletion grace period has expired (exceeded 14 days)");
+    }
+
+    ws.deletedAt = null;
+  }
+
+  listTrashWorkspaces(userId?: string, now = Date.now()): Workspace[] {
+    const graceMs = 14 * 24 * 60 * 60 * 1000;
+    return this.workspaces.filter(
+      (w) =>
+        w.deletedAt != null &&
+        (!userId || w.ownerId === userId) &&
+        now - w.deletedAt <= graceMs
+    );
+  }
+
+  purgeExpiredWorkspaces(now = Date.now()): number {
+    const graceMs = 14 * 24 * 60 * 60 * 1000;
+    const initialCount = this.workspaces.length;
+    this.workspaces = this.workspaces.filter(
+      (w) => !(w.deletedAt != null && now - w.deletedAt > graceMs)
+    );
+    return initialCount - this.workspaces.length;
   }
 
   createInvite(

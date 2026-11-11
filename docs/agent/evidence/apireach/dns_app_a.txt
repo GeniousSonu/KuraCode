@@ -1,0 +1,22 @@
+
+; <<>> DiG 9.20.24-1ubuntu0.5-Ubuntu <<>> app.genioussonu.me A
+;; global options: +cmd
+;; Got answer:
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 27112
+;; flags: qr rd ra; QUERY: 1, ANSWER: 3, AUTHORITY: 0, ADDITIONAL: 1
+
+;; OPT PSEUDOSECTION:
+; EDNS: version: 0, flags:; udp: 65494
+;; QUESTION SECTION:
+;app.genioussonu.me.		IN	A
+
+;; ANSWER SECTION:
+app.genioussonu.me.	107	IN	CNAME	c61ccc85a410b0a4.vercel-dns-017.com.
+c61ccc85a410b0a4.vercel-dns-017.com. 107 IN A	216.198.79.1
+c61ccc85a410b0a4.vercel-dns-017.com. 107 IN A	64.29.17.1
+
+;; Query time: 53 msec
+;; SERVER: 127.0.0.53#53(127.0.0.53) (UDP)
+;; WHEN: Wed Nov 11 14:09:33 IST 2026
+;; MSG SIZE  rcvd: 128
+

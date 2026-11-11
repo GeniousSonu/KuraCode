@@ -8,3 +8,5 @@ Need help? Visit KuraCode Support ↗
 
 Console logs:
 [error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED
+[error] Failed to load resource: the server responded with a status of 405 ()
+[error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED

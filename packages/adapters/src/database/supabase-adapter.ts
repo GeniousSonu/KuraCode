@@ -25,7 +25,7 @@ export class SupabaseDatabaseAdapter implements IDatabaseAdapter {
     };
   }
 
-  public async createWorkspace(name: string, ownerId: string): Promise<DBWorkspace> {
+  public async createWorkspace(name: string, ownerId: string, isPersonal = false): Promise<DBWorkspace> {
     if (!this.config.supabaseUrl || !this.config.supabaseAnonKey) {
       throw new Error("Supabase is not configured. Missing SUPABASE_URL or SUPABASE_ANON_KEY.");
     }
@@ -36,7 +36,11 @@ export class SupabaseDatabaseAdapter implements IDatabaseAdapter {
           const res = await fetch(`${this.config.supabaseUrl}/rest/v1/workspaces`, {
             method: "POST",
             headers: this.getHeaders(),
-            body: JSON.stringify({ name, owner_id: ownerId }),
+            body: JSON.stringify({
+              name,
+              owner_id: ownerId,
+              is_personal: isPersonal || name === "Personal Space",
+            }),
             signal,
           });
 
@@ -51,6 +55,8 @@ export class SupabaseDatabaseAdapter implements IDatabaseAdapter {
             name: ws.name,
             ownerId: ws.owner_id,
             createdAt: new Date(ws.created_at).getTime(),
+            isPersonal: ws.is_personal,
+            deletedAt: ws.deleted_at ? new Date(ws.deleted_at).getTime() : null,
           };
         });
       });
@@ -66,7 +72,7 @@ export class SupabaseDatabaseAdapter implements IDatabaseAdapter {
       return withRetry(async () => {
         return withTimeout(async (signal) => {
           const res = await fetch(
-            `${this.config.supabaseUrl}/rest/v1/workspaces?owner_id=eq.${encodeURIComponent(userId)}&select=*`,
+            `${this.config.supabaseUrl}/rest/v1/workspaces?owner_id=eq.${encodeURIComponent(userId)}&deleted_at=is.null&select=*`,
             {
               headers: this.getHeaders(),
               signal,
@@ -83,6 +89,92 @@ export class SupabaseDatabaseAdapter implements IDatabaseAdapter {
             name: ws.name,
             ownerId: ws.owner_id,
             createdAt: new Date(ws.created_at).getTime(),
+            isPersonal: ws.is_personal,
+            deletedAt: ws.deleted_at ? new Date(ws.deleted_at).getTime() : null,
+          }));
+        });
+      });
+    });
+  }
+
+  public async deleteWorkspace(workspaceId: string, _actorId: string): Promise<boolean> {
+    if (!this.config.supabaseUrl || !this.config.supabaseAnonKey) {
+      throw new Error("Supabase is not configured.");
+    }
+
+    return this.breaker.execute(async () => {
+      return withRetry(async () => {
+        return withTimeout(async (signal) => {
+          const res = await fetch(`${this.config.supabaseUrl}/rest/v1/rpc/delete_workspace`, {
+            method: "POST",
+            headers: this.getHeaders(),
+            body: JSON.stringify({ p_ws_id: workspaceId }),
+            signal,
+          });
+
+          if (!res.ok) {
+            const err = await res.text();
+            throw new Error(`Supabase deleteWorkspace failed: ${err}`);
+          }
+          return true;
+        });
+      });
+    });
+  }
+
+  public async restoreWorkspace(workspaceId: string, _actorId: string): Promise<boolean> {
+    if (!this.config.supabaseUrl || !this.config.supabaseAnonKey) {
+      throw new Error("Supabase is not configured.");
+    }
+
+    return this.breaker.execute(async () => {
+      return withRetry(async () => {
+        return withTimeout(async (signal) => {
+          const res = await fetch(`${this.config.supabaseUrl}/rest/v1/rpc/restore_workspace`, {
+            method: "POST",
+            headers: this.getHeaders(),
+            body: JSON.stringify({ p_ws_id: workspaceId }),
+            signal,
+          });
+
+          if (!res.ok) {
+            const err = await res.text();
+            throw new Error(`Supabase restoreWorkspace failed: ${err}`);
+          }
+          return true;
+        });
+      });
+    });
+  }
+
+  public async listTrashWorkspaces(userId: string): Promise<DBWorkspace[]> {
+    if (!this.config.supabaseUrl || !this.config.supabaseAnonKey) {
+      throw new Error("Supabase is not configured.");
+    }
+
+    return this.breaker.execute(async () => {
+      return withRetry(async () => {
+        return withTimeout(async (signal) => {
+          const res = await fetch(
+            `${this.config.supabaseUrl}/rest/v1/workspaces?owner_id=eq.${encodeURIComponent(userId)}&deleted_at=not.is.null&select=*`,
+            {
+              headers: this.getHeaders(),
+              signal,
+            }
+          );
+
+          if (!res.ok) {
+            throw new Error(`Supabase listTrashWorkspaces failed with status ${res.status}`);
+          }
+
+          const data = (await res.json()) as any[];
+          return data.map((ws) => ({
+            id: ws.id,
+            name: ws.name,
+            ownerId: ws.owner_id,
+            createdAt: new Date(ws.created_at).getTime(),
+            isPersonal: ws.is_personal,
+            deletedAt: ws.deleted_at ? new Date(ws.deleted_at).getTime() : null,
           }));
         });
       });

@@ -1,0 +1,77 @@
+{
+  "timestamp": "2026-11-11T08:42:11.021Z",
+  "firefox": {
+    "eval": [
+      {
+        "url": "https://api.genioussonu.me/healthz",
+        "errorName": "TypeError",
+        "errorMessage": "NetworkError when attempting to fetch resource.",
+        "errorStack": ""
+      },
+      {
+        "url": "https://api.genioussonu.me/api/auth/device/code",
+        "errorName": "TypeError",
+        "errorMessage": "NetworkError when attempting to fetch resource.",
+        "errorStack": ""
+      },
+      {
+        "url": "https://app.genioussonu.me/healthz",
+        "errorName": "TypeError",
+        "errorMessage": "NetworkError when attempting to fetch resource.",
+        "errorStack": ""
+      },
+      {
+        "url": "https://app.genioussonu.me/api/auth/device/code",
+        "errorName": "TypeError",
+        "errorMessage": "NetworkError when attempting to fetch resource.",
+        "errorStack": ""
+      }
+    ],
+    "console": [
+      "[error] [JavaScript Error: \"Cross-Origin Request Blocked: The Same Origin Policy disallows reading the remote resource at https://api.genioussonu.me/healthz. (Reason: CORS request did not succeed). Status code: (null).\"]",
+      "[error] [JavaScript Error: \"Cross-Origin Request Blocked: The Same Origin Policy disallows reading the remote resource at https://api.genioussonu.me/healthz. (Reason: CORS request did not succeed). Status code: (null).\"]",
+      "[error] [JavaScript Error: \"Cross-Origin Request Blocked: The Same Origin Policy disallows reading the remote resource at https://api.genioussonu.me/api/auth/device/code. (Reason: CORS request did not succeed). Status code: (null).\"]",
+      "[error] [JavaScript Error: \"Cross-Origin Request Blocked: The Same Origin Policy disallows reading the remote resource at https://api.genioussonu.me/api/auth/device/code. (Reason: CORS request did not succeed). Status code: (null).\"]",
+      "[error] [JavaScript Error: \"Cross-Origin Request Blocked: The Same Origin Policy disallows reading the remote resource at https://app.genioussonu.me/healthz. (Reason: CORS header ‘Access-Control-Allow-Origin’ missing). Status code: 204.\"]",
+      "[error] [JavaScript Error: \"Cross-Origin Request Blocked: The Same Origin Policy disallows reading the remote resource at https://app.genioussonu.me/healthz. (Reason: CORS request did not succeed). Status code: (null).\"]",
+      "[error] [JavaScript Error: \"Cross-Origin Request Blocked: The Same Origin Policy disallows reading the remote resource at https://app.genioussonu.me/api/auth/device/code. (Reason: CORS header ‘Access-Control-Allow-Origin’ missing). Status code: 204.\"]",
+      "[error] [JavaScript Error: \"Cross-Origin Request Blocked: The Same Origin Policy disallows reading the remote resource at https://app.genioussonu.me/api/auth/device/code. (Reason: CORS request did not succeed). Status code: (null).\"]"
+    ]
+  },
+  "chromium": {
+    "eval": [
+      {
+        "url": "https://api.genioussonu.me/healthz",
+        "errorName": "TypeError",
+        "errorMessage": "Failed to fetch",
+        "errorStack": "TypeError: Failed to fetch\n    at eval (eval at evaluate (:370:30), <anonymous>:11:27)\n    at UtilityScript.evaluate (<anonymous>:372:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:44)"
+      },
+      {
+        "url": "https://api.genioussonu.me/api/auth/device/code",
+        "errorName": "TypeError",
+        "errorMessage": "Failed to fetch",
+        "errorStack": "TypeError: Failed to fetch\n    at eval (eval at evaluate (:370:30), <anonymous>:11:27)\n    at async <anonymous>:396:30"
+      },
+      {
+        "url": "https://app.genioussonu.me/healthz",
+        "errorName": "TypeError",
+        "errorMessage": "Failed to fetch",
+        "errorStack": "TypeError: Failed to fetch\n    at eval (eval at evaluate (:370:30), <anonymous>:11:27)\n    at async <anonymous>:396:30"
+      },
+      {
+        "url": "https://app.genioussonu.me/api/auth/device/code",
+        "errorName": "TypeError",
+        "errorMessage": "Failed to fetch",
+        "errorStack": "TypeError: Failed to fetch\n    at eval (eval at evaluate (:370:30), <anonymous>:11:27)\n    at async <anonymous>:396:30"
+      }
+    ],
+    "console": [
+      "[error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED",
+      "[error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED",
+      "[error] Access to fetch at 'https://app.genioussonu.me/healthz' from origin 'null' has been blocked by CORS policy: Response to preflight request doesn't pass access control check: No 'Access-Control-Allow-Origin' header is present on the requested resource.",
+      "[error] Failed to load resource: net::ERR_FAILED",
+      "[error] Access to fetch at 'https://app.genioussonu.me/api/auth/device/code' from origin 'null' has been blocked by CORS policy: Response to preflight request doesn't pass access control check: No 'Access-Control-Allow-Origin' header is present on the requested resource.",
+      "[error] Failed to load resource: net::ERR_FAILED"
+    ]
+  }
+}
