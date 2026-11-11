@@ -127,3 +127,4 @@ KuraCode v0.3.4 Release Summary:
   • Server-enforced workspace deletion with permanent Personal Space protection and 14-day Trash recovery.
   • 100% offline-first operation with zero remote scripts and zero permission changes.
   ```
+
