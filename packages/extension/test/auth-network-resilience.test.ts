@@ -125,7 +125,7 @@ describe("FIX-NETFAIL-001 & FIX-DEVICECODE-001: Auth Network Error Resilience & 
   });
 
   it("startDeviceCodeFlow seamlessly falls back from apiBaseUrl to appBaseUrl when api fails", async () => {
-    globalThis.fetch = vi.fn().mockImplementation(async (url: string, init?: RequestInit) => {
+    globalThis.fetch = vi.fn().mockImplementation(async (url: string, _init?: RequestInit) => {
       // api.genioussonu.me fails with NetworkError
       if (url.includes("api.genioussonu.me")) {
         throw new TypeError("NetworkError when attempting to fetch resource.");

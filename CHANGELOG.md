@@ -4,6 +4,19 @@ All notable changes to KuraCode will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.4] - 2026-11-11
+
+### Changed
+
+- **Web App Complete Visual Redesign & Design System Unification (`AUDIT-DESIGN-001`):**
+  - Standardized the entire web interface on a restrained, developer-first dark palette: single brand mint/emerald accent (`#00b96c`), deep surfaces (`#0d1117`, `#161b22`, `#21262d`), and subtle borders (`#30363d`), completely eliminating conflicting gold, cyan, blue accents.
+  - Streamlined top navigation row: eliminated distracting technical status indicators (`Cloud Connected` pill, `🔥 Firebase` badge with emoji, standalone `Service Status` button) from the primary navigation.
+  - Consolidated user account controls, cloud/service setup, workspace switcher, and extension download links into an avatar dropdown popover with high-contrast text and clean status indicators.
+  - Redesigned search & filtering toolbar: integrated SVG search icon, `<kbd>⌘K</kbd>` / `Ctrl+K` keyboard shortcut with global focus listener, and connected segmented pill control (`All`, `Unsorted`, language filters, `Trash`) with item counts.
+  - Re-architected empty state: elegant developer SVG code window illustration paired with a dedicated Quick Save snippet composer card supporting language selection, monospace syntax styling, and `⌘+Enter` submission.
+  - Replaced all emojis with accessible, resolution-independent SVG icons across headers, action buttons, cards, and empty states.
+  - Fluid responsive breakpoint architecture: replaced ~992px constraints with a fluid layout scaling gracefully from mobile (375px), tablet (768px), laptop (1024px), medium desktop (1364px), to wide monitors (1920px+).
+
 ## [0.3.3] - 2026-11-11
 
 ### Fixed

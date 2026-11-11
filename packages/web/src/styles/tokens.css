@@ -1,33 +1,53 @@
-/* KuraCode design tokens — see kuracode_ui_ux_design_specification.md §6. */
+/* KuraCode design tokens — unified minimal dark developer palette */
 :root {
   /* Typography */
-  --font-display: "SF Pro Display", -apple-system, system-ui, sans-serif;
-  --font-ui: "SF Pro Text", -apple-system, system-ui, sans-serif;
-  --font-code: "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-display: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-ui: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-code: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, Monaco, Consolas, monospace;
 
-  /* Colors */
-  --kura-bg-base: #0c0d10;
-  --kura-bg-elevated: #16181d;
-  --kura-bg-floating: rgba(22, 24, 29, 0.75);
-  --kura-border: rgba(255, 255, 255, 0.08);
-  --kura-accent: #e6b55c;
-  --kura-accent-hover: #f0c273;
-  --kura-accent-cool: #5c6bfa;
-  --kura-accent-cool-hover: #717efb;
-  --kura-text-primary: #ededef;
-  --kura-text-muted: #8b909a;
-  --kura-success: #23c185;
-  --kura-warning: #f5a623;
-  --kura-danger: #e5484d;
+  /* Surfaces & Backgrounds */
+  --kura-bg-base: #0d1117;
+  --kura-bg-elevated: #161b22;
+  --kura-bg-subtle: #21262d;
+  --kura-bg-floating: rgba(22, 27, 34, 0.85);
+  --kura-bg-overlay: rgba(13, 17, 23, 0.75);
+
+  /* Borders */
+  --kura-border: #30363d;
+  --kura-border-subtle: #21262d;
+  --kura-border-focus: #00b96c;
+
+  /* Single Brand Accent (Mint / Emerald Green) */
+  --kura-accent: #00b96c;
+  --kura-accent-hover: #00a35c;
+  --kura-accent-subtle: rgba(0, 185, 108, 0.12);
+  --kura-accent-border: rgba(0, 185, 108, 0.35);
+
+  /* Typography Colors */
+  --kura-text-primary: #f0f6fc;
+  --kura-text-secondary: #8b949e;
+  --kura-text-muted: #6e7681;
+  --kura-text-inverse: #0d1117;
+
+  /* Semantic Colors */
+  --kura-success: #00b96c;
+  --kura-warning: #d29922;
+  --kura-danger: #f85149;
+  --kura-danger-hover: #da3633;
+  --kura-danger-subtle: rgba(248, 81, 73, 0.12);
+  --kura-danger-border: rgba(248, 81, 73, 0.35);
 
   /* Elevation */
-  --shadow-elevation-1:
-    0 4px 12px rgba(0, 0, 0, 0.2), 0 0 0 1px var(--kura-border);
+  --shadow-elevation-1: 0 1px 3px rgba(0, 0, 0, 0.25), 0 0 0 1px var(--kura-border);
+  --shadow-elevation-2: 0 8px 24px rgba(0, 0, 0, 0.4), 0 0 0 1px var(--kura-border);
+
+  /* Layout */
+  --content-max-width: 1320px;
 
   /* Motion */
-  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --dur-fast: 150ms;
-  --dur-panel: 300ms;
+  --dur-panel: 250ms;
 }
 
 * {
@@ -40,13 +60,32 @@ body,
   margin: 0;
   padding: 0;
   min-height: 100%;
+  background: var(--kura-bg-base);
+  color-scheme: dark;
 }
 
 body {
   background: var(--kura-bg-base);
   color: var(--kura-text-primary);
   font-family: var(--font-ui);
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Custom scrollbar for dark mode */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--kura-border);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--kura-text-muted);
 }

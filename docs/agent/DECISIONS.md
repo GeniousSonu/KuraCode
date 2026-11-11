@@ -196,3 +196,16 @@
   4. *Server-Enforced Workspace Deletion (`WSDELETE-001`):* Personal Space protected by PostgreSQL trigger/constraint (`P0001`), owner-only permissions, 14-day soft-delete grace period with restore in Trash, auto-purge, and confirmation by typing workspace name.
 
 
+## #20 Design System Unification & Complete Dashboard Visual Redesign (AUDIT-DESIGN-001)
+
+- Date: 2026-11-11 | Status: accepted
+- Context: Comprehensive UI/UX audit identified typical prototype-level clutter in the web app: overcrowded header with competing technical badges and emojis, conflicting accent colors (gold, cyan, red, green, arbitrary greys), weak typographic scale, cramped layout on 1364px desktop, and an unaligned empty state with a floating textarea.
+- Decision:
+  1. *Single Unified Palette:* Adopted brand green/mint (`#00b96c`, hover `#00a35c`) as the primary brand accent, dark surfaces (`#0d1117`, `#161b22`, `#21262d`), subtle border lines (`#30363d`), and reserved danger red (`#f85149`) strictly for destructive actions.
+  2. *Streamlined Navigation:* Removed distracting technical badges (`Cloud Connected` status pill, `🔥 Firebase` badge with emoji, standalone `Service Status` button) from the main navbar; relocated account controls, extension links, and connectivity indicators into a clean User Avatar dropdown popover.
+  3. *Integrated Search & Segmented Filters:* Replaced disjointed inputs with an integrated search box featuring an SVG magnifying glass, `⌘K` / `Ctrl+K` shortcut badge, and a connected segmented pill control for `All`, `Unsorted`, language filters, and `Trash`.
+  4. *Redesigned Empty State & Composer:* Eliminated the dashed box and broken placeholder icon; introduced a clean SVG developer empty state illustration paired with a dedicated, structured Quick Save snippet composer card supporting language selection, monospace syntax formatting, and `⌘+Enter` submission.
+  5. *Responsive Breakpoint Architecture:* Transitioned from fixed ~992px constraints to a fluid responsive grid scaling across mobile (375px), tablet (768px), laptop (1024px), medium desktop (1364px), and wide monitors (1920px+).
+  6. *Iconography & Affordance Standardization:* Replaced all emojis (🔥, ☁️, ⚡, 🧩, 📋, ⚙, ◧) with clean, accessible SVG components with standardized button heights and hover states.
+
+

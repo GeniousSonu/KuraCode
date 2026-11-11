@@ -1,11 +1,37 @@
-import { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { SetupWizard } from './SetupWizard';
 import { DownloadPage } from './DownloadPage';
 import { DeviceApprove } from './DeviceApprove';
-import { isCloudConfigured, isGoogleConfigured, isGitHubConfigured, signInWithGoogle, signInWithGitHub, signOut, supabase, type User } from './lib/supabase';
-import { isFirebaseConfigured, analyticsPromise } from './lib/firebase';
+import {
+  isCloudConfigured,
+  isGoogleConfigured,
+  isGitHubConfigured,
+  signInWithGoogle,
+  signInWithGitHub,
+  signOut,
+  supabase,
+  type User,
+} from './lib/supabase';
+import { analyticsPromise } from './lib/firebase';
 import { logEvent } from 'firebase/analytics';
 import { WEB_APP_VERSION } from './version';
+import {
+  LogoIcon,
+  SearchIcon,
+  PlusIcon,
+  ClipboardIcon,
+  ExtensionIcon,
+  SettingsIcon,
+  TrashIcon,
+  CheckIcon,
+  CopyIcon,
+  ChevronDownIcon,
+  CodeIcon,
+  CloudIcon,
+  CloseIcon,
+  RestoreIcon,
+  EmptyBoxIcon,
+} from './components/Icons';
 
 interface Snippet {
   id: string;
@@ -69,16 +95,29 @@ export default function App() {
   const [activeFilterTab, setActiveFilterTab] = useState<'all' | 'unsorted' | 'trash'>('all');
   const [showSetup, setShowSetup] = useState(false);
   const [showNewModal, setShowNewModal] = useState(false);
-  const [dupModal, setDupModal] = useState<{ existing: Snippet; candidate: { title: string; code: string; language: string } } | null>(null);
+  const [showUserMenu, setShowUserMenu] = useState(false);
+  const [dupModal, setDupModal] = useState<{
+    existing: Snippet;
+    candidate: { title: string; code: string; language: string };
+  } | null>(null);
   const [moveModal, setMoveModal] = useState<{ snippet: Snippet } | null>(null);
   const [moveGroupName, setMoveGroupName] = useState('');
   const [pasteSaveInput, setPasteSaveInput] = useState('');
-  const [toast, setToast] = useState<{ message: string; type?: 'info' | 'success' | 'warning'; undo?: () => void; action?: { label: string; onClick: () => void } } | null>(null);
+  const [pasteTitle, setPasteTitle] = useState('');
+  const [pasteLang, setPasteLang] = useState('typescript');
+  const [toast, setToast] = useState<{
+    message: string;
+    type?: 'info' | 'success' | 'warning';
+    undo?: () => void;
+    action?: { label: string; onClick: () => void };
+  } | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [activeWorkspace, setActiveWorkspace] = useState('Personal Space');
-  const [workspaces, setWorkspaces] = useState<Array<{ id: string; name: string; isPersonal: boolean; ownerId: string; deletedAt?: number | null }>>(() => {
+  const [workspaces, setWorkspaces] = useState<
+    Array<{ id: string; name: string; isPersonal: boolean; ownerId: string; deletedAt?: number | null }>
+  >(() => {
     try {
       const stored = localStorage.getItem('kuracode_workspaces');
       if (stored) {
@@ -99,6 +138,9 @@ export default function App() {
     return typeof window !== 'undefined' ? window.location.pathname : '/';
   });
 
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const userMenuRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     const handlePopState = () => {
       setCurrentPath(window.location.pathname);
@@ -114,7 +156,32 @@ export default function App() {
     }
   };
 
-  // Form state for new snippet
+  // Close user dropdown menu when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
+        setShowUserMenu(false);
+      }
+    };
+    if (showUserMenu) {
+      document.addEventListener('mousedown', handleClickOutside);
+      return () => document.removeEventListener('mousedown', handleClickOutside);
+    }
+  }, [showUserMenu]);
+
+  // Global keyboard shortcut: Cmd/Ctrl + K to focus search
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
+  // Form state for new snippet modal
   const [newTitle, setNewTitle] = useState('');
   const [newLang, setNewLang] = useState('typescript');
   const [newCode, setNewCode] = useState('');
@@ -236,7 +303,7 @@ export default function App() {
       .join('\n')
       .trim();
 
-  const handleSaveSnippetContent = (text: string, title?: string) => {
+  const handleSaveSnippetContent = (text: string, title?: string, lang: string = 'typescript') => {
     const norm = normalize(text);
     const existing = snippets.find((s) => !s.deletedAt && normalize(s.code) === norm);
     if (existing) {
@@ -245,7 +312,7 @@ export default function App() {
         candidate: {
           title: title || 'Saved snippet',
           code: text,
-          language: 'typescript',
+          language: lang,
         },
       });
       return;
@@ -253,7 +320,7 @@ export default function App() {
     const newSnippet: Snippet = {
       id: `snip_${Date.now()}`,
       title: title || 'Saved snippet',
-      language: 'typescript',
+      language: lang,
       code: text,
       tags: [],
       domain: 'clipboard',
@@ -410,55 +477,22 @@ export default function App() {
 
   return (
     <div className="app">
+      {/* Header & Navigation */}
       <header className="topbar">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <div className="brand" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span style={{ fontSize: '18px', color: '#00b96c' }}>◧</span>
-            <span>KuraCode</span>
+        <div className="topbar-left">
+          <div className="brand-link" onClick={() => navigateTo('/')} title="KuraCode Home">
+            <LogoIcon size={22} />
+            <span className="brand-title">KuraCode</span>
           </div>
 
-          <span
-            className="pill"
-            style={{
-              fontSize: '11px',
-              padding: '2px 8px',
-              color: isCloudConfigured ? '#3fb950' : '#8b949e',
-              borderColor: isCloudConfigured ? '#3fb95044' : '#30363d',
-              background: isCloudConfigured ? '#3fb95015' : 'transparent',
-            }}
-          >
-            {isCloudConfigured ? '☁ Cloud Connected' : '⚡ Local-Only Mode'}
-          </span>
+          <div className="nav-divider" aria-hidden="true" />
 
-          {isFirebaseConfigured && (
-            <span
-              className="pill"
-              style={{
-                fontSize: '11px',
-                padding: '2px 8px',
-                color: '#ffca28',
-                borderColor: '#ffca2844',
-                background: '#ffca2815',
-              }}
-            >
-              🔥 Firebase
-            </span>
-          )}
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+          <div className="workspace-control">
             <select
               value={activeWorkspace}
               onChange={(e) => setActiveWorkspace(e.target.value)}
-              style={{
-                background: '#161b22',
-                border: '1px solid #30363d',
-                borderRadius: '6px',
-                color: '#c9d1d9',
-                padding: '4px 8px',
-                fontSize: '12px',
-                fontFamily: 'inherit',
-                cursor: 'pointer',
-              }}
+              className="workspace-select-btn"
+              aria-label="Active workspace"
             >
               {workspaces
                 .filter((w) => !w.deletedAt)
@@ -474,112 +508,133 @@ export default function App() {
                 setWsDeleteConfirmInput('');
                 setShowWorkspaceModal(true);
               }}
-              style={{
-                background: '#21262d',
-                border: '1px solid #30363d',
-                borderRadius: '6px',
-                color: '#c9d1d9',
-                padding: '4px 6px',
-                fontSize: '12px',
-                cursor: 'pointer',
-              }}
+              className="workspace-settings-btn"
               title="Workspace Settings & Danger Zone"
+              aria-label="Workspace Settings"
             >
-              ⚙
+              <SettingsIcon size={14} />
             </button>
           </div>
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              fontSize: '11px',
-              color: '#8b949e',
-              borderLeft: '1px solid #30363d',
-              paddingLeft: '8px',
-            }}
-            title="Synced snippets count / Free limit"
-          >
+
+          <div className="snippet-meter" title="Active snippets / free tier limit">
             <span>{activeSnippets.length} / 500</span>
-            <div
-              style={{
-                width: '42px',
-                height: '5px',
-                background: '#21262d',
-                borderRadius: '3px',
-                overflow: 'hidden',
-              }}
-            >
+            <div className="meter-bar" aria-hidden="true">
               <div
-                style={{
-                  width: `${Math.min(100, Math.round((activeSnippets.length / 500) * 100))}%`,
-                  height: '100%',
-                  background: '#00b96c',
-                }}
+                className="meter-fill"
+                style={{ width: `${Math.min(100, Math.round((activeSnippets.length / 500) * 100))}%` }}
               />
             </div>
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <div className="topbar-right">
           <button
-            className="ghost-btn"
+            className="btn btn-secondary"
             type="button"
             onClick={() => navigateTo('/download')}
-            style={{
-              fontSize: '12px',
-              background: 'transparent',
-              border: '1px solid #30363d',
-              color: '#38bdf8',
-              padding: '6px 12px',
-              borderRadius: '6px',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-            }}
+            title="Get KuraCode Browser Extension"
           >
-            <span>🧩</span> Get Extension
+            <ExtensionIcon size={14} />
+            <span>Get Extension</span>
           </button>
 
           <button
-            className="ghost-btn"
+            className="btn btn-secondary"
             type="button"
-            onClick={() => setShowSetup(!showSetup)}
-            style={{
-              fontSize: '12px',
-              background: 'transparent',
-              border: '1px solid #30363d',
-              color: '#c9d1d9',
-              padding: '6px 12px',
-              borderRadius: '6px',
-              cursor: 'pointer',
-            }}
+            onClick={handleSaveClipboard}
+            title="Quick save snippet from system clipboard"
           >
-            {showSetup ? 'Hide Setup' : 'Service Status'}
+            <ClipboardIcon size={14} />
+            <span>Save clipboard</span>
+          </button>
+
+          <button
+            className="btn btn-primary"
+            type="button"
+            onClick={() => setShowNewModal(true)}
+            title="Create a new code snippet"
+          >
+            <PlusIcon size={14} />
+            <span>New snippet</span>
           </button>
 
           {user ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span style={{ fontSize: '12px', color: '#8b949e' }}>
-                {user.email || 'Authenticated'}
-              </span>
+            <div className="user-menu-wrapper" ref={userMenuRef}>
               <button
                 type="button"
-                onClick={handleLogout}
-                disabled={authLoading}
-                style={{
-                  fontSize: '12px',
-                  background: '#21262d',
-                  border: '1px solid #30363d',
-                  color: '#f85149',
-                  padding: '6px 12px',
-                  borderRadius: '6px',
-                  cursor: 'pointer',
-                }}
+                className="avatar-btn"
+                onClick={() => setShowUserMenu(!showUserMenu)}
+                aria-expanded={showUserMenu}
+                aria-label="Account menu"
               >
-                Sign Out
+                <div className="avatar-circle">
+                  {user.email ? user.email[0].toUpperCase() : 'U'}
+                </div>
+                <ChevronDownIcon size={12} style={{ color: 'var(--kura-text-secondary)' }} />
               </button>
+
+              {showUserMenu && (
+                <div className="dropdown-menu">
+                  <div className="dropdown-header">
+                    <div className="dropdown-email">{user.email || 'Authenticated user'}</div>
+                    <div className="dropdown-status">
+                      <span className={`status-dot ${isCloudConfigured ? '' : 'status-dot-local'}`} />
+                      <span>{isCloudConfigured ? 'Cloud Connected' : 'Local-Only Mode'}</span>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    className="dropdown-item"
+                    onClick={() => {
+                      setShowUserMenu(false);
+                      setShowWorkspaceModal(true);
+                    }}
+                  >
+                    <SettingsIcon size={14} />
+                    <span>Workspace Settings</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="dropdown-item"
+                    onClick={() => {
+                      setShowUserMenu(false);
+                      setShowSetup(!showSetup);
+                    }}
+                  >
+                    <CloudIcon size={14} />
+                    <span>{showSetup ? 'Hide Cloud Setup' : 'Service & Cloud Setup'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="dropdown-item"
+                    onClick={() => {
+                      setShowUserMenu(false);
+                      navigateTo('/download');
+                    }}
+                  >
+                    <ExtensionIcon size={14} />
+                    <span>Browser Extension</span>
+                  </button>
+
+                  <div className="dropdown-divider" />
+
+                  <button
+                    type="button"
+                    className="dropdown-item danger"
+                    onClick={() => {
+                      setShowUserMenu(false);
+                      handleLogout();
+                    }}
+                    disabled={authLoading}
+                  >
+                    <CloseIcon size={14} />
+                    <span>Sign Out</span>
+                  </button>
+                </div>
+              )}
             </div>
           ) : (
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -588,22 +643,11 @@ export default function App() {
                   type="button"
                   onClick={handleGitHubLogin}
                   disabled={authLoading}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    fontSize: '12px',
-                    background: '#24292e',
-                    border: '1px solid #444d56',
-                    color: '#ffffff',
-                    padding: '6px 12px',
-                    borderRadius: '6px',
-                    fontWeight: 500,
-                    cursor: 'pointer',
-                  }}
+                  className="btn btn-secondary"
+                  style={{ fontWeight: 500 }}
                 >
-                  <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
-                    <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/>
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                    <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" />
                   </svg>
                   <span>{authLoading ? 'Signing in...' : 'GitHub'}</span>
                 </button>
@@ -613,21 +657,10 @@ export default function App() {
                   type="button"
                   onClick={handleGoogleLogin}
                   disabled={authLoading}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    fontSize: '12px',
-                    background: '#ffffff',
-                    border: '1px solid #dadce0',
-                    color: '#3c4043',
-                    padding: '6px 12px',
-                    borderRadius: '6px',
-                    fontWeight: 500,
-                    cursor: 'pointer',
-                  }}
+                  className="btn btn-secondary"
+                  style={{ fontWeight: 500 }}
                 >
-                  <svg width="14" height="14" viewBox="0 0 18 18">
+                  <svg width="14" height="14" viewBox="0 0 18 18" aria-hidden="true">
                     <path
                       fill="#4285F4"
                       d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.874 2.684-6.616z"
@@ -650,297 +683,340 @@ export default function App() {
               )}
             </div>
           )}
-
-          <button
-            type="button"
-            onClick={handleSaveClipboard}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              fontSize: '12px',
-              background: '#21262d',
-              border: '1px solid #30363d',
-              color: '#00b96c',
-              padding: '6px 12px',
-              borderRadius: '6px',
-              fontWeight: 500,
-              cursor: 'pointer',
-            }}
-          >
-            <span>📋</span> + Save clipboard
-          </button>
-
-          <button
-            className="primary-btn"
-            type="button"
-            onClick={() => setShowNewModal(true)}
-          >
-            + New snippet
-          </button>
         </div>
       </header>
 
+      {/* Main Content Area */}
       <main className="content">
         {showSetup && <SetupWizard />}
 
-        <div className="toolbar" style={{ marginTop: '20px' }}>
-          <input
-            className="search"
-            type="search"
-            placeholder="Search snippets… (title, code, tags, domain)"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
+        {/* Toolbar: Search & Segmented Filtering */}
+        <div className="toolbar">
+          <div className="search-container">
+            <SearchIcon size={15} className="search-icon" />
+            <input
+              ref={searchInputRef}
+              className="search"
+              type="search"
+              placeholder="Search snippets by title, syntax, tags, or domain..."
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              aria-label="Search snippets"
+            />
+            {query ? (
+              <button
+                type="button"
+                className="search-clear-btn"
+                onClick={() => setQuery('')}
+                title="Clear search"
+                aria-label="Clear search"
+              >
+                <CloseIcon size={14} />
+              </button>
+            ) : (
+              <kbd className="search-kbd">⌘K</kbd>
+            )}
+          </div>
+
           <div className="filter-row">
+            <div className="segmented-group">
+              <button
+                className={`segmented-btn ${activeFilterTab === 'all' && language === 'all' ? 'active' : ''}`}
+                type="button"
+                onClick={() => {
+                  setActiveFilterTab('all');
+                  setLanguage('all');
+                }}
+              >
+                <span>All</span>
+                <span className="count-badge">{activeSnippets.length}</span>
+              </button>
+              <button
+                className={`segmented-btn ${activeFilterTab === 'unsorted' ? 'active' : ''}`}
+                type="button"
+                onClick={() => setActiveFilterTab('unsorted')}
+              >
+                <span>Unsorted</span>
+                <span className="count-badge">
+                  {activeSnippets.filter((s) => !s.tags || s.tags.length === 0).length}
+                </span>
+              </button>
+              {activeFilterTab !== 'trash' &&
+                languages.map((lang) => (
+                  <button
+                    key={lang}
+                    className={`segmented-btn ${activeFilterTab === 'all' && language === lang ? 'active' : ''}`}
+                    type="button"
+                    onClick={() => {
+                      setActiveFilterTab('all');
+                      setLanguage(lang);
+                    }}
+                  >
+                    <span>{lang}</span>
+                    <span className="count-badge">
+                      {activeSnippets.filter((s) => s.language === lang).length}
+                    </span>
+                  </button>
+                ))}
+            </div>
+
             <button
-              className={`pill ${activeFilterTab === 'all' && language === 'all' ? 'pill-active' : ''}`}
+              className={`segmented-btn ${activeFilterTab === 'trash' ? 'active' : ''}`}
               type="button"
-              onClick={() => {
-                setActiveFilterTab('all');
-                setLanguage('all');
+              style={{
+                marginLeft: 'auto',
+                color: activeFilterTab === 'trash' ? 'var(--kura-danger)' : 'var(--kura-text-secondary)',
               }}
-            >
-              All ({activeSnippets.length})
-            </button>
-            <button
-              className={`pill ${activeFilterTab === 'unsorted' ? 'pill-active' : ''}`}
-              type="button"
-              onClick={() => setActiveFilterTab('unsorted')}
-            >
-              Unsorted ({activeSnippets.filter((s) => !s.tags || s.tags.length === 0).length})
-            </button>
-            {activeFilterTab !== 'trash' &&
-              languages.map((lang) => (
-                <button
-                  key={lang}
-                  className={`pill ${activeFilterTab === 'all' && language === lang ? 'pill-active' : ''}`}
-                  type="button"
-                  onClick={() => {
-                    setActiveFilterTab('all');
-                    setLanguage(lang);
-                  }}
-                >
-                  {lang}
-                </button>
-              ))}
-            <button
-              className={`pill ${activeFilterTab === 'trash' ? 'pill-active' : ''}`}
-              type="button"
-              style={{ marginLeft: 'auto', color: activeFilterTab === 'trash' ? '#f85149' : '#8b949e' }}
               onClick={() => setActiveFilterTab('trash')}
             >
-              Trash ({trashSnippets.length})
+              <TrashIcon size={13} />
+              <span>Trash</span>
+              <span className="count-badge">{trashSnippets.length}</span>
             </button>
           </div>
         </div>
 
+        {/* Trash Notice & Action Bar */}
         {activeFilterTab === 'trash' && trashSnippets.length > 0 && (
           <div
             style={{
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
-              background: '#21262d',
-              border: '1px solid #30363d',
+              background: 'var(--kura-bg-elevated)',
+              border: '1px solid var(--kura-border)',
               padding: '10px 16px',
               borderRadius: '6px',
-              marginTop: '16px',
+              marginBottom: '20px',
             }}
           >
-            <span style={{ fontSize: '12px', color: '#8b949e' }}>
+            <span style={{ fontSize: '12px', color: 'var(--kura-text-secondary)' }}>
               Items in Trash are permanently deleted after 30 days.
             </span>
             <button
               type="button"
+              className="btn btn-danger btn-sm"
               onClick={handleEmptyTrash}
-              style={{
-                background: '#f8514922',
-                border: '1px solid #f8514966',
-                color: '#f85149',
-                fontSize: '12px',
-                padding: '4px 12px',
-                borderRadius: '4px',
-                cursor: 'pointer',
-              }}
             >
-              Empty trash
+              <TrashIcon size={12} />
+              <span>Empty trash</span>
             </button>
           </div>
         )}
 
+        {/* Main Content Canvas: Empty State vs Snippet Grid */}
         {visible.length === 0 ? (
-          <div className="empty" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px' }}>
-            <div className="empty-icon" aria-hidden="true">
-              ◧
-            </div>
-            <p className="empty-title">
-              {activeFilterTab === 'trash'
-                ? 'Trash is empty.'
-                : query
-                  ? 'No matching snippets.'
-                  : `No snippets in ${activeWorkspace}.`}
-            </p>
-            <p className="empty-sub">
-              {activeFilterTab === 'trash'
-                ? 'Deleted snippets stay here for 30 days before permanent deletion.'
-                : 'KuraCode saves only what you choose to save. Zero automatic clipboard recording.'}
-            </p>
-
-            {activeFilterTab !== 'trash' && !query && (
-              <div
-                style={{
-                  width: '100%',
-                  maxWidth: '440px',
-                  background: '#161b22',
-                  border: '1px solid #30363d',
-                  borderRadius: '8px',
-                  padding: '16px',
-                  boxSizing: 'border-box',
-                }}
-              >
-                <textarea
-                  rows={3}
-                  placeholder="Paste code or text here to save as a snippet..."
-                  value={pasteSaveInput}
-                  onChange={(e) => setPasteSaveInput(e.target.value)}
-                  style={{
-                    width: '100%',
-                    background: '#0d1117',
-                    border: '1px solid #30363d',
-                    borderRadius: '4px',
-                    color: '#c9d1d9',
-                    fontFamily: 'monospace',
-                    fontSize: '12px',
-                    padding: '8px',
-                    resize: 'vertical',
-                    boxSizing: 'border-box',
-                  }}
-                />
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '10px' }}>
-                  <span style={{ fontSize: '11px', color: '#8b949e' }}>Saved to Unsorted</span>
-                  <button
-                    type="button"
-                    className="primary-btn"
-                    style={{ fontSize: '12px', padding: '6px 14px' }}
-                    onClick={() => {
-                      if (pasteSaveInput.trim()) {
-                        handleSaveSnippetContent(pasteSaveInput);
-                        setPasteSaveInput('');
-                      }
-                    }}
-                  >
-                    Save snippet
-                  </button>
+          <section className="empty-state-section" aria-label="Empty state">
+            {activeFilterTab === 'trash' ? (
+              <div className="empty-state-hero">
+                <div className="empty-state-icon-box">
+                  <TrashIcon size={24} style={{ color: 'var(--kura-text-muted)' }} />
                 </div>
-                <p style={{ fontSize: '11px', color: '#8b949e', marginTop: '12px', textAlign: 'center', lineHeight: 1.4 }}>
-                  Select text and press <strong>Ctrl+Shift+S (⌘⇧S)</strong>, right-click, click the inline Save button, or paste above.
+                <h3 className="empty-title">Trash is empty</h3>
+                <p className="empty-sub">
+                  Deleted snippets stay here for 30 days before permanent deletion.
                 </p>
               </div>
+            ) : query ? (
+              <div className="empty-state-hero">
+                <div className="empty-state-icon-box">
+                  <SearchIcon size={24} style={{ color: 'var(--kura-text-muted)' }} />
+                </div>
+                <h3 className="empty-title">No matching snippets</h3>
+                <p className="empty-sub">
+                  No snippets matched &ldquo;{query}&rdquo;. Check for typos or try searching with different syntax tags.
+                </p>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => setQuery('')}
+                  style={{ marginTop: '8px' }}
+                >
+                  Clear search
+                </button>
+              </div>
+            ) : (
+              <>
+                <div className="empty-state-hero">
+                  <div className="empty-state-icon-box">
+                    <EmptyBoxIcon size={32} />
+                  </div>
+                  <h3 className="empty-title">
+                    {`No snippets in ${activeWorkspace}.`}
+                  </h3>
+                  <p className="empty-sub">
+                    KuraCode saves only what you choose to save. Zero automatic clipboard recording.
+                  </p>
+                  <div style={{ display: 'flex', gap: '8px', marginTop: '6px' }}>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => navigateTo('/download')}
+                    >
+                      <ExtensionIcon size={13} />
+                      <span>Get Extension (Ctrl+Shift+S)</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Quick Save Composer Card */}
+                <div className="composer-card">
+                  <div className="composer-header">
+                    <div className="composer-heading">
+                      <CodeIcon size={15} style={{ color: 'var(--kura-accent)' }} />
+                      <span>Quick Save Snippet</span>
+                    </div>
+                    <select
+                      value={pasteLang}
+                      onChange={(e) => setPasteLang(e.target.value)}
+                      className="composer-select"
+                      aria-label="Code language"
+                    >
+                      <option value="typescript">TypeScript</option>
+                      <option value="javascript">JavaScript</option>
+                      <option value="python">Python</option>
+                      <option value="rust">Rust</option>
+                      <option value="go">Go</option>
+                      <option value="css">CSS</option>
+                      <option value="html">HTML</option>
+                      <option value="sql">SQL</option>
+                      <option value="bash">Bash / Shell</option>
+                      <option value="json">JSON</option>
+                      <option value="markdown">Markdown</option>
+                    </select>
+                  </div>
+
+                  <div className="composer-body">
+                    <input
+                      type="text"
+                      placeholder="Snippet title (optional)"
+                      value={pasteTitle}
+                      onChange={(e) => setPasteTitle(e.target.value)}
+                      className="composer-title-input"
+                    />
+                    <textarea
+                      rows={4}
+                      placeholder="// Paste code or text here to save as a snippet...&#10;function helloWorld() {&#10;  return 'KuraCode';&#10;}"
+                      value={pasteSaveInput}
+                      onChange={(e) => setPasteSaveInput(e.target.value)}
+                      className="composer-textarea"
+                      onKeyDown={(e) => {
+                        if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+                          e.preventDefault();
+                          if (pasteSaveInput.trim()) {
+                            handleSaveSnippetContent(pasteSaveInput, pasteTitle || undefined, pasteLang);
+                            setPasteSaveInput('');
+                            setPasteTitle('');
+                          }
+                        }
+                      }}
+                    />
+                  </div>
+
+                  <div className="composer-footer">
+                    <span className="composer-hint">
+                      Target: <strong>{activeWorkspace}</strong> &middot; Saved to Unsorted &middot; <kbd style={{ fontFamily: 'var(--font-code)', fontSize: '10px' }}>⌘+Enter</kbd>
+                    </span>
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm primary-btn"
+                      disabled={!pasteSaveInput.trim()}
+                      onClick={() => {
+                        if (pasteSaveInput.trim()) {
+                          handleSaveSnippetContent(pasteSaveInput, pasteTitle || undefined, pasteLang);
+                          setPasteSaveInput('');
+                          setPasteTitle('');
+                        }
+                      }}
+                    >
+                      <PlusIcon size={13} />
+                      <span>Save snippet</span>
+                    </button>
+                  </div>
+                </div>
+              </>
             )}
-          </div>
+          </section>
         ) : (
           <div className="grid">
             {visible.map((s) => (
-              <article key={s.id} className="card" style={{ position: 'relative' }}>
+              <article key={s.id} className="card">
                 <div className="card-top">
                   <h3 className="card-title">{s.title}</h3>
-                  <span className="pill" style={{ textTransform: 'uppercase', fontSize: '10px' }}>
-                    {s.language}
-                  </span>
+                  <span className="lang-badge">{s.language}</span>
                 </div>
 
-                <div className="tags">
-                  {s.tags.map((t) => (
-                    <span key={t} className="tag">
-                      #{t}
-                    </span>
-                  ))}
-                </div>
+                {s.tags && s.tags.length > 0 && (
+                  <div className="tags">
+                    {s.tags.map((t) => (
+                      <span key={t} className="tag">
+                        #{t}
+                      </span>
+                    ))}
+                  </div>
+                )}
 
                 <pre className="code">{s.code}</pre>
 
-                <div
-                  className="meta"
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    marginTop: '8px',
-                  }}
-                >
-                  <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
-                    <span className="domain">{s.domain}</span>
-                    <span>·</span>
+                <div className="meta">
+                  <div className="meta-info">
+                    <span className="domain" title={s.domain}>
+                      {s.domain}
+                    </span>
+                    <span>&middot;</span>
                     <span>{s.updatedAt}</span>
                   </div>
 
-                  <div style={{ display: 'flex', gap: '8px' }}>
+                  <div className="meta-actions">
                     {activeFilterTab === 'trash' ? (
                       <>
                         <button
                           type="button"
+                          className="btn btn-secondary btn-sm"
                           onClick={() => handleRestore(s.id)}
-                          style={{
-                            background: '#21262d',
-                            border: '1px solid #30363d',
-                            color: '#00b96c',
-                            padding: '4px 8px',
-                            borderRadius: '4px',
-                            fontSize: '11px',
-                            cursor: 'pointer',
-                          }}
+                          title="Restore snippet"
                         >
-                          Restore
+                          <RestoreIcon size={12} />
+                          <span>Restore</span>
                         </button>
                         <button
                           type="button"
+                          className="btn btn-danger btn-sm"
                           onClick={() => handlePermanentDelete(s.id)}
-                          style={{
-                            background: 'transparent',
-                            border: '1px solid #f8514944',
-                            color: '#f85149',
-                            padding: '4px 8px',
-                            borderRadius: '4px',
-                            fontSize: '11px',
-                            cursor: 'pointer',
-                          }}
+                          title="Permanently delete snippet"
                         >
-                          Delete permanently
+                          <span>Delete permanently</span>
                         </button>
                       </>
                     ) : (
                       <>
                         <button
                           type="button"
+                          className="btn btn-secondary btn-sm"
                           onClick={() => handleCopyCode(s.id, s.code)}
-                          style={{
-                            background: copiedId === s.id ? '#00b96c' : '#21262d',
-                            border: '1px solid #30363d',
-                            color: '#fff',
-                            padding: '4px 8px',
-                            borderRadius: '4px',
-                            fontSize: '11px',
-                            cursor: 'pointer',
-                            transition: 'background 0.2s',
-                          }}
+                          title="Copy snippet code"
                         >
-                          {copiedId === s.id ? '✔ Copied' : 'Copy'}
+                          {copiedId === s.id ? (
+                            <>
+                              <CheckIcon size={12} style={{ color: 'var(--kura-accent)' }} />
+                              <span style={{ color: 'var(--kura-accent)' }}>Copied</span>
+                            </>
+                          ) : (
+                            <>
+                              <CopyIcon size={12} />
+                              <span>Copy</span>
+                            </>
+                          )}
                         </button>
                         <button
                           type="button"
+                          className="btn btn-ghost btn-sm"
                           onClick={() => handleSoftDelete(s.id)}
                           title="Move to Trash"
-                          style={{
-                            background: 'transparent',
-                            border: 'none',
-                            color: '#8b949e',
-                            fontSize: '13px',
-                            cursor: 'pointer',
-                            padding: '2px 6px',
-                          }}
+                          aria-label="Move to Trash"
+                          style={{ padding: '4px 6px' }}
                         >
-                          ✕
+                          <TrashIcon size={13} />
                         </button>
                       </>
                     )}
@@ -952,63 +1028,52 @@ export default function App() {
         )}
       </main>
 
-      {/* Duplicate Alert Modal (DUP-1, DUP-2) */}
+      {/* Duplicate Alert Modal */}
       {dupModal && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0, 0, 0, 0.75)',
-            backdropFilter: 'blur(4px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 1100,
-            padding: '16px',
-          }}
-          onClick={() => setDupModal(null)}
-        >
-          <div
-            style={{
-              background: '#161b22',
-              border: '1px solid #30363d',
-              borderRadius: '12px',
-              padding: '20px',
-              width: '100%',
-              maxWidth: '440px',
-              boxShadow: '0 16px 40px rgba(0,0,0,0.6)',
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-              <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 600, color: '#f1f5f9' }}>Already saved</h3>
+        <div className="modal-backdrop" onClick={() => setDupModal(null)}>
+          <div className="modal-dialog" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '440px' }}>
+            <div className="modal-header">
+              <h3 className="modal-title">Already Saved</h3>
               <button
                 type="button"
+                className="modal-close-btn"
                 onClick={() => setDupModal(null)}
-                style={{ background: 'transparent', border: 'none', color: '#8b949e', fontSize: '16px', cursor: 'pointer' }}
+                aria-label="Close dialog"
               >
-                ✕
+                <CloseIcon size={16} />
               </button>
             </div>
-            <p style={{ fontSize: '12.5px', color: '#8b949e', margin: '0 0 12px 0' }}>
-              A snippet with identical content already exists in <strong>{activeWorkspace}</strong>:
-            </p>
-            <div style={{ background: '#0d1117', border: '1px solid #30363d', borderRadius: '6px', padding: '10px 12px', marginBottom: '16px' }}>
-              <div style={{ fontWeight: 600, fontSize: '13px', color: '#f1f5f9' }}>{dupModal.existing.title}</div>
-              <div style={{ fontSize: '11px', color: '#8b949e', marginTop: '4px' }}>
-                {dupModal.existing.language} · Saved {dupModal.existing.updatedAt}
+            <div className="modal-body">
+              <p style={{ fontSize: '13px', color: 'var(--kura-text-secondary)', margin: 0 }}>
+                A snippet with identical content already exists in <strong>{activeWorkspace}</strong>:
+              </p>
+              <div
+                style={{
+                  background: 'var(--kura-bg-base)',
+                  border: '1px solid var(--kura-border)',
+                  borderRadius: '6px',
+                  padding: '12px',
+                }}
+              >
+                <div style={{ fontWeight: 600, fontSize: '13px', color: 'var(--kura-text-primary)' }}>
+                  {dupModal.existing.title}
+                </div>
+                <div style={{ fontSize: '11px', color: 'var(--kura-text-muted)', marginTop: '4px' }}>
+                  {dupModal.existing.language} &middot; Saved {dupModal.existing.updatedAt}
+                </div>
               </div>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+            <div className="modal-footer">
               <button
                 type="button"
+                className="btn btn-secondary"
                 onClick={() => setDupModal(null)}
-                style={{ background: 'transparent', border: '1px solid #30363d', color: '#c9d1d9', padding: '6px 14px', borderRadius: '6px', fontSize: '12px', cursor: 'pointer' }}
               >
                 Cancel
               </button>
               <button
                 type="button"
+                className="btn btn-secondary"
                 onClick={() => {
                   const candidate = dupModal.candidate;
                   const newSnippet: Snippet = {
@@ -1025,20 +1090,19 @@ export default function App() {
                   setDupModal(null);
                   showToast('Saved duplicate snippet', 'success');
                 }}
-                style={{ background: '#21262d', border: '1px solid #30363d', color: '#c9d1d9', padding: '6px 14px', borderRadius: '6px', fontSize: '12px', cursor: 'pointer' }}
               >
                 Save anyway
               </button>
               <button
                 type="button"
+                className="btn btn-primary"
                 onClick={() => {
                   setQuery(dupModal.existing.title);
                   setActiveFilterTab('all');
                   setDupModal(null);
                 }}
-                style={{ background: '#00b96c', border: 'none', color: '#fff', padding: '6px 14px', borderRadius: '6px', fontSize: '12px', fontWeight: 500, cursor: 'pointer' }}
               >
-                Open
+                Open existing
               </button>
             </div>
           </div>
@@ -1047,72 +1111,42 @@ export default function App() {
 
       {/* Move to Group Modal */}
       {moveModal && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0, 0, 0, 0.7)',
-            backdropFilter: 'blur(4px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 1100,
-            padding: '16px',
-          }}
-          onClick={() => setMoveModal(null)}
-        >
-          <div
-            style={{
-              background: '#161b22',
-              border: '1px solid #30363d',
-              borderRadius: '12px',
-              padding: '20px',
-              width: '100%',
-              maxWidth: '400px',
-              boxShadow: '0 16px 40px rgba(0,0,0,0.6)',
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-              <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 600, color: '#f1f5f9' }}>Move to Group</h3>
+        <div className="modal-backdrop" onClick={() => setMoveModal(null)}>
+          <div className="modal-dialog" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '400px' }}>
+            <div className="modal-header">
+              <h3 className="modal-title">Move to Group</h3>
               <button
                 type="button"
+                className="modal-close-btn"
                 onClick={() => setMoveModal(null)}
-                style={{ background: 'transparent', border: 'none', color: '#8b949e', fontSize: '16px', cursor: 'pointer' }}
+                aria-label="Close dialog"
               >
-                ✕
+                <CloseIcon size={16} />
               </button>
             </div>
-            <label style={{ display: 'block', fontSize: '12px', color: '#8b949e', marginBottom: '6px' }}>
-              Group / Collection Tag
-            </label>
-            <input
-              type="text"
-              placeholder="e.g. Utilities, Auth, Frontend"
-              value={moveGroupName}
-              onChange={(e) => setMoveGroupName(e.target.value)}
-              style={{
-                width: '100%',
-                padding: '8px 12px',
-                background: '#0d1117',
-                border: '1px solid #30363d',
-                borderRadius: '6px',
-                color: '#c9d1d9',
-                fontSize: '13px',
-                boxSizing: 'border-box',
-                marginBottom: '16px',
-              }}
-            />
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+            <div className="modal-body">
+              <div className="form-group">
+                <label className="form-label">Group / Collection Tag</label>
+                <input
+                  type="text"
+                  placeholder="e.g. Utilities, Auth, Frontend"
+                  value={moveGroupName}
+                  onChange={(e) => setMoveGroupName(e.target.value)}
+                  className="form-input"
+                />
+              </div>
+            </div>
+            <div className="modal-footer">
               <button
                 type="button"
+                className="btn btn-secondary"
                 onClick={() => setMoveModal(null)}
-                style={{ background: 'transparent', border: '1px solid #30363d', color: '#c9d1d9', padding: '6px 14px', borderRadius: '6px', fontSize: '12px', cursor: 'pointer' }}
               >
                 Cancel
               </button>
               <button
                 type="button"
+                className="btn btn-primary"
                 onClick={() => {
                   const tag = moveGroupName.trim();
                   if (tag && moveModal.snippet) {
@@ -1127,7 +1161,6 @@ export default function App() {
                   }
                   setMoveModal(null);
                 }}
-                style={{ background: '#00b96c', border: 'none', color: '#fff', padding: '6px 14px', borderRadius: '6px', fontSize: '12px', fontWeight: 500, cursor: 'pointer' }}
               >
                 Save
               </button>
@@ -1136,7 +1169,7 @@ export default function App() {
         </div>
       )}
 
-      {/* Workspace Settings & Danger Zone Modal (STEP 4) */}
+      {/* Workspace Settings & Danger Zone Modal */}
       {showWorkspaceModal && (() => {
         const currentWs = workspaces.find((w) => w.name === activeWorkspace) || workspaces[0];
         const isPersonal = currentWs?.isPersonal || currentWs?.name === 'Personal Space';
@@ -1207,179 +1240,191 @@ export default function App() {
         };
 
         return (
-          <div
-            style={{
-              position: 'fixed',
-              inset: 0,
-              background: 'rgba(0, 0, 0, 0.75)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              zIndex: 1000,
-            }}
-            onClick={() => setShowWorkspaceModal(false)}
-          >
-            <div
-              style={{
-                background: '#161b22',
-                border: '1px solid #30363d',
-                borderRadius: '8px',
-                padding: '20px',
-                width: '100%',
-                maxWidth: '480px',
-                boxShadow: '0 8px 24px rgba(0, 0, 0, 0.5)',
-              }}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
-                <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 600, color: '#f1f5f9' }}>
-                  Workspace Settings: {currentWs.name}
-                </h3>
+          <div className="modal-backdrop" onClick={() => setShowWorkspaceModal(false)}>
+            <div className="modal-dialog" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '500px' }}>
+              <div className="modal-header">
+                <h3 className="modal-title">Workspace Settings: {currentWs.name}</h3>
                 <button
                   type="button"
+                  className="modal-close-btn"
                   onClick={() => setShowWorkspaceModal(false)}
-                  style={{ background: 'transparent', border: 'none', color: '#8b949e', fontSize: '16px', cursor: 'pointer' }}
+                  aria-label="Close dialog"
                 >
-                  ✕
+                  <CloseIcon size={16} />
                 </button>
               </div>
 
-              <div style={{ fontSize: '13px', color: '#8b949e', marginBottom: '16px' }}>
-                <span><strong>{wsSnippets.length}</strong> active snippet{wsSnippets.length === 1 ? '' : 's'}</span> ·
-                <span style={{ marginLeft: '6px' }}>Type: {isPersonal ? 'Personal Default' : 'Team / Multi-tenant'}</span>
-              </div>
-
-              {/* Export First */}
-              <div style={{ background: '#0d1117', border: '1px solid #30363d', borderRadius: '6px', padding: '12px', marginBottom: '16px' }}>
-                <div style={{ fontWeight: 600, fontSize: '13px', color: '#f1f5f9', marginBottom: '4px' }}>Export First</div>
-                <p style={{ fontSize: '12px', color: '#8b949e', margin: '0 0 10px 0' }}>
-                  One-click backup download of all snippets in this workspace.
-                </p>
-                <div style={{ display: 'flex', gap: '8px' }}>
-                  <button
-                    type="button"
-                    onClick={handleExportJson}
-                    style={{ background: '#21262d', border: '1px solid #30363d', color: '#c9d1d9', padding: '6px 12px', borderRadius: '6px', fontSize: '12px', cursor: 'pointer' }}
-                  >
-                    Export JSON
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleExportMd}
-                    style={{ background: '#21262d', border: '1px solid #30363d', color: '#c9d1d9', padding: '6px 12px', borderRadius: '6px', fontSize: '12px', cursor: 'pointer' }}
-                  >
-                    Export Markdown
-                  </button>
+              <div className="modal-body">
+                <div style={{ fontSize: '12px', color: 'var(--kura-text-secondary)' }}>
+                  <span>
+                    <strong>{wsSnippets.length}</strong> active snippet{wsSnippets.length === 1 ? '' : 's'}
+                  </span>{' '}
+                  &middot; <span>Type: {isPersonal ? 'Personal Default' : 'Team / Multi-tenant'}</span>
                 </div>
-              </div>
 
-              {/* Danger Zone */}
-              <div style={{ border: '1px solid #ef4444', background: '#ef44440d', borderRadius: '6px', padding: '12px', marginBottom: '16px' }}>
-                <div style={{ fontWeight: 600, fontSize: '13px', color: '#ef4444', marginBottom: '6px' }}>Danger Zone</div>
-                {isPersonal ? (
-                  <div style={{ fontSize: '12.5px', color: '#8b949e' }}>
-                    <span style={{ padding: '2px 6px', background: '#30363d', borderRadius: '4px', fontSize: '11px', color: '#c9d1d9', marginRight: '6px' }}>
-                      Protected
-                    </span>
-                    Personal Workspace — Default space cannot be deleted.
+                {/* Export Options */}
+                <div
+                  style={{
+                    background: 'var(--kura-bg-base)',
+                    border: '1px solid var(--kura-border)',
+                    borderRadius: '8px',
+                    padding: '14px',
+                  }}
+                >
+                  <div style={{ fontWeight: 600, fontSize: '13px', color: 'var(--kura-text-primary)', marginBottom: '4px' }}>
+                    Export Workspace Data
                   </div>
-                ) : !isOwner ? (
-                  <div>
-                    <p style={{ fontSize: '12px', color: '#8b949e', margin: '0 0 10px 0' }}>
-                      Only the workspace owner can delete this workspace. As a member, you can leave.
-                    </p>
+                  <p style={{ fontSize: '12px', color: 'var(--kura-text-secondary)', margin: '0 0 12px 0' }}>
+                    Download a full backup of all snippets in this workspace.
+                  </p>
+                  <div style={{ display: 'flex', gap: '8px' }}>
                     <button
                       type="button"
-                      onClick={() => {
-                        setActiveWorkspace('Personal Space');
-                        setShowWorkspaceModal(false);
-                        showToast(`Left workspace "${currentWs.name}"`, 'info');
-                      }}
-                      style={{ background: '#ef4444', border: 'none', color: '#fff', padding: '6px 14px', borderRadius: '6px', fontSize: '12px', cursor: 'pointer' }}
+                      className="btn btn-secondary btn-sm"
+                      onClick={handleExportJson}
                     >
-                      Leave Workspace
+                      Export JSON
                     </button>
-                  </div>
-                ) : (
-                  <div>
-                    <p style={{ fontSize: '12px', color: '#8b949e', margin: '0 0 10px 0' }}>
-                      Deleting this workspace removes access for all members and places it into a 14-day Trash grace period.
-                    </p>
-                    <label style={{ display: 'block', fontSize: '12px', color: '#c9d1d9', marginBottom: '6px' }}>
-                      To confirm, please type <strong>{currentWs.name}</strong> below:
-                    </label>
-                    <input
-                      type="text"
-                      value={wsDeleteConfirmInput}
-                      onChange={(e) => setWsDeleteConfirmInput(e.target.value)}
-                      placeholder="Type workspace name to confirm"
-                      style={{
-                        width: '100%',
-                        padding: '6px 10px',
-                        background: '#0d1117',
-                        border: '1px solid #30363d',
-                        borderRadius: '6px',
-                        color: '#c9d1d9',
-                        fontSize: '12px',
-                        boxSizing: 'border-box',
-                        marginBottom: '10px',
-                      }}
-                    />
                     <button
                       type="button"
-                      disabled={wsDeleteConfirmInput.trim() !== currentWs.name}
-                      onClick={handleDeleteWorkspace}
-                      style={{
-                        background: wsDeleteConfirmInput.trim() === currentWs.name ? '#ef4444' : '#21262d',
-                        border: '1px solid #30363d',
-                        color: wsDeleteConfirmInput.trim() === currentWs.name ? '#fff' : '#8b949e',
-                        padding: '6px 14px',
-                        borderRadius: '6px',
-                        fontSize: '12px',
-                        fontWeight: 600,
-                        cursor: wsDeleteConfirmInput.trim() === currentWs.name ? 'pointer' : 'not-allowed',
-                      }}
+                      className="btn btn-secondary btn-sm"
+                      onClick={handleExportMd}
                     >
-                      Delete permanently
+                      Export Markdown
                     </button>
+                  </div>
+                </div>
+
+                {/* Danger Zone */}
+                <div
+                  style={{
+                    border: '1px solid var(--kura-danger-border)',
+                    background: 'var(--kura-danger-subtle)',
+                    borderRadius: '8px',
+                    padding: '14px',
+                  }}
+                >
+                  <div style={{ fontWeight: 600, fontSize: '13px', color: 'var(--kura-danger)', marginBottom: '6px' }}>
+                    Danger Zone
+                  </div>
+                  {isPersonal ? (
+                    <div style={{ fontSize: '12px', color: 'var(--kura-text-secondary)' }}>
+                      <span
+                        style={{
+                          padding: '2px 6px',
+                          background: 'var(--kura-bg-subtle)',
+                          borderRadius: '4px',
+                          fontSize: '11px',
+                          color: 'var(--kura-text-primary)',
+                          marginRight: '6px',
+                        }}
+                      >
+                        Protected
+                      </span>
+                      Personal Workspace &mdash; Default space cannot be deleted.
+                    </div>
+                  ) : !isOwner ? (
+                    <div>
+                      <p style={{ fontSize: '12px', color: 'var(--kura-text-secondary)', margin: '0 0 10px 0' }}>
+                        Only the workspace owner can delete this workspace. As a member, you can leave.
+                      </p>
+                      <button
+                        type="button"
+                        className="btn btn-danger-solid btn-sm"
+                        onClick={() => {
+                          setActiveWorkspace('Personal Space');
+                          setShowWorkspaceModal(false);
+                          showToast(`Left workspace "${currentWs.name}"`, 'info');
+                        }}
+                      >
+                        Leave Workspace
+                      </button>
+                    </div>
+                  ) : (
+                    <div>
+                      <p style={{ fontSize: '12px', color: 'var(--kura-text-secondary)', margin: '0 0 10px 0' }}>
+                        Deleting this workspace removes access for all members and places it into a 14-day Trash grace period.
+                      </p>
+                      <label style={{ display: 'block', fontSize: '12px', color: 'var(--kura-text-primary)', marginBottom: '6px' }}>
+                        To confirm, please type <strong>{currentWs.name}</strong> below:
+                      </label>
+                      <input
+                        type="text"
+                        value={wsDeleteConfirmInput}
+                        onChange={(e) => setWsDeleteConfirmInput(e.target.value)}
+                        placeholder="Type workspace name to confirm"
+                        className="form-input"
+                        style={{ marginBottom: '10px' }}
+                      />
+                      <button
+                        type="button"
+                        disabled={wsDeleteConfirmInput.trim() !== currentWs.name}
+                        onClick={handleDeleteWorkspace}
+                        className={wsDeleteConfirmInput.trim() === currentWs.name ? 'btn btn-danger-solid btn-sm' : 'btn btn-secondary btn-sm'}
+                        style={{ opacity: wsDeleteConfirmInput.trim() === currentWs.name ? 1 : 0.6 }}
+                      >
+                        Delete permanently
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {/* Recently Deleted Workspaces */}
+                {trashWorkspaces.length > 0 && (
+                  <div
+                    style={{
+                      background: 'var(--kura-bg-base)',
+                      border: '1px solid var(--kura-border)',
+                      borderRadius: '8px',
+                      padding: '12px',
+                    }}
+                  >
+                    <div style={{ fontWeight: 600, fontSize: '12px', color: 'var(--kura-text-primary)', marginBottom: '8px' }}>
+                      Recently Deleted (14-Day Trash)
+                    </div>
+                    {trashWorkspaces.map((tws) => {
+                      const daysLeft = Math.max(
+                        1,
+                        Math.ceil((14 * 86400000 - (Date.now() - (tws.deletedAt || 0))) / 86400000)
+                      );
+                      return (
+                        <div
+                          key={tws.id}
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            padding: '6px 0',
+                            borderTop: '1px solid var(--kura-border-subtle)',
+                          }}
+                        >
+                          <div>
+                            <div style={{ fontSize: '12px', fontWeight: 500, color: 'var(--kura-text-primary)' }}>
+                              {tws.name}
+                            </div>
+                            <div style={{ fontSize: '11px', color: 'var(--kura-warning)' }}>
+                              {daysLeft} days remaining
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            onClick={() => {
+                              setWorkspaces((prev) =>
+                                prev.map((w) => (w.id === tws.id ? { ...w, deletedAt: null } : w))
+                              );
+                              showToast(`Restored workspace "${tws.name}"`, 'success');
+                            }}
+                          >
+                            <RestoreIcon size={12} />
+                            <span>Restore</span>
+                          </button>
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
               </div>
-
-              {/* Recently Deleted Workspaces (Trash) */}
-              {trashWorkspaces.length > 0 && (
-                <div style={{ background: '#0d1117', border: '1px solid #30363d', borderRadius: '6px', padding: '12px' }}>
-                  <div style={{ fontWeight: 600, fontSize: '12.5px', color: '#f1f5f9', marginBottom: '8px' }}>
-                    Recently Deleted (14-Day Trash)
-                  </div>
-                  {trashWorkspaces.map((tws) => {
-                    const daysLeft = Math.max(1, Math.ceil((14 * 86400000 - (Date.now() - (tws.deletedAt || 0))) / 86400000));
-                    return (
-                      <div
-                        key={tws.id}
-                        style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0', borderTop: '1px solid #21262d' }}
-                      >
-                        <div>
-                          <div style={{ fontSize: '12px', fontWeight: 500, color: '#f1f5f9' }}>{tws.name}</div>
-                          <div style={{ fontSize: '11px', color: '#f59e0b' }}>{daysLeft} days remaining</div>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setWorkspaces((prev) =>
-                              prev.map((w) => (w.id === tws.id ? { ...w, deletedAt: null } : w))
-                            );
-                            showToast(`Restored workspace "${tws.name}"`, 'success');
-                          }}
-                          style={{ background: '#21262d', border: '1px solid #30363d', color: '#00b96c', padding: '4px 10px', borderRadius: '4px', fontSize: '11px', cursor: 'pointer' }}
-                        >
-                          Restore
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
             </div>
           </div>
         );
@@ -1392,16 +1437,22 @@ export default function App() {
             position: 'fixed',
             bottom: '24px',
             right: '24px',
-            background: '#161b22',
-            border: `1px solid ${toast.type === 'success' ? '#00b96c' : toast.type === 'warning' ? '#f59e0b' : '#30363d'}`,
+            background: 'var(--kura-bg-elevated)',
+            border: `1px solid ${
+              toast.type === 'success'
+                ? 'var(--kura-accent)'
+                : toast.type === 'warning'
+                ? 'var(--kura-warning)'
+                : 'var(--kura-border)'
+            }`,
             borderRadius: '8px',
             padding: '10px 16px',
-            color: '#f1f5f9',
-            fontSize: '12.5px',
+            color: 'var(--kura-text-primary)',
+            fontSize: '12px',
             display: 'flex',
             alignItems: 'center',
             gap: '12px',
-            boxShadow: '0 8px 24px rgba(0,0,0,0.5)',
+            boxShadow: 'var(--shadow-elevation-2)',
             zIndex: 1200,
           }}
         >
@@ -1416,7 +1467,7 @@ export default function App() {
               style={{
                 background: 'transparent',
                 border: 'none',
-                color: '#38bdf8',
+                color: 'var(--kura-accent)',
                 cursor: 'pointer',
                 fontWeight: 600,
                 fontSize: '12px',
@@ -1437,7 +1488,7 @@ export default function App() {
               style={{
                 background: 'transparent',
                 border: 'none',
-                color: '#00b96c',
+                color: 'var(--kura-accent)',
                 cursor: 'pointer',
                 fontWeight: 600,
                 fontSize: '12px',
@@ -1450,214 +1501,110 @@ export default function App() {
           )}
         </div>
       )}
+
+      {/* Create New Snippet Modal */}
       {showNewModal && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0, 0, 0, 0.7)',
-            backdropFilter: 'blur(4px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 1000,
-            padding: '16px',
-          }}
-          onClick={() => setShowNewModal(false)}
-        >
-          <div
-            style={{
-              background: '#161b22',
-              border: '1px solid #30363d',
-              borderRadius: '12px',
-              padding: '24px',
-              width: '100%',
-              maxWidth: '560px',
-              boxShadow: '0 16px 40px rgba(0,0,0,0.5)',
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                marginBottom: '16px',
-              }}
-            >
-              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 600 }}>Create New Snippet</h3>
+        <div className="modal-backdrop" onClick={() => setShowNewModal(false)}>
+          <div className="modal-dialog" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3 className="modal-title">Create New Snippet</h3>
               <button
                 type="button"
+                className="modal-close-btn"
                 onClick={() => setShowNewModal(false)}
-                style={{
-                  background: 'transparent',
-                  border: 'none',
-                  color: '#8b949e',
-                  fontSize: '16px',
-                  cursor: 'pointer',
-                }}
+                aria-label="Close dialog"
               >
-                ✕
+                <CloseIcon size={16} />
               </button>
             </div>
 
-            <form onSubmit={handleCreateSnippet} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-              <div>
-                <label style={{ display: 'block', fontSize: '12px', color: '#8b949e', marginBottom: '6px' }}>
-                  Title
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Debounce utility function"
-                  value={newTitle}
-                  onChange={(e) => setNewTitle(e.target.value)}
-                  style={{
-                    width: '100%',
-                    padding: '8px 12px',
-                    background: '#0d1117',
-                    border: '1px solid #30363d',
-                    borderRadius: '6px',
-                    color: '#c9d1d9',
-                    fontSize: '13px',
-                    boxSizing: 'border-box',
-                  }}
-                />
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-                <div>
-                  <label style={{ display: 'block', fontSize: '12px', color: '#8b949e', marginBottom: '6px' }}>
-                    Language
-                  </label>
-                  <select
-                    value={newLang}
-                    onChange={(e) => setNewLang(e.target.value)}
-                    style={{
-                      width: '100%',
-                      padding: '8px 12px',
-                      background: '#0d1117',
-                      border: '1px solid #30363d',
-                      borderRadius: '6px',
-                      color: '#c9d1d9',
-                      fontSize: '13px',
-                      boxSizing: 'border-box',
-                    }}
-                  >
-                    <option value="typescript">TypeScript</option>
-                    <option value="javascript">JavaScript</option>
-                    <option value="python">Python</option>
-                    <option value="rust">Rust</option>
-                    <option value="go">Go</option>
-                    <option value="css">CSS</option>
-                    <option value="html">HTML</option>
-                    <option value="sql">SQL</option>
-                    <option value="bash">Bash / Shell</option>
-                    <option value="json">JSON</option>
-                    <option value="markdown">Markdown</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label style={{ display: 'block', fontSize: '12px', color: '#8b949e', marginBottom: '6px' }}>
-                    Domain / Source
-                  </label>
+            <form onSubmit={handleCreateSnippet}>
+              <div className="modal-body">
+                <div className="form-group">
+                  <label className="form-label">Title</label>
                   <input
                     type="text"
-                    placeholder="e.g. developer.mozilla.org or my-app"
-                    value={newDomain}
-                    onChange={(e) => setNewDomain(e.target.value)}
-                    style={{
-                      width: '100%',
-                      padding: '8px 12px',
-                      background: '#0d1117',
-                      border: '1px solid #30363d',
-                      borderRadius: '6px',
-                      color: '#c9d1d9',
-                      fontSize: '13px',
-                      boxSizing: 'border-box',
-                    }}
+                    required
+                    placeholder="e.g. Debounce utility function"
+                    value={newTitle}
+                    onChange={(e) => setNewTitle(e.target.value)}
+                    className="form-input"
+                  />
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                  <div className="form-group">
+                    <label className="form-label">Language</label>
+                    <select
+                      value={newLang}
+                      onChange={(e) => setNewLang(e.target.value)}
+                      className="form-input"
+                    >
+                      <option value="typescript">TypeScript</option>
+                      <option value="javascript">JavaScript</option>
+                      <option value="python">Python</option>
+                      <option value="rust">Rust</option>
+                      <option value="go">Go</option>
+                      <option value="css">CSS</option>
+                      <option value="html">HTML</option>
+                      <option value="sql">SQL</option>
+                      <option value="bash">Bash / Shell</option>
+                      <option value="json">JSON</option>
+                      <option value="markdown">Markdown</option>
+                    </select>
+                  </div>
+
+                  <div className="form-group">
+                    <label className="form-label">Domain / Source</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. developer.mozilla.org or my-app"
+                      value={newDomain}
+                      onChange={(e) => setNewDomain(e.target.value)}
+                      className="form-input"
+                    />
+                  </div>
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label">Tags (comma-separated)</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. async, helper, web"
+                    value={newTags}
+                    onChange={(e) => setNewTags(e.target.value)}
+                    className="form-input"
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label">Code Content</label>
+                  <textarea
+                    required
+                    rows={8}
+                    placeholder="Paste or write snippet code here..."
+                    value={newCode}
+                    onChange={(e) => setNewCode(e.target.value)}
+                    className="composer-textarea"
+                    style={{ minHeight: '140px' }}
                   />
                 </div>
               </div>
 
-              <div>
-                <label style={{ display: 'block', fontSize: '12px', color: '#8b949e', marginBottom: '6px' }}>
-                  Tags (comma-separated)
-                </label>
-                <input
-                  type="text"
-                  placeholder="e.g. async, helper, web"
-                  value={newTags}
-                  onChange={(e) => setNewTags(e.target.value)}
-                  style={{
-                    width: '100%',
-                    padding: '8px 12px',
-                    background: '#0d1117',
-                    border: '1px solid #30363d',
-                    borderRadius: '6px',
-                    color: '#c9d1d9',
-                    fontSize: '13px',
-                    boxSizing: 'border-box',
-                  }}
-                />
-              </div>
-
-              <div>
-                <label style={{ display: 'block', fontSize: '12px', color: '#8b949e', marginBottom: '6px' }}>
-                  Code Content
-                </label>
-                <textarea
-                  required
-                  rows={8}
-                  placeholder="Paste or write snippet code here..."
-                  value={newCode}
-                  onChange={(e) => setNewCode(e.target.value)}
-                  style={{
-                    width: '100%',
-                    padding: '10px 12px',
-                    background: '#0d1117',
-                    border: '1px solid #30363d',
-                    borderRadius: '6px',
-                    color: '#c9d1d9',
-                    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-                    fontSize: '12.5px',
-                    lineHeight: '1.5',
-                    boxSizing: 'border-box',
-                  }}
-                />
-              </div>
-
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '8px' }}>
+              <div className="modal-footer">
                 <button
                   type="button"
+                  className="btn btn-secondary"
                   onClick={() => setShowNewModal(false)}
-                  style={{
-                    background: 'transparent',
-                    border: '1px solid #30363d',
-                    color: '#c9d1d9',
-                    padding: '8px 16px',
-                    borderRadius: '6px',
-                    fontSize: '13px',
-                    cursor: 'pointer',
-                  }}
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  style={{
-                    background: '#00b96c',
-                    border: 'none',
-                    color: '#fff',
-                    padding: '8px 16px',
-                    borderRadius: '6px',
-                    fontSize: '13px',
-                    fontWeight: 500,
-                    cursor: 'pointer',
-                  }}
+                  className="btn btn-primary primary-btn"
                 >
-                  Save Snippet
+                  <PlusIcon size={14} />
+                  <span>Save Snippet</span>
                 </button>
               </div>
             </form>
@@ -1665,20 +1612,27 @@ export default function App() {
         </div>
       )}
 
-      <footer
-        className="footer"
-        style={{
-          textAlign: 'center',
-          padding: '20px',
-          color: '#8b949e',
-          fontSize: '12px',
-          borderTop: '1px solid #21262d',
-          marginTop: '32px',
-        }}
-      >
+      {/* Footer */}
+      <footer className="footer">
         <span>
-          KuraCode v{WEB_APP_VERSION} · Zero-Border Senior Developer Snippet Hub & Offline-First Workspace
+          KuraCode v{WEB_APP_VERSION} &middot; Offline-First Developer Snippet Workspace
         </span>
+        <div className="footer-links">
+          <button type="button" className="footer-link" onClick={() => navigateTo('/download')}>
+            Extension
+          </button>
+          <button type="button" className="footer-link" onClick={() => setShowSetup(!showSetup)}>
+            Cloud Setup
+          </button>
+          <a
+            href="https://github.com/kuracode"
+            target="_blank"
+            rel="noreferrer"
+            className="footer-link"
+          >
+            Documentation
+          </a>
+        </div>
       </footer>
     </div>
   );

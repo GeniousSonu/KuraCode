@@ -46,22 +46,25 @@ function zipDirectory(sourceDir, outPath) {
     const output = createWriteStream(outPath);
     const archive = archiver("zip", {
       zlib: { level: 9 },
-      forceLocalTime: true,
     });
 
     output.on("close", () => resolve(archive.pointer()));
     archive.on("error", (err) => reject(err));
 
     archive.pipe(output);
-    // Sort directory files for deterministic zip entry order
-    const files = fs.readdirSync(sourceDir, { recursive: true, withFileTypes: true });
-    files.sort((a, b) => a.name.localeCompare(b.name));
-    for (const file of files) {
-      if (file.isFile()) {
-        const fullPath = path.join(file.parentPath || file.path, file.name);
-        const relPath = path.relative(sourceDir, fullPath);
-        archive.file(fullPath, { name: relPath, date: REPRODUCIBLE_DATE });
+    // Sort directory files deterministically by relative path for reproducible zip hashes
+    const fileEntries = [];
+    const entries = fs.readdirSync(sourceDir, { recursive: true, withFileTypes: true });
+    for (const entry of entries) {
+      if (entry.isFile()) {
+        const fullPath = path.join(entry.parentPath || entry.path, entry.name);
+        const relPath = path.relative(sourceDir, fullPath).replace(/\\/g, "/");
+        fileEntries.push({ fullPath, relPath });
       }
+    }
+    fileEntries.sort((a, b) => a.relPath.localeCompare(b.relPath));
+    for (const f of fileEntries) {
+      archive.append(fs.readFileSync(f.fullPath), { name: f.relPath, date: REPRODUCIBLE_DATE, mode: 0o644 });
     }
     archive.finalize();
   });
