@@ -53,6 +53,7 @@ step "Client Bundle Secret Leak & Negative Detection Gate"
 node --experimental-strip-types scripts/test-planted-secret.ts
 node --experimental-strip-types scripts/verify-client-secrets.ts
 node --experimental-strip-types scripts/verify-production-urls.ts
+node --experimental-strip-types scripts/verify-no-static-healthz.ts
 
 step "web-ext lint (Firefox output)"
 node scripts/web-ext-lint.mjs packages/extension/.output/firefox-mv3

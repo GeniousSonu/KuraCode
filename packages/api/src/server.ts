@@ -110,26 +110,79 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
   };
 
   // --- 1. HEALTH & READINESS ENDPOINTS ---
-    if (url.pathname === "/healthz") {
-      return sendJson(200, {
-        status: "ok",
-        version: API_SERVER_VERSION,
-        uptimeSeconds: Math.floor((Date.now() - startTime) / 1000),
-        timestamp: new Date().toISOString(),
-      });
+  if (url.pathname === "/healthz") {
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+    res.removeHeader("ETag");
+    res.removeHeader("Last-Modified");
+    res.removeHeader("Age");
+    return sendJson(200, {
+      status: "ok",
+      version: API_SERVER_VERSION,
+      uptimeSeconds: Math.floor((Date.now() - startTime) / 1000),
+      timestamp: new Date().toISOString(),
+    });
+  }
+
+  if (url.pathname === "/readyz") {
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+    res.removeHeader("ETag");
+    res.removeHeader("Last-Modified");
+    res.removeHeader("Age");
+
+    const caps = evaluateCapabilities();
+    const supabaseUrl = process.env.PUBLIC_SUPABASE_URL || "https://iirewsgozaaznncczqba.supabase.co";
+    const supabaseKey = process.env.PUBLIC_SUPABASE_ANON_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+    let dbStatus: "healthy" | "degraded" | "unhealthy" | "unconfigured" = "unconfigured";
+    let dbLatencyMs = 0;
+    let dbError: string | undefined = undefined;
+
+    if (supabaseUrl && !process.env.DISABLE_DB_CLOUD) {
+      const start = Date.now();
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 3000);
+        const headers: Record<string, string> = { "Content-Type": "application/json" };
+        if (supabaseKey) {
+          headers["apikey"] = supabaseKey;
+          headers["Authorization"] = `Bearer ${supabaseKey}`;
+        }
+        const checkRes = await fetch(`${supabaseUrl}/auth/v1/health`, {
+          method: "GET",
+          headers,
+          signal: controller.signal,
+        });
+        clearTimeout(timer);
+        dbLatencyMs = Date.now() - start;
+        if (checkRes.ok) {
+          dbStatus = "healthy";
+        } else {
+          dbStatus = "degraded";
+          dbError = `HTTP ${checkRes.status}`;
+        }
+      } catch (err: any) {
+        dbLatencyMs = Date.now() - start;
+        dbStatus = "unhealthy";
+        dbError = err.message || "Connection failed";
+      }
     }
 
-    if (url.pathname === "/readyz") {
-      const caps = evaluateCapabilities();
-      const isReady = true; // Service is always ready in zero-account mode
-      return sendJson(200, {
-        status: isReady ? "ready" : "degraded",
-        version: API_SERVER_VERSION,
-        uptimeSeconds: Math.floor((Date.now() - startTime) / 1000),
-        timestamp: new Date().toISOString(),
-        capabilities: Object.fromEntries(Object.entries(caps).map(([k, v]) => [k, v.status])),
-      });
-    }
+    const isServiceReady = dbStatus !== "unhealthy";
+    const statusCode = isServiceReady ? 200 : 503;
+
+    return sendJson(statusCode, {
+      status: isServiceReady ? "ready" : "unhealthy",
+      version: API_SERVER_VERSION,
+      uptimeSeconds: Math.floor((Date.now() - startTime) / 1000),
+      timestamp: new Date().toISOString(),
+      database: {
+        status: dbStatus,
+        latencyMs: dbLatencyMs,
+        ...(dbError ? { error: dbError } : {}),
+      },
+      capabilities: Object.fromEntries(Object.entries(caps).map(([k, v]) => [k, v.status])),
+    });
+  }
 
     if (url.pathname === "/heartbeat") {
       return sendJson(200, {

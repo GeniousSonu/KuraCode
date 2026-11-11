@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "vite",
     "build:api": "esbuild api/healthz.ts api/readyz.ts api/capabilities.ts api/auth/device/*.ts --bundle --platform=node --target=node22 --format=esm --outdir=api",
-    "build": "pnpm run build:api && tsc -b && vite build && node --experimental-strip-types ../../scripts/generate-release-json.ts && node --experimental-strip-types ../../scripts/prerender-download.ts && node --experimental-strip-types ../../scripts/verify-client-secrets.ts",
+    "build": "pnpm run build:api && tsc -b && vite build && node --experimental-strip-types ../../scripts/generate-release-json.ts && node --experimental-strip-types ../../scripts/prerender-pages.ts && node --experimental-strip-types ../../scripts/verify-client-secrets.ts",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit"
   },

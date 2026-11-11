@@ -22791,15 +22791,24 @@ function sendJson(res, statusCode, data) {
   }
 }
 
+// src/version.ts
+var WEB_APP_VERSION = "0.3.4";
+
 // api/healthz.ts
 function handler(req, res) {
   if (handleCorsAndPreflight(req, res, true)) {
     return;
   }
+  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+  if (typeof res.removeHeader === "function") {
+    res.removeHeader("ETag");
+    res.removeHeader("Last-Modified");
+    res.removeHeader("Age");
+  }
   sendJson(res, 200, {
     status: "ok",
     service: "kuracode-api",
-    version: "0.3.3",
+    version: WEB_APP_VERSION,
     timestamp: (/* @__PURE__ */ new Date()).toISOString(),
     clientOrigin: req.headers.origin || null
   });

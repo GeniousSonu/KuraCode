@@ -1,21 +1,21 @@
 # Support for KuraCode
 
-Thank you for using KuraCode! If you encounter issues, have questions, or would like to request features, here is how to get help:
+Thank you for using KuraCode. If you encounter issues, have questions, or would like to request features, here is how to get help:
 
 ---
 
 ## 1. Documentation & Guides
-Before opening an issue, check the documentation:
-- [README.md](README.md): Quick start, installation, feature highlights.
-- [docs/PRD.md](docs/PRD.md): Product architecture and functional design.
-- [docs/PUBLISHING.md](docs/PUBLISHING.md): Store guidelines, releases, and distribution details.
+Before contacting support, check the official documentation:
+- [Overview & Documentation](https://app.genioussonu.me/docs): Quick start, keyboard shortcuts, and capture methods.
+- [Permissions Guide](https://app.genioussonu.me/permissions): Browser extension permissions and justifications.
+- [Changelog](https://app.genioussonu.me/changelog): Release history and updates.
 
 ---
 
-## 2. Reporting Issues
-- **Bug Reports:** If something is broken on a specific website, open a [Bug Report](https://github.com/kuracode/kuracode/issues/new?template=bug_report.yml) detailing your browser, OS, and URL.
-- **Site Adapter Failures:** If a code block on a website fails to clean or capture properly, submit a [Site Adapter Report](https://github.com/kuracode/kuracode/issues/new?template=site_adapter.yml).
-- **Feature Requests:** Suggest improvements via [Feature Request](https://github.com/kuracode/kuracode/issues/new?template=feature_request.yml).
+## 2. Technical Support & Inquiries
+- **Bug Reports & Site Adapter Failures:** If a code block on a website fails to clean or capture properly, email our engineering team detailing your browser, OS, and URL.
+- **Feature Requests:** Suggest improvements or workflow integrations directly to our team.
+- **Direct Email:** Contact `support@genioussonu.me` or `sahinur.islam@outlook.com`. Response timeline is typically within 48 hours.
 
 ---
 

@@ -1,0 +1,1271 @@
+import React from 'react';
+import { getAppUrls } from '@kuracode/config/urls';
+import { WEB_APP_VERSION } from './version';
+
+const appUrls = getAppUrls();
+const supportEmail = `support@${new URL(appUrls.appBaseUrl).hostname.replace(/^app\./, '')}`;
+
+interface PageProps {
+  onNavigate: (path: string) => void;
+}
+
+interface PageShellProps {
+  title: string;
+  subtitle?: string;
+  badge?: string;
+  onNavigate: (path: string) => void;
+  children: React.ReactNode;
+}
+
+export const PageShell: React.FC<PageShellProps> = ({
+  title,
+  subtitle,
+  badge,
+  onNavigate,
+  children,
+}) => {
+  return (
+    <div
+      style={{
+        minHeight: '100vh',
+        backgroundColor: 'var(--bg-app, #0c0d10)',
+        color: 'var(--text-primary, #f1f5f9)',
+        fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+        padding: '32px 16px',
+        lineHeight: 1.6,
+      }}
+    >
+      <main style={{ maxWidth: 840, margin: '0 auto' }}>
+        {/* Navigation Bar */}
+        <header
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginBottom: 40,
+            borderBottom: '1px solid var(--border-subtle, rgba(255,255,255,0.08))',
+            paddingBottom: 16,
+          }}
+        >
+          <div
+            onClick={() => onNavigate('/')}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 12,
+              cursor: 'pointer',
+            }}
+            title="KuraCode Home"
+          >
+            <img
+              src="/favicon.svg"
+              alt="KuraCode Logo"
+              width={26}
+              height={26}
+              style={{ display: 'block' }}
+            />
+            <span style={{ fontWeight: 600, fontSize: 16, letterSpacing: '-0.01em' }}>
+              KuraCode
+            </span>
+            {badge && (
+              <span
+                style={{
+                  fontSize: 11,
+                  fontWeight: 600,
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.04em',
+                  padding: '2px 8px',
+                  borderRadius: 4,
+                  backgroundColor: 'rgba(0, 185, 108, 0.12)',
+                  color: 'var(--brand-primary, #00b96c)',
+                  border: '1px solid rgba(0, 185, 108, 0.25)',
+                }}
+              >
+                {badge}
+              </span>
+            )}
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <button
+              type="button"
+              onClick={() => onNavigate('/')}
+              style={{
+                padding: '6px 14px',
+                borderRadius: 6,
+                border: '1px solid var(--border-default, rgba(255,255,255,0.14))',
+                backgroundColor: 'transparent',
+                color: 'var(--text-secondary, #94a3b8)',
+                fontSize: 13,
+                fontWeight: 500,
+                cursor: 'pointer',
+              }}
+            >
+              Open Workspace
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('/download')}
+              style={{
+                padding: '6px 14px',
+                borderRadius: 6,
+                border: 'none',
+                backgroundColor: 'var(--brand-primary, #00b96c)',
+                color: '#04130a',
+                fontSize: 13,
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              Get Extension
+            </button>
+          </div>
+        </header>
+
+        {/* Page Header */}
+        <section style={{ marginBottom: 36 }}>
+          <h1
+            style={{
+              fontSize: 28,
+              fontWeight: 700,
+              margin: '0 0 8px 0',
+              letterSpacing: '-0.02em',
+              color: 'var(--text-primary, #f1f5f9)',
+            }}
+          >
+            {title}
+          </h1>
+          {subtitle && (
+            <p
+              style={{
+                fontSize: 15,
+                color: 'var(--text-secondary, #94a3b8)',
+                margin: 0,
+                maxWidth: 680,
+              }}
+            >
+              {subtitle}
+            </p>
+          )}
+        </section>
+
+        {/* Content Body */}
+        <div style={{ marginBottom: 64 }}>{children}</div>
+
+        {/* Global Footer */}
+        <footer
+          style={{
+            borderTop: '1px solid var(--border-subtle, rgba(255,255,255,0.08))',
+            paddingTop: 24,
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: 16,
+            fontSize: 12,
+            color: 'var(--text-secondary, #94a3b8)',
+          }}
+        >
+          <div>
+            &copy; {new Date().getFullYear()} KuraCode v{WEB_APP_VERSION}. All rights reserved.
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14 }}>
+            <span
+              onClick={() => onNavigate('/download')}
+              style={{ cursor: 'pointer', color: 'var(--text-secondary, #94a3b8)' }}
+            >
+              Extension
+            </span>
+            <span
+              onClick={() => onNavigate('/docs')}
+              style={{ cursor: 'pointer', color: 'var(--text-secondary, #94a3b8)' }}
+            >
+              Docs
+            </span>
+            <span
+              onClick={() => onNavigate('/changelog')}
+              style={{ cursor: 'pointer', color: 'var(--text-secondary, #94a3b8)' }}
+            >
+              Changelog
+            </span>
+            <span
+              onClick={() => onNavigate('/privacy')}
+              style={{ cursor: 'pointer', color: 'var(--text-secondary, #94a3b8)' }}
+            >
+              Privacy
+            </span>
+            <span
+              onClick={() => onNavigate('/terms')}
+              style={{ cursor: 'pointer', color: 'var(--text-secondary, #94a3b8)' }}
+            >
+              Terms
+            </span>
+            <span
+              onClick={() => onNavigate('/support')}
+              style={{ cursor: 'pointer', color: 'var(--text-secondary, #94a3b8)' }}
+            >
+              Support
+            </span>
+            <span
+              onClick={() => onNavigate('/permissions')}
+              style={{ cursor: 'pointer', color: 'var(--text-secondary, #94a3b8)' }}
+            >
+              Permissions
+            </span>
+            <span
+              onClick={() => onNavigate('/security')}
+              style={{ cursor: 'pointer', color: 'var(--text-secondary, #94a3b8)' }}
+            >
+              Security
+            </span>
+            <span
+              onClick={() => onNavigate('/data')}
+              style={{ cursor: 'pointer', color: 'var(--text-secondary, #94a3b8)' }}
+            >
+              Your Data
+            </span>
+            <span
+              onClick={() => onNavigate('/demo')}
+              style={{ cursor: 'pointer', color: 'var(--text-secondary, #94a3b8)' }}
+            >
+              Demo
+            </span>
+          </div>
+        </footer>
+      </main>
+    </div>
+  );
+};
+
+/* -------------------------------------------------------------
+ * 1. Documentation Page (/docs)
+ * ------------------------------------------------------------- */
+export const DocsPage: React.FC<PageProps> = ({ onNavigate }) => {
+  return (
+    <PageShell
+      title="KuraCode Documentation"
+      subtitle="Complete guide to capturing, cleaning, and managing developer code snippets across your workflow."
+      badge="Guide"
+      onNavigate={onNavigate}
+    >
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 32 }}>
+        {/* Core Principles */}
+        <section
+          style={{
+            background: 'var(--bg-surface, #14171c)',
+            border: '1px solid var(--border-subtle, rgba(255,255,255,0.08))',
+            borderRadius: 8,
+            padding: 24,
+          }}
+        >
+          <h2 style={{ fontSize: 18, margin: '0 0 12px 0', color: 'var(--text-primary, #f1f5f9)' }}>
+            Core Architecture
+          </h2>
+          <p style={{ margin: '0 0 16px 0', color: 'var(--text-secondary, #94a3b8)', fontSize: 14 }}>
+            KuraCode is designed as an <strong>offline-first</strong> developer workspace. All snippets,
+            tags, and collections are stored locally on your device by default. Cloud synchronization
+            with Supabase is strictly optional and secured with Row-Level Security.
+          </p>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+              gap: 16,
+            }}
+          >
+            <div
+              style={{
+                padding: 16,
+                backgroundColor: 'rgba(255,255,255,0.02)',
+                borderRadius: 6,
+                border: '1px solid var(--border-subtle, rgba(255,255,255,0.06))',
+              }}
+            >
+              <h3 style={{ fontSize: 14, margin: '0 0 6px 0', color: '#00b96c' }}>Offline-First</h3>
+              <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary, #94a3b8)' }}>
+                Persistent in `chrome.storage.local` and `localStorage`. Instant read/write with zero
+                network lag.
+              </p>
+            </div>
+            <div
+              style={{
+                padding: 16,
+                backgroundColor: 'rgba(255,255,255,0.02)',
+                borderRadius: 6,
+                border: '1px solid var(--border-subtle, rgba(255,255,255,0.06))',
+              }}
+            >
+              <h3 style={{ fontSize: 14, margin: '0 0 6px 0', color: '#00b96c' }}>Heuristic Cleaning</h3>
+              <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary, #94a3b8)' }}>
+                Automatically strips line numbers, gutter symbols, shell command prompts (`$ `), and
+                copy buttons.
+              </p>
+            </div>
+            <div
+              style={{
+                padding: 16,
+                backgroundColor: 'rgba(255,255,255,0.02)',
+                borderRadius: 6,
+                border: '1px solid var(--border-subtle, rgba(255,255,255,0.06))',
+              }}
+            >
+              <h3 style={{ fontSize: 14, margin: '0 0 6px 0', color: '#00b96c' }}>Workspace Isolation</h3>
+              <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary, #94a3b8)' }}>
+                Organize snippets into Workspaces. The immutable Personal Space ensures zero data loss.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* Capture Methods */}
+        <section
+          style={{
+            background: 'var(--bg-surface, #14171c)',
+            border: '1px solid var(--border-subtle, rgba(255,255,255,0.08))',
+            borderRadius: 8,
+            padding: 24,
+          }}
+        >
+          <h2 style={{ fontSize: 18, margin: '0 0 16px 0', color: 'var(--text-primary, #f1f5f9)' }}>
+            Snippet Capture Methods
+          </h2>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <div>
+              <h3 style={{ fontSize: 15, margin: '0 0 4px 0', color: 'var(--text-primary, #f1f5f9)' }}>
+                1. Global Keyboard Shortcut
+              </h3>
+              <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary, #94a3b8)' }}>
+                Select code on any webpage and press <kbd style={{ padding: '2px 6px', backgroundColor: '#21262d', borderRadius: 4, border: '1px solid #30363d', fontSize: 12 }}>Ctrl+Shift+S</kbd> (or <kbd style={{ padding: '2px 6px', backgroundColor: '#21262d', borderRadius: 4, border: '1px solid #30363d', fontSize: 12 }}>Cmd+Shift+S</kbd> on macOS). The capture popup opens with the cleaned code, source URL, page title, and nearest heading pre-filled.
+              </p>
+            </div>
+            <div>
+              <h3 style={{ fontSize: 15, margin: '0 0 4px 0', color: 'var(--text-primary, #f1f5f9)' }}>
+                2. Right-Click Context Menu
+              </h3>
+              <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary, #94a3b8)' }}>
+                Highlight text, right-click, and choose <strong>"Save to KuraCode"</strong>.
+              </p>
+            </div>
+            <div>
+              <h3 style={{ fontSize: 15, margin: '0 0 4px 0', color: 'var(--text-primary, #f1f5f9)' }}>
+                3. Floating Hover Button
+              </h3>
+              <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary, #94a3b8)' }}>
+                When hovering over code blocks (`&lt;pre&gt;&lt;code&gt;`) on supported documentation sites, click the inline <strong>Save</strong> button.
+              </p>
+            </div>
+            <div>
+              <h3 style={{ fontSize: 15, margin: '0 0 4px 0', color: 'var(--text-primary, #f1f5f9)' }}>
+                4. Dashboard Quick Save Composer
+              </h3>
+              <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary, #94a3b8)' }}>
+                From the web dashboard, paste or write code in the Quick Save card and press <kbd style={{ padding: '2px 6px', backgroundColor: '#21262d', borderRadius: 4, border: '1px solid #30363d', fontSize: 12 }}>Cmd+Enter</kbd> to save immediately.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* Keyboard Shortcuts */}
+        <section
+          style={{
+            background: 'var(--bg-surface, #14171c)',
+            border: '1px solid var(--border-subtle, rgba(255,255,255,0.08))',
+            borderRadius: 8,
+            padding: 24,
+          }}
+        >
+          <h2 style={{ fontSize: 18, margin: '0 0 16px 0', color: 'var(--text-primary, #f1f5f9)' }}>
+            Keyboard Shortcuts
+          </h2>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+            <thead>
+              <tr style={{ borderBottom: '1px solid var(--border-subtle, rgba(255,255,255,0.08))', textAlign: 'left' }}>
+                <th style={{ padding: '8px 12px', color: 'var(--text-secondary, #94a3b8)' }}>Shortcut</th>
+                <th style={{ padding: '8px 12px', color: 'var(--text-secondary, #94a3b8)' }}>Context</th>
+                <th style={{ padding: '8px 12px', color: 'var(--text-secondary, #94a3b8)' }}>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr style={{ borderBottom: '1px solid var(--border-subtle, rgba(255,255,255,0.04))' }}>
+                <td style={{ padding: '10px 12px', fontFamily: 'monospace', color: '#00b96c' }}>Ctrl/Cmd + Shift + S</td>
+                <td style={{ padding: '10px 12px' }}>Browser Extension</td>
+                <td style={{ padding: '10px 12px', color: 'var(--text-secondary, #94a3b8)' }}>Capture selected code block</td>
+              </tr>
+              <tr style={{ borderBottom: '1px solid var(--border-subtle, rgba(255,255,255,0.04))' }}>
+                <td style={{ padding: '10px 12px', fontFamily: 'monospace', color: '#00b96c' }}>Ctrl/Cmd + K</td>
+                <td style={{ padding: '10px 12px' }}>Web Dashboard</td>
+                <td style={{ padding: '10px 12px', color: 'var(--text-secondary, #94a3b8)' }}>Focus global snippet search</td>
+              </tr>
+              <tr style={{ borderBottom: '1px solid var(--border-subtle, rgba(255,255,255,0.04))' }}>
+                <td style={{ padding: '10px 12px', fontFamily: 'monospace', color: '#00b96c' }}>Ctrl/Cmd + Enter</td>
+                <td style={{ padding: '10px 12px' }}>Quick Save Composer</td>
+                <td style={{ padding: '10px 12px', color: 'var(--text-secondary, #94a3b8)' }}>Submit and save snippet</td>
+              </tr>
+              <tr>
+                <td style={{ padding: '10px 12px', fontFamily: 'monospace', color: '#00b96c' }}>Esc</td>
+                <td style={{ padding: '10px 12px' }}>Modal Dialogs</td>
+                <td style={{ padding: '10px 12px', color: 'var(--text-secondary, #94a3b8)' }}>Close modal / dismiss form</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+      </div>
+    </PageShell>
+  );
+};
+
+/* -------------------------------------------------------------
+ * 2. Changelog Page (/changelog)
+ * ------------------------------------------------------------- */
+export const ChangelogPage: React.FC<PageProps> = ({ onNavigate }) => {
+  return (
+    <PageShell
+      title="Changelog"
+      subtitle="Release notes, improvements, and updates across all KuraCode releases."
+      badge="Releases"
+      onNavigate={onNavigate}
+    >
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 32 }}>
+        {/* v0.3.4 */}
+        <section
+          style={{
+            background: 'var(--bg-surface, #14171c)',
+            border: '1px solid var(--border-subtle, rgba(255,255,255,0.08))',
+            borderRadius: 8,
+            padding: 24,
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+            <h2 style={{ fontSize: 18, margin: 0, color: 'var(--text-primary, #f1f5f9)' }}>
+              v0.3.4 — Visual Redesign, Design System Unification & Resilient Deployment
+            </h2>
+            <span style={{ fontSize: 12, color: '#00b96c', fontWeight: 600 }}>Latest Release</span>
+          </div>
+          <p style={{ fontSize: 13, color: 'var(--text-secondary, #94a3b8)', margin: '0 0 16px 0' }}>
+            November 11, 2026
+          </p>
+          <ul style={{ margin: 0, paddingLeft: 20, fontSize: 14, color: 'var(--text-secondary, #94a3b8)', display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <li>
+              <strong>Complete Dashboard Visual Redesign:</strong> Unified brand dark palette (`#0c0d10`, `#161b22`, `#00b96c`), streamlined navigation bar, redesigned User Menu popover, and eliminated clutter.
+            </li>
+            <li>
+              <strong>Quick Save Snippet Composer:</strong> Added integrated code composer on the main dashboard with syntax language tag selection and `⌘+Enter` instant saving.
+            </li>
+            <li>
+              <strong>Workspace Deletion Safeguards:</strong> Added immutable protection for Personal Space and confirmation dialog requiring the workspace name before deleting custom workspaces.
+            </li>
+            <li>
+              <strong>Standalone Vercel API Backend:</strong> Deployed `kuracode-api` with pre-bundled ES modules for rock-solid RFC 8628 authentication and health checks.
+            </li>
+            <li>
+              <strong>Dynamic Health Handlers:</strong> Replaced static placeholders with true dynamic `/healthz` clock and live `/readyz` Supabase dependency status checks.
+            </li>
+          </ul>
+        </section>
+
+        {/* v0.3.3 */}
+        <section
+          style={{
+            background: 'var(--bg-surface, #14171c)',
+            border: '1px solid var(--border-subtle, rgba(255,255,255,0.08))',
+            borderRadius: 8,
+            padding: 24,
+          }}
+        >
+          <h2 style={{ fontSize: 18, margin: '0 0 4px 0', color: 'var(--text-primary, #f1f5f9)' }}>
+            v0.3.3 — Dual-Host Extension Connectivity & Diagnostics
+          </h2>
+          <p style={{ fontSize: 13, color: 'var(--text-secondary, #94a3b8)', margin: '0 0 16px 0' }}>
+            November 10, 2026
+          </p>
+          <ul style={{ margin: 0, paddingLeft: 20, fontSize: 14, color: 'var(--text-secondary, #94a3b8)', display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <li>
+              <strong>Dual-Host Fallback Engine:</strong> Extension client probes `{appUrls.apiBaseUrl}` and seamlessly falls back to `{appUrls.appBaseUrl}`.
+            </li>
+            <li>
+              <strong>Client Connectivity Diagnostics:</strong> Built-in diagnostic export tool to inspect HTTP errors and network states.
+            </li>
+          </ul>
+        </section>
+
+        {/* v0.3.2 */}
+        <section
+          style={{
+            background: 'var(--bg-surface, #14171c)',
+            border: '1px solid var(--border-subtle, rgba(255,255,255,0.08))',
+            borderRadius: 8,
+            padding: 24,
+          }}
+        >
+          <h2 style={{ fontSize: 18, margin: '0 0 4px 0', color: 'var(--text-primary, #f1f5f9)' }}>
+            v0.3.2 — Firefox MV3 Strict Isolation & CSP Hardening
+          </h2>
+          <p style={{ fontSize: 13, color: 'var(--text-secondary, #94a3b8)', margin: '0 0 16px 0' }}>
+            November 9, 2026
+          </p>
+          <ul style={{ margin: 0, paddingLeft: 20, fontSize: 14, color: 'var(--text-secondary, #94a3b8)', display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <li>Firefox Manifest V3 compatibility without background service worker dependencies.</li>
+            <li>Content Security Policy hardened for extension storage isolation.</li>
+          </ul>
+        </section>
+
+        {/* v0.3.0 */}
+        <section
+          style={{
+            background: 'var(--bg-surface, #14171c)',
+            border: '1px solid var(--border-subtle, rgba(255,255,255,0.08))',
+            borderRadius: 8,
+            padding: 24,
+          }}
+        >
+          <h2 style={{ fontSize: 18, margin: '0 0 4px 0', color: 'var(--text-primary, #f1f5f9)' }}>
+            v0.3.0 — Initial Multi-Surface Developer Workspace
+          </h2>
+          <p style={{ fontSize: 13, color: 'var(--text-secondary, #94a3b8)', margin: '0 0 16px 0' }}>
+            November 5, 2026
+          </p>
+          <ul style={{ margin: 0, paddingLeft: 20, fontSize: 14, color: 'var(--text-secondary, #94a3b8)', display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <li>Offline-first snippet capture and local browser storage.</li>
+            <li>Heuristic cleaning engine for removing line numbers and prompts.</li>
+            <li>Workspace management, Markdown export, and optional Supabase cloud sync.</li>
+          </ul>
+        </section>
+      </div>
+    </PageShell>
+  );
+};
+
+/* -------------------------------------------------------------
+ * 3. Privacy Policy Page (/privacy)
+ * ------------------------------------------------------------- */
+export const PrivacyPage: React.FC<PageProps> = ({ onNavigate }) => {
+  return (
+    <PageShell
+      title="Privacy Policy"
+      subtitle="KuraCode is built on a local-first foundation. Your code snippets remain on your machine unless you choose to sync."
+      badge="Privacy"
+      onNavigate={onNavigate}
+    >
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 28, fontSize: 14, color: 'var(--text-secondary, #94a3b8)' }}>
+        <section
+          style={{
+            background: 'var(--bg-surface, #14171c)',
+            border: '1px solid var(--border-subtle, rgba(255,255,255,0.08))',
+            borderRadius: 8,
+            padding: 24,
+          }}
+        >
+          <h2 style={{ fontSize: 16, margin: '0 0 12px 0', color: 'var(--text-primary, #f1f5f9)' }}>
+            1. Core Privacy Principle: Local-First & Explicit Actions Only
+          </h2>
+          <p style={{ margin: '0 0 12px 0' }}>
+            All snippets, tags, collections, and preferences are stored inside your browser's isolated local storage (`chrome.storage.local` or web `localStorage`).
+          </p>
+          <ul style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <li><strong>Zero Automatic Clipboard Recording:</strong> KuraCode does NOT listen to or monitor your system clipboard in the background. Clipboard access is only requested when you explicitly click "+ Save clipboard" or paste into the capture window.</li>
+            <li><strong>No Third-Party Tracking:</strong> Zero analytics scripts, tracking beacons, advertising pixels, or telemetry collectors are included.</li>
+            <li><strong>No Selling of Data:</strong> We do not sell, rent, monetize, or trade developer code snippets or user data under any circumstances.</li>
+          </ul>
+        </section>
+
+        <section
+          style={{
+            background: 'var(--bg-surface, #14171c)',
+            border: '1px solid var(--border-subtle, rgba(255,255,255,0.08))',
+            borderRadius: 8,
+            padding: 24,
+          }}
+        >
+          <h2 style={{ fontSize: 16, margin: '0 0 12px 0', color: 'var(--text-primary, #f1f5f9)' }}>
+            2. Information We Handle
+          </h2>
+          <p style={{ margin: '0 0 10px 0' }}>
+            When you explicitly save a snippet, KuraCode saves:
+          </p>
+          <ul style={{ margin: '0 0 16px 0', paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <li>Cleaned code content and user-edited title/description</li>
+            <li>Source page domain URL and title (for citation and provenance)</li>
+            <li>Nearest heading context from the source webpage</li>
+            <li>User-created tags, timestamps, and workspace assignments</li>
+          </ul>
+          <p style={{ margin: '0 0 10px 0' }}>
+            <strong>Data We Never Collect:</strong>
+          </p>
+          <ul style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <li>Passwords, credentials, or session cookies</li>
+            <li>Payment or financial information</li>
+            <li>Full browsing history or search queries</li>
+          </ul>
+        </section>
+
+        <section
+          style={{
+            background: 'var(--bg-surface, #14171c)',
+            border: '1px solid var(--border-subtle, rgba(255,255,255,0.08))',
+            borderRadius: 8,
+            padding: 24,
+          }}
+        >
+          <h2 style={{ fontSize: 16, margin: '0 0 12px 0', color: 'var(--text-primary, #f1f5f9)' }}>
+            3. Contact for Privacy Inquiries
+          </h2>
+          <p style={{ margin: 0 }}>
+            If you have any questions regarding your data privacy or would like to request data deletion, contact us directly at <a href={`mailto:${supportEmail}`} style={{ color: '#00b96c', textDecoration: 'none' }}>{supportEmail}</a>.
+          </p>
+        </section>
+      </div>
+    </PageShell>
+  );
+};
+
+/* -------------------------------------------------------------
+ * 4. Terms of Service Page (/terms)
+ * ------------------------------------------------------------- */
+export const TermsPage: React.FC<PageProps> = ({ onNavigate }) => {
+  return (
+    <PageShell
+      title="Terms of Service"
+      subtitle="Usage conditions, licensing, and responsibilities for KuraCode."
+      badge="Legal"
+      onNavigate={onNavigate}
+    >
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 28, fontSize: 14, color: 'var(--text-secondary, #94a3b8)' }}>
+        <section
+          style={{
+            background: 'var(--bg-surface, #14171c)',
+            border: '1px solid var(--border-subtle, rgba(255,255,255,0.08))',
+            borderRadius: 8,
+            padding: 24,
+          }}
+        >
+          <h2 style={{ fontSize: 16, margin: '0 0 12px 0', color: 'var(--text-primary, #f1f5f9)' }}>
+            1. License & Usage
+          </h2>
+          <p style={{ margin: '0 0 12px 0' }}>
+            KuraCode is provided free of charge for personal, educational, and commercial development use under the permissive MIT License.
+          </p>
+          <p style={{ margin: 0 }}>
+            You retain 100% intellectual property ownership of all code snippets, notes, and metadata you create, save, or import into KuraCode.
+          </p>
+        </section>
+
+        <section
+          style={{
+            background: 'var(--bg-surface, #14171c)',
+            border: '1px solid var(--border-subtle, rgba(255,255,255,0.08))',
+            borderRadius: 8,
+            padding: 24,
+          }}
+        >
+          <h2 style={{ fontSize: 16, margin: '0 0 12px 0', color: 'var(--text-primary, #f1f5f9)' }}>
+            2. Disclaimer of Warranty
+          </h2>
+          <p style={{ margin: 0 }}>
+            KuraCode is provided "as is", without warranty of any kind, express or implied. In no event shall the authors or copyright holders be liable for any claim, damages, or other liability arising from the use of the software.
+          </p>
+        </section>
+      </div>
+    </PageShell>
+  );
+};
+
+/* -------------------------------------------------------------
+ * 5. Support Page (/support)
+ * ------------------------------------------------------------- */
+export const SupportPage: React.FC<PageProps> = ({ onNavigate }) => {
+  return (
+    <PageShell
+      title="KuraCode Support"
+      subtitle="Help center, troubleshooting guides, and direct assistance."
+      badge="Support"
+      onNavigate={onNavigate}
+    >
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 28 }}>
+        <section
+          style={{
+            background: 'var(--bg-surface, #14171c)',
+            border: '1px solid var(--border-subtle, rgba(255,255,255,0.08))',
+            borderRadius: 8,
+            padding: 24,
+          }}
+        >
+          <h2 style={{ fontSize: 16, margin: '0 0 16px 0', color: 'var(--text-primary, #f1f5f9)' }}>
+            Frequently Asked Questions
+          </h2>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 16, fontSize: 14 }}>
+            <div>
+              <h3 style={{ fontSize: 15, margin: '0 0 4px 0', color: 'var(--text-primary, #f1f5f9)' }}>
+                Do I need to create an account to use KuraCode?
+              </h3>
+              <p style={{ margin: 0, color: 'var(--text-secondary, #94a3b8)' }}>
+                No. KuraCode works completely offline out of the box. All your snippets are saved locally in your browser. Signing in is only necessary if you wish to sync workspaces across devices.
+              </p>
+            </div>
+            <div>
+              <h3 style={{ fontSize: 15, margin: '0 0 4px 0', color: 'var(--text-primary, #f1f5f9)' }}>
+                How do I export my snippets?
+              </h3>
+              <p style={{ margin: 0, color: 'var(--text-secondary, #94a3b8)' }}>
+                Open the Workspace Management dialog by clicking the gear icon or selecting "Manage Workspaces" from the workspace dropdown, then click "Export as Markdown".
+              </p>
+            </div>
+            <div>
+              <h3 style={{ fontSize: 15, margin: '0 0 4px 0', color: 'var(--text-primary, #f1f5f9)' }}>
+                Why does KuraCode strip line numbers and prompts?
+              </h3>
+              <p style={{ margin: 0, color: 'var(--text-secondary, #94a3b8)' }}>
+                Many programming blogs, documentation sites, and tutorials include gutter line numbers or shell symbols (like `$ `) in their code blocks. KuraCode's cleaner automatically removes this noise so you get ready-to-run code.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section
+          style={{
+            background: 'var(--bg-surface, #14171c)',
+            border: '1px solid var(--border-subtle, rgba(255,255,255,0.08))',
+            borderRadius: 8,
+            padding: 24,
+          }}
+        >
+          <h2 style={{ fontSize: 16, margin: '0 0 12px 0', color: 'var(--text-primary, #f1f5f9)' }}>
+            Contact Support
+          </h2>
+          <p style={{ margin: '0 0 16px 0', color: 'var(--text-secondary, #94a3b8)', fontSize: 14 }}>
+            Encountered a bug or have questions? Contact our engineering team directly:
+          </p>
+          <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
+            <a
+              href={`mailto:${supportEmail}`}
+              style={{
+                display: 'inline-block',
+                padding: '8px 18px',
+                borderRadius: 6,
+                backgroundColor: 'var(--brand-primary, #00b96c)',
+                color: '#04130a',
+                fontSize: 13,
+                fontWeight: 600,
+                textDecoration: 'none',
+              }}
+            >
+              Email {supportEmail}
+            </a>
+            <span style={{ fontSize: 13, color: 'var(--text-secondary, #94a3b8)' }}>
+              Typical response time within 48 hours.
+            </span>
+          </div>
+        </section>
+      </div>
+    </PageShell>
+  );
+};
+
+/* -------------------------------------------------------------
+ * 6. Permissions Justification Page (/permissions)
+ * ------------------------------------------------------------- */
+export const PermissionsPage: React.FC<PageProps> = ({ onNavigate }) => {
+  return (
+    <PageShell
+      title="Browser Permissions Justification"
+      subtitle="Full transparent audit of every permission requested by the KuraCode extension and its exact functional justification."
+      badge="Security"
+      onNavigate={onNavigate}
+    >
+      <section
+        style={{
+          background: 'var(--bg-surface, #14171c)',
+          border: '1px solid var(--border-subtle, rgba(255,255,255,0.08))',
+          borderRadius: 8,
+          padding: 24,
+        }}
+      >
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+          <thead>
+            <tr style={{ borderBottom: '1px solid var(--border-subtle, rgba(255,255,255,0.08))', textAlign: 'left' }}>
+              <th style={{ padding: '8px 12px', color: 'var(--text-secondary, #94a3b8)' }}>Permission</th>
+              <th style={{ padding: '8px 12px', color: 'var(--text-secondary, #94a3b8)' }}>Scope</th>
+              <th style={{ padding: '8px 12px', color: 'var(--text-secondary, #94a3b8)' }}>Exact Technical Purpose</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr style={{ borderBottom: '1px solid var(--border-subtle, rgba(255,255,255,0.04))' }}>
+              <td style={{ padding: '12px', fontFamily: 'monospace', color: '#00b96c' }}>storage</td>
+              <td style={{ padding: '12px' }}>Local sandbox</td>
+              <td style={{ padding: '12px', color: 'var(--text-secondary, #94a3b8)' }}>
+                Persist snippets, workspace definitions, and user settings inside `chrome.storage.local`.
+              </td>
+            </tr>
+            <tr style={{ borderBottom: '1px solid var(--border-subtle, rgba(255,255,255,0.04))' }}>
+              <td style={{ padding: '12px', fontFamily: 'monospace', color: '#00b96c' }}>contextMenus</td>
+              <td style={{ padding: '12px' }}>Browser UI</td>
+              <td style={{ padding: '12px', color: 'var(--text-secondary, #94a3b8)' }}>
+                Add the "Save to KuraCode" entry to the browser right-click menu when text is selected.
+              </td>
+            </tr>
+            <tr style={{ borderBottom: '1px solid var(--border-subtle, rgba(255,255,255,0.04))' }}>
+              <td style={{ padding: '12px', fontFamily: 'monospace', color: '#00b96c' }}>activeTab</td>
+              <td style={{ padding: '12px' }}>Current active tab</td>
+              <td style={{ padding: '12px', color: 'var(--text-secondary, #94a3b8)' }}>
+                Read selected code snippet, source URL, page title, and nearest heading upon explicit user shortcut or context menu click.
+              </td>
+            </tr>
+            <tr style={{ borderBottom: '1px solid var(--border-subtle, rgba(255,255,255,0.04))' }}>
+              <td style={{ padding: '12px', fontFamily: 'monospace', color: '#00b96c' }}>clipboardRead</td>
+              <td style={{ padding: '12px' }}>Clipboard access</td>
+              <td style={{ padding: '12px', color: 'var(--text-secondary, #94a3b8)' }}>
+                Allows the user to paste clipboard content directly into the capture modal via the "+ Save clipboard" button. Never polled in the background.
+              </td>
+            </tr>
+            <tr>
+              <td style={{ padding: '12px', fontFamily: 'monospace', color: '#00b96c' }}>host_permissions</td>
+              <td style={{ padding: '12px' }}>api & app domains</td>
+              <td style={{ padding: '12px', color: 'var(--text-secondary, #94a3b8)' }}>
+                Restricted to `{appUrls.apiBaseUrl}/*` and `{appUrls.appBaseUrl}/*` for RFC 8628 authentication and workspace cloud synchronization.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </PageShell>
+  );
+};
+
+/* -------------------------------------------------------------
+ * 7. Security Page (/security)
+ * ------------------------------------------------------------- */
+export const SecurityPage: React.FC<PageProps> = ({ onNavigate }) => {
+  return (
+    <PageShell
+      title="Security Disclosures & Practices"
+      subtitle="Our security standards, local sandboxing guarantees, and vulnerability reporting process."
+      badge="Security"
+      onNavigate={onNavigate}
+    >
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 28, fontSize: 14, color: 'var(--text-secondary, #94a3b8)' }}>
+        <section
+          style={{
+            background: 'var(--bg-surface, #14171c)',
+            border: '1px solid var(--border-subtle, rgba(255,255,255,0.08))',
+            borderRadius: 8,
+            padding: 24,
+          }}
+        >
+          <h2 style={{ fontSize: 16, margin: '0 0 12px 0', color: 'var(--text-primary, #f1f5f9)' }}>
+            Local Sandboxing & Isolation
+          </h2>
+          <p style={{ margin: '0 0 12px 0' }}>
+            KuraCode operates under strict Content Security Policies (CSP) and local sandbox isolation. Extension scripts run inside sandboxed contexts without access to unauthorized web resources.
+          </p>
+          <p style={{ margin: 0 }}>
+            Every production build executes automated secret-scanning audits (`scripts/verify-client-secrets.ts`) to ensure zero backend credentials, server secrets, or private keys are bundled into client assets.
+          </p>
+        </section>
+
+        <section
+          style={{
+            background: 'var(--bg-surface, #14171c)',
+            border: '1px solid var(--border-subtle, rgba(255,255,255,0.08))',
+            borderRadius: 8,
+            padding: 24,
+          }}
+        >
+          <h2 style={{ fontSize: 16, margin: '0 0 12px 0', color: 'var(--text-primary, #f1f5f9)' }}>
+            Responsible Vulnerability Disclosure
+          </h2>
+          <p style={{ margin: '0 0 16px 0' }}>
+            If you believe you have discovered a security vulnerability in KuraCode, please report it privately:
+          </p>
+          <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
+            <a
+              href="mailto:kuracode-security@proton.me"
+              style={{
+                display: 'inline-block',
+                padding: '8px 18px',
+                borderRadius: 6,
+                backgroundColor: 'var(--brand-primary, #00b96c)',
+                color: '#04130a',
+                fontSize: 13,
+                fontWeight: 600,
+                textDecoration: 'none',
+              }}
+            >
+              Email kuracode-security@proton.me
+            </a>
+            <span style={{ fontSize: 13, color: 'var(--text-secondary, #94a3b8)' }}>
+              Initial response within 48 hours.
+            </span>
+          </div>
+        </section>
+      </div>
+    </PageShell>
+  );
+};
+
+/* -------------------------------------------------------------
+ * 8. Your Data Page (/data)
+ * ------------------------------------------------------------- */
+export const DataPage: React.FC<PageProps> = ({ onNavigate }) => {
+  return (
+    <PageShell
+      title="Your Data & Rights"
+      subtitle="Complete data portability, local control, and erasure mechanisms."
+      badge="Ownership"
+      onNavigate={onNavigate}
+    >
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 28, fontSize: 14, color: 'var(--text-secondary, #94a3b8)' }}>
+        <section
+          style={{
+            background: 'var(--bg-surface, #14171c)',
+            border: '1px solid var(--border-subtle, rgba(255,255,255,0.08))',
+            borderRadius: 8,
+            padding: 24,
+          }}
+        >
+          <h2 style={{ fontSize: 16, margin: '0 0 12px 0', color: 'var(--text-primary, #f1f5f9)' }}>
+            Full Data Portability
+          </h2>
+          <p style={{ margin: '0 0 12px 0' }}>
+            You have total ownership over your data. You can export any workspace at any time as standard, formatted Markdown.
+          </p>
+          <p style={{ margin: 0 }}>
+            Because the export is standard Markdown, you can freely import your snippets into Obsidian, Notion, GitHub, or any local folder.
+          </p>
+        </section>
+
+        <section
+          style={{
+            background: 'var(--bg-surface, #14171c)',
+            border: '1px solid var(--border-subtle, rgba(255,255,255,0.08))',
+            borderRadius: 8,
+            padding: 24,
+          }}
+        >
+          <h2 style={{ fontSize: 16, margin: '0 0 12px 0', color: 'var(--text-primary, #f1f5f9)' }}>
+            Right to Deletion & Data Erasure
+          </h2>
+          <ul style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <li><strong>Local Data:</strong> Clear your browser data or uninstall the extension to permanently delete all local storage records.</li>
+            <li><strong>Snippet Deletion:</strong> Individual snippets can be moved to Trash and permanently erased.</li>
+            <li><strong>Workspace Deletion:</strong> Custom workspaces can be permanently deleted after typing the workspace name to confirm.</li>
+            <li><strong>Cloud Account Erasure:</strong> If you created a cloud account, you can request immediate and complete database deletion by contacting support.</li>
+          </ul>
+        </section>
+      </div>
+    </PageShell>
+  );
+};
+
+/* -------------------------------------------------------------
+ * 9. Interactive Demo Page (/demo)
+ * ------------------------------------------------------------- */
+export const DemoPage: React.FC<PageProps> = ({ onNavigate }) => {
+  return (
+    <PageShell
+      title="Interactive Snippet Capture Playground"
+      subtitle="Select and test KuraCode's noise-cleaning engine across different languages, line gutters, and prompts."
+      badge="Playground"
+      onNavigate={onNavigate}
+    >
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+        <div
+          style={{
+            padding: 16,
+            borderRadius: 6,
+            backgroundColor: 'rgba(0, 185, 108, 0.08)',
+            border: '1px solid rgba(0, 185, 108, 0.2)',
+            fontSize: 13,
+            color: 'var(--text-secondary, #94a3b8)',
+          }}
+        >
+          <strong style={{ color: '#00b96c' }}>How to test:</strong> Highlight any code block below and press <kbd style={{ padding: '2px 6px', backgroundColor: '#21262d', borderRadius: 4, border: '1px solid #30363d', fontSize: 12 }}>Ctrl/Cmd+Shift+S</kbd> or right-click &rarr; "Save to KuraCode". Notice how line numbers and shell prompts are stripped automatically!
+        </div>
+
+        {/* 1. JavaScript */}
+        <section
+          style={{
+            background: 'var(--bg-surface, #14171c)',
+            border: '1px solid var(--border-subtle, rgba(255,255,255,0.08))',
+            borderRadius: 8,
+            padding: 20,
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+            <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary, #f1f5f9)' }}>
+              1. JavaScript (Clean block)
+            </span>
+            <span style={{ fontSize: 11, fontFamily: 'monospace', color: '#00b96c' }}>javascript</span>
+          </div>
+          <pre style={{ margin: 0, padding: 14, backgroundColor: '#090b0e', borderRadius: 6, border: '1px solid #21262d', overflowX: 'auto', fontSize: 13, fontFamily: 'monospace', color: '#e6edf3' }}>
+            <code>{`function greet(name) {
+  const message = \`Hello, \${name}!\`;
+  console.log(message);
+  return message;
+}
+greet("KuraCode Developer");`}</code>
+          </pre>
+        </section>
+
+        {/* 2. Python with line numbers */}
+        <section
+          style={{
+            background: 'var(--bg-surface, #14171c)',
+            border: '1px solid var(--border-subtle, rgba(255,255,255,0.08))',
+            borderRadius: 8,
+            padding: 20,
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+            <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary, #f1f5f9)' }}>
+              2. Python (With Line Number Gutters)
+            </span>
+            <span style={{ fontSize: 11, fontFamily: 'monospace', color: '#00b96c' }}>python (gutter test)</span>
+          </div>
+          <pre style={{ margin: 0, padding: 14, backgroundColor: '#090b0e', borderRadius: 6, border: '1px solid #21262d', overflowX: 'auto', fontSize: 13, fontFamily: 'monospace', color: '#e6edf3' }}>
+            <code>{`1  def fibonacci(n: int) -> int:
+2      a, b = 0, 1
+3      for _ in range(n):
+4          a, b = b, a + b
+5      return a
+6  
+7  print([fibonacci(i) for i in range(10)])`}</code>
+          </pre>
+        </section>
+
+        {/* 3. SQL with $ prompts */}
+        <section
+          style={{
+            background: 'var(--bg-surface, #14171c)',
+            border: '1px solid var(--border-subtle, rgba(255,255,255,0.08))',
+            borderRadius: 8,
+            padding: 20,
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+            <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary, #f1f5f9)' }}>
+              3. SQL (With Shell $ Prompt)
+            </span>
+            <span style={{ fontSize: 11, fontFamily: 'monospace', color: '#00b96c' }}>sql (prompt test)</span>
+          </div>
+          <pre style={{ margin: 0, padding: 14, backgroundColor: '#090b0e', borderRadius: 6, border: '1px solid #21262d', overflowX: 'auto', fontSize: 13, fontFamily: 'monospace', color: '#e6edf3' }}>
+            <code>{`$ SELECT u.id, u.email, COUNT(s.id) AS snippet_count
+$ FROM users u
+$ LEFT JOIN snippets s ON s.user_id = u.id
+$ GROUP BY u.id, u.email
+$ ORDER BY snippet_count DESC;`}</code>
+          </pre>
+        </section>
+
+        {/* 4. Bash with shebang */}
+        <section
+          style={{
+            background: 'var(--bg-surface, #14171c)',
+            border: '1px solid var(--border-subtle, rgba(255,255,255,0.08))',
+            borderRadius: 8,
+            padding: 20,
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+            <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary, #f1f5f9)' }}>
+              4. Bash Script
+            </span>
+            <span style={{ fontSize: 11, fontFamily: 'monospace', color: '#00b96c' }}>bash</span>
+          </div>
+          <pre style={{ margin: 0, padding: 14, backgroundColor: '#090b0e', borderRadius: 6, border: '1px solid #21262d', overflowX: 'auto', fontSize: 13, fontFamily: 'monospace', color: '#e6edf3' }}>
+            <code>{`#!/usr/bin/env bash
+set -euo pipefail
+
+echo "Deploying verified bundle..."
+pnpm build && pnpm verify`}</code>
+          </pre>
+        </section>
+      </div>
+    </PageShell>
+  );
+};
+
+/* -------------------------------------------------------------
+ * 10. Welcome Page (/welcome)
+ * ------------------------------------------------------------- */
+export const WelcomePage: React.FC<PageProps> = ({ onNavigate }) => {
+  return (
+    <PageShell
+      title="Welcome to KuraCode"
+      subtitle="Your offline-first snippet manager and developer workspace is ready."
+      badge="Getting Started"
+      onNavigate={onNavigate}
+    >
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 24, fontSize: 14 }}>
+        <section
+          style={{
+            background: 'var(--bg-surface, #14171c)',
+            border: '1px solid var(--border-subtle, rgba(255,255,255,0.08))',
+            borderRadius: 8,
+            padding: 24,
+          }}
+        >
+          <h2 style={{ fontSize: 16, margin: '0 0 16px 0', color: 'var(--text-primary, #f1f5f9)' }}>
+            3 Steps to Supercharge Your Snippet Workflow
+          </h2>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <div style={{ display: 'flex', gap: 16 }}>
+              <div style={{ width: 28, height: 28, borderRadius: '50%', backgroundColor: '#00b96c', color: '#04130a', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 14, flexShrink: 0 }}>
+                1
+              </div>
+              <div>
+                <h3 style={{ fontSize: 15, margin: '0 0 4px 0', color: 'var(--text-primary, #f1f5f9)' }}>
+                  Pin the KuraCode Extension
+                </h3>
+                <p style={{ margin: 0, color: 'var(--text-secondary, #94a3b8)' }}>
+                  Click the puzzle icon in your browser toolbar and pin KuraCode for 1-click access to your workspace.
+                </p>
+              </div>
+            </div>
+            <div style={{ display: 'flex', gap: 16 }}>
+              <div style={{ width: 28, height: 28, borderRadius: '50%', backgroundColor: '#00b96c', color: '#04130a', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 14, flexShrink: 0 }}>
+                2
+              </div>
+              <div>
+                <h3 style={{ fontSize: 15, margin: '0 0 4px 0', color: 'var(--text-primary, #f1f5f9)' }}>
+                  Try a Capture on the Playground
+                </h3>
+                <p style={{ margin: 0, color: 'var(--text-secondary, #94a3b8)' }}>
+                  Visit the <span onClick={() => onNavigate('/demo')} style={{ color: '#00b96c', cursor: 'pointer', textDecoration: 'underline' }}>Interactive Demo</span> to test selecting code and saving with `Ctrl/Cmd+Shift+S`.
+                </p>
+              </div>
+            </div>
+            <div style={{ display: 'flex', gap: 16 }}>
+              <div style={{ width: 28, height: 28, borderRadius: '50%', backgroundColor: '#00b96c', color: '#04130a', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 14, flexShrink: 0 }}>
+                3
+              </div>
+              <div>
+                <h3 style={{ fontSize: 15, margin: '0 0 4px 0', color: 'var(--text-primary, #f1f5f9)' }}>
+                  Organize with Workspaces
+                </h3>
+                <p style={{ margin: 0, color: 'var(--text-secondary, #94a3b8)' }}>
+                  Your snippets are safely kept in your Personal Space. Create custom project workspaces whenever you want isolated collections.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <div style={{ textAlign: 'center', marginTop: 16 }}>
+          <button
+            type="button"
+            onClick={() => onNavigate('/')}
+            style={{
+              padding: '10px 24px',
+              borderRadius: 6,
+              border: 'none',
+              backgroundColor: 'var(--brand-primary, #00b96c)',
+              color: '#04130a',
+              fontSize: 14,
+              fontWeight: 600,
+              cursor: 'pointer',
+            }}
+          >
+            Go to Your Workspace
+          </button>
+        </div>
+      </div>
+    </PageShell>
+  );
+};
+
+/* -------------------------------------------------------------
+ * 11. Update Page (/update)
+ * ------------------------------------------------------------- */
+export const UpdatePage: React.FC<PageProps> = ({ onNavigate }) => {
+  return (
+    <PageShell
+      title={`What's New in KuraCode v${WEB_APP_VERSION}`}
+      subtitle="Overview of recent performance optimizations, design improvements, and backend reliability."
+      badge="Updated"
+      onNavigate={onNavigate}
+    >
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 24, fontSize: 14, color: 'var(--text-secondary, #94a3b8)' }}>
+        <section
+          style={{
+            background: 'var(--bg-surface, #14171c)',
+            border: '1px solid var(--border-subtle, rgba(255,255,255,0.08))',
+            borderRadius: 8,
+            padding: 24,
+          }}
+        >
+          <h2 style={{ fontSize: 16, margin: '0 0 12px 0', color: 'var(--text-primary, #f1f5f9)' }}>
+            Highlights in v{WEB_APP_VERSION}
+          </h2>
+          <ul style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <li>
+              <strong>Visual Redesign:</strong> Unified design tokens, refined header, and cohesive dark aesthetics across all screens.
+            </li>
+            <li>
+              <strong>Quick Save Composer:</strong> Create and tag snippets directly inside the dashboard with `⌘+Enter`.
+            </li>
+            <li>
+              <strong>Search Shortcut:</strong> Press `⌘K` or `Ctrl+K` anywhere in the dashboard to jump straight to search.
+            </li>
+            <li>
+              <strong>Safety Protections:</strong> Personal Space is locked against accidental deletion; custom workspaces require typing the workspace name to confirm.
+            </li>
+          </ul>
+        </section>
+      </div>
+    </PageShell>
+  );
+};
+
+/* -------------------------------------------------------------
+ * 12. Review Notes Page (/review)
+ * ------------------------------------------------------------- */
+export const ReviewPage: React.FC<PageProps> = ({ onNavigate }) => {
+  return (
+    <PageShell
+      title="Store Reviewer Documentation"
+      subtitle="Technical overview, permission justification, and testing guidance for store reviewers."
+      badge="Review"
+      onNavigate={onNavigate}
+    >
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 24, fontSize: 14, color: 'var(--text-secondary, #94a3b8)' }}>
+        <section
+          style={{
+            background: 'var(--bg-surface, #14171c)',
+            border: '1px solid var(--border-subtle, rgba(255,255,255,0.08))',
+            borderRadius: 8,
+            padding: 24,
+          }}
+        >
+          <h2 style={{ fontSize: 16, margin: '0 0 12px 0', color: 'var(--text-primary, #f1f5f9)' }}>
+            1. Zero-Account Functional Testing
+          </h2>
+          <p style={{ margin: '0 0 12px 0' }}>
+            KuraCode requires no account creation, credit card, or remote login to evaluate:
+          </p>
+          <ol style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <li>Load the unpacked extension in developer mode.</li>
+            <li>Navigate to the bundled demo page (`test-pages/demo.html` or `/demo`).</li>
+            <li>Highlight any code block and press `Ctrl/Cmd+Shift+S`.</li>
+            <li>Verify that line numbers or `$` prompts are cleaned, and click Save.</li>
+            <li>Open the extension popup or web dashboard to see the saved snippet.</li>
+          </ol>
+        </section>
+
+        <section
+          style={{
+            background: 'var(--bg-surface, #14171c)',
+            border: '1px solid var(--border-subtle, rgba(255,255,255,0.08))',
+            borderRadius: 8,
+            padding: 24,
+          }}
+        >
+          <h2 style={{ fontSize: 16, margin: '0 0 12px 0', color: 'var(--text-primary, #f1f5f9)' }}>
+            2. Host Permissions & Device Code Authentication
+          </h2>
+          <p style={{ margin: 0 }}>
+            The extension requests host permissions strictly for `{appUrls.apiBaseUrl}/*` and `{appUrls.appBaseUrl}/*` to perform RFC 8628 Device Authorization Grant token exchanges and sync snippets to the user's private Supabase database.
+          </p>
+        </section>
+      </div>
+    </PageShell>
+  );
+};

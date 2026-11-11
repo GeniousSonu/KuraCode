@@ -1,7 +1,7 @@
 {
-  "updated": "2026-11-11T18:48:00Z",
+  "updated": "2026-11-11T19:15:00Z",
   "version": "0.3.4",
-  "milestone": "FIX-API-REACH-001 (Root Cause Confirmed, Standalone Vercel API Configured, Pre-bundled Endpoints)",
+  "milestone": "SITE-TRUTH-001 & FIX-API-REACH-001 (Static Fake Health Eradicated, Real Dynamic Health Guards, Truth Register & Pre-rendered Informational Routes)",
   "features": {
     "total": 96,
     "verified": 74,

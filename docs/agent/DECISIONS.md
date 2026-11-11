@@ -220,4 +220,15 @@
   4. *Zero Extension Updates Needed:* Shipped extension builds (v0.3.2, v0.3.3, v0.3.4) already target `https://api.genioussonu.me` as primary backend; as soon as DNS and Vercel project deployment complete, all existing installed extensions will immediately succeed with zero client updates.
 
 
+## #22 Static Fake Health Endpoint Removal & Real Dynamic Health Guards (ADDENDUM-HEALTH-001)
+
+- Date: 2026-11-11 | Status: accepted
+- Context: Owner curl of `app.genioussonu.me/healthz` returned static `HTTP 200` with cached header `x-vercel-cache: HIT` and fixed timestamp `2026-11-11T00:00:00.000Z`, traced to static file `packages/web/public/healthz` added in commit `8353d37`. This created false positive reports of backend health while the API host was non-existent.
+- Decision:
+  1. *Complete Static File Removal:* Deleted `packages/web/public/healthz`, `packages/web/public/readyz`, `packages/web/dist/healthz`, and `packages/web/dist/readyz`, and removed static `/healthz` and `/readyz` caching headers from `packages/web/vercel.json`.
+  2. *Live Dynamic Health Handlers:* Updated serverless endpoints (`packages/api/src/server.ts`, `packages/web/api/healthz.ts`, `packages/web/api/readyz.ts`) with dynamic ISO timestamps, strict `Cache-Control: no-store, no-cache, must-revalidate`, stripping of ETag/Last-Modified/Age headers, and real Supabase database query verification with HTTP 503 on failure.
+  3. *Build Guard & Monorepo Test Assertion:* Implemented `scripts/verify-no-static-healthz.ts` to abort the build if any static health file is found, and added Vitest assertions verifying timestamp progression and HTTP 503 behavior on database failures.
+
+
+
 

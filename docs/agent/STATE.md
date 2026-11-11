@@ -35,6 +35,15 @@
    - Polished empty-state architecture: clean SVG empty-state illustration with separated, structured Quick Save snippet composer card supporting language selection, monospace syntax formatting, and `⌘+Enter` submission.
    - Replaced all emojis with accessible SVG components and standardized button sizing/padding.
    - Full responsive layout verification across 375px, 768px, 1024px, 1364px, and 1920px+ viewports with screenshots saved in `docs/agent/evidence/design/web-after/`.
+5. **Static Fake Health Eradication & Real Dynamic Handlers (`ADDENDUM-HEALTH-001`)**:
+   - Discovered and permanently deleted static fake endpoints (`packages/web/public/healthz`, `readyz`) that generated false positive health states with cached `x-vercel-cache: HIT`.
+   - Built dynamic `/healthz` clock with strict `no-store` headers and dynamic `/readyz` Supabase database dependency check (returns 503 on database down).
+   - Created build guard `scripts/verify-no-static-healthz.ts` and automated unit tests.
+6. **Live Site Truth & Informational Pages (`SITE-TRUTH-001`)**:
+   - Audited all live routes and documented findings in `docs/agent/SITE_AUDIT.md`.
+   - Authored verified claims register in `docs/agent/TRUTH_TABLE.md` and product facts in `shared/products/kuracode/facts.md`.
+   - Created 13 pre-rendered static HTML routes and client-side page views (`/docs`, `/changelog`, `/privacy`, `/terms`, `/support`, `/permissions`, `/security`, `/data`, `/demo`, `/welcome`, `/update`, `/review`).
+   - Removed external GitHub/repository links from the UI to protect repository and code privacy.
 
 ## Next Steps
 - Commit and ship release via `scripts/ship.sh`.

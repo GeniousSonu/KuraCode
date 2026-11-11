@@ -1,31 +1,28 @@
 # Security Policy
 
 ## Supported Versions
-Security fixes are provided for the latest release:
+Security fixes are provided for the latest production release branch:
 
 | Version | Supported          |
 | :------ | :----------------- |
-| 0.1.x   | :white_check_mark: |
-| < 0.1   | :x:                |
+| 0.3.x   | :white_check_mark: |
+| < 0.3   | :x:                |
 
 ---
 
 ## Reporting a Vulnerability
 
-We take the security of KuraCode very seriously. If you believe you have discovered a vulnerability or security flaw, **please do not disclose it publicly** via GitHub Issues or discussions.
+We take the security of KuraCode very seriously. If you believe you have discovered a vulnerability or security flaw, **please do not disclose it publicly**.
 
-Instead, please report vulnerabilities privately:
+Please report vulnerabilities directly and privately:
 
-1. **GitHub Security Advisory (Preferred):**  
-   Navigate to the **Security** tab of this repository and click **"Report a vulnerability"**. This creates an isolated, encrypted draft advisory.
-
-2. **Email Maintainer:**  
-   If private advisories are unavailable, send an email to the project maintainer:  
-   `kuracode-security@proton.me` or `sahinur.islam@outlook.com` with:
-   - Description of the potential vulnerability
-   - Step-by-step reproduction instructions or proof of concept (PoC)
-   - Affected browser, extension version, and operating system
-   - Any proposed remediation
+**Email Security Team:**  
+Send an encrypted or private email to:  
+`kuracode-security@proton.me` or `support@genioussonu.me` with:
+- Description of the potential vulnerability
+- Step-by-step reproduction instructions or proof of concept (PoC)
+- Affected browser, extension version, and operating system
+- Any proposed remediation
 
 ---
 
@@ -37,4 +34,4 @@ Instead, please report vulnerabilities privately:
 ---
 
 ## Secret Scanning and Protection
-This repository enforces automated secret detection via CI workflows and pre-commit checks. Never commit API keys, personal access tokens, or sensitive user environment parameters.
+This project enforces automated secret detection via local and CI pre-commit checks (`scripts/verify-client-secrets.ts`). Never commit API keys, personal access tokens, or sensitive user environment parameters.

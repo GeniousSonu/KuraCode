@@ -137,7 +137,7 @@ const prerenderedBody = `
 
     <section aria-label="Manual tester builds" style="margin-bottom: 48px;">
       <details style="background: var(--bg-surface, #14171c); border: 1px solid var(--border-subtle, rgba(255,255,255,0.08)); border-radius: 6px; padding: 12px 16px; font-size: 13px;">
-        <summary style="font-weight: 500; cursor: pointer; color: var(--text-secondary, #94a3b8); outline: none;">Manual install for testers (v0.3.0)</summary>
+        <summary style="font-weight: 500; cursor: pointer; color: var(--text-secondary, #94a3b8); outline: none;">Manual install for testers (v${version})</summary>
         <div style="margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border-subtle, rgba(255,255,255,0.08));">
           <p style="margin: 0 0 16px 0; font-size: 12px; color: var(--text-secondary, #94a3b8);">For testing only. Sideloaded extensions do not update automatically.</p>
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-bottom: 16px;">

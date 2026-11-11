@@ -3,6 +3,20 @@ import { SetupWizard } from './SetupWizard';
 import { DownloadPage } from './DownloadPage';
 import { DeviceApprove } from './DeviceApprove';
 import {
+  DocsPage,
+  ChangelogPage,
+  PrivacyPage,
+  TermsPage,
+  SupportPage,
+  PermissionsPage,
+  SecurityPage,
+  DataPage,
+  DemoPage,
+  WelcomePage,
+  UpdatePage,
+  ReviewPage,
+} from './ContentPages';
+import {
   isCloudConfigured,
   isGoogleConfigured,
   isGitHubConfigured,
@@ -468,11 +482,59 @@ export default function App() {
   }, [activeSnippets, trashSnippets, activeFilterTab, query, language]);
 
   if (currentPath === '/download') {
-    return <DownloadPage onNavigateHome={() => navigateTo('/library')} />;
+    return <DownloadPage onNavigateHome={() => navigateTo('/')} />;
   }
 
   if (currentPath.startsWith('/device')) {
-    return <DeviceApprove user={user} onNavigateHome={() => navigateTo('/library')} />;
+    return <DeviceApprove user={user} onNavigateHome={() => navigateTo('/')} />;
+  }
+
+  if (currentPath === '/docs' || currentPath.startsWith('/docs/')) {
+    return <DocsPage onNavigate={navigateTo} />;
+  }
+
+  if (currentPath === '/changelog') {
+    return <ChangelogPage onNavigate={navigateTo} />;
+  }
+
+  if (currentPath === '/privacy') {
+    return <PrivacyPage onNavigate={navigateTo} />;
+  }
+
+  if (currentPath === '/terms') {
+    return <TermsPage onNavigate={navigateTo} />;
+  }
+
+  if (currentPath === '/support') {
+    return <SupportPage onNavigate={navigateTo} />;
+  }
+
+  if (currentPath === '/permissions') {
+    return <PermissionsPage onNavigate={navigateTo} />;
+  }
+
+  if (currentPath === '/security') {
+    return <SecurityPage onNavigate={navigateTo} />;
+  }
+
+  if (currentPath === '/data') {
+    return <DataPage onNavigate={navigateTo} />;
+  }
+
+  if (currentPath === '/demo') {
+    return <DemoPage onNavigate={navigateTo} />;
+  }
+
+  if (currentPath === '/welcome') {
+    return <WelcomePage onNavigate={navigateTo} />;
+  }
+
+  if (currentPath === '/update') {
+    return <UpdatePage onNavigate={navigateTo} />;
+  }
+
+  if (currentPath === '/review' || currentPath === '/review-notes') {
+    return <ReviewPage onNavigate={navigateTo} />;
   }
 
   return (
@@ -617,6 +679,30 @@ export default function App() {
                   >
                     <ExtensionIcon size={14} />
                     <span>Browser Extension</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="dropdown-item"
+                    onClick={() => {
+                      setShowUserMenu(false);
+                      navigateTo('/docs');
+                    }}
+                  >
+                    <CodeIcon size={14} />
+                    <span>Documentation</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="dropdown-item"
+                    onClick={() => {
+                      setShowUserMenu(false);
+                      navigateTo('/support');
+                    }}
+                  >
+                    <SettingsIcon size={14} />
+                    <span>Help & Support</span>
                   </button>
 
                   <div className="dropdown-divider" />
@@ -1615,23 +1701,33 @@ export default function App() {
       {/* Footer */}
       <footer className="footer">
         <span>
-          KuraCode v{WEB_APP_VERSION} &middot; Offline-First Developer Snippet Workspace
+          &copy; {new Date().getFullYear()} KuraCode v{WEB_APP_VERSION} &middot; Offline-First Developer Snippet Workspace
         </span>
         <div className="footer-links">
           <button type="button" className="footer-link" onClick={() => navigateTo('/download')}>
             Extension
           </button>
+          <button type="button" className="footer-link" onClick={() => navigateTo('/docs')}>
+            Docs
+          </button>
+          <button type="button" className="footer-link" onClick={() => navigateTo('/changelog')}>
+            Changelog
+          </button>
+          <button type="button" className="footer-link" onClick={() => navigateTo('/privacy')}>
+            Privacy
+          </button>
+          <button type="button" className="footer-link" onClick={() => navigateTo('/terms')}>
+            Terms
+          </button>
+          <button type="button" className="footer-link" onClick={() => navigateTo('/support')}>
+            Support
+          </button>
+          <button type="button" className="footer-link" onClick={() => navigateTo('/demo')}>
+            Demo
+          </button>
           <button type="button" className="footer-link" onClick={() => setShowSetup(!showSetup)}>
             Cloud Setup
           </button>
-          <a
-            href="https://github.com/kuracode"
-            target="_blank"
-            rel="noreferrer"
-            className="footer-link"
-          >
-            Documentation
-          </a>
         </div>
       </footer>
     </div>

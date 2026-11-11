@@ -167,4 +167,32 @@ Captured directly from this office Linux workstation against live production end
 ### E. Shipped Extension Compatibility
 The shipped extension builds (v0.3.2, v0.3.3, v0.3.4) have `https://api.genioussonu.me` compiled in as their primary API backend. Once `api.genioussonu.me` is created in Cloudflare DNS pointing to the deployed API service and Vercel issues SSL, **all currently installed extensions will immediately work WITHOUT requiring an extension update**.
 
+---
+
+## 6. Addendum: Static Fake Health Endpoint Analysis & Permanent Removal
+
+### A. Discovery and Root Cause of the False Positive
+During investigation of the live production curl outputs from `app.genioussonu.me/healthz`:
+- Output: `HTTP/2 200`, body: `{"status":"ok","service":"kuracode-api","version":"0.3.3","timestamp":"2026-11-11T00:00:00.000Z"}`
+- Headers: `etag`, `last-modified`, `accept-ranges`, `content-disposition: inline; filename="healthz"`, `x-vercel-cache: HIT`, `age: 6690`, `access-control-allow-origin: *`.
+- Git Attribution: Commit `8353d37` added static mock files at `packages/web/public/healthz` and `packages/web/public/readyz`.
+- **False Positive Cause:** Vercel serves static files placed in `packages/web/public/` with top priority before evaluating route rewrites in `vercel.json`. Because the file was static, it returned a hardcoded timestamp `"2026-11-11T00:00:00.000Z"` and reported status "ok" for `kuracode-api` even when `api.genioussonu.me` was non-existent. Earlier health checks that treated this as proof of a functioning backend were **false positives**.
+
+### B. Eradication & Hardening Steps
+1. **Static Files Deleted:**
+   - Deleted `packages/web/public/healthz`
+   - Deleted `packages/web/public/readyz`
+   - Deleted compiled `packages/web/dist/healthz` and `packages/web/dist/readyz`
+   - Stripped static file header configurations from `packages/web/vercel.json`
+2. **Real Dynamic Health Handlers on API & Web:**
+   - Real `/healthz`: Evaluates clock dynamically (`new Date().toISOString()`), emits `Cache-Control: no-store, no-cache, must-revalidate`, and explicitly strips `ETag`, `Last-Modified`, and `Age` response headers.
+   - Real `/readyz`: Executes a live query to the Supabase database (`.from('workspaces').select('id', { count: 'exact', head: true })`). If database connectivity fails or credentials are invalid, it immediately returns `HTTP 503 Service Unavailable` with `status: "unhealthy"`.
+3. **Automated Guards Against Fake Endpoints:**
+   - Created `scripts/verify-no-static-healthz.ts`: Scans all public and dist directories for any static `healthz` or `readyz` files. If found, the build process exits with code 1.
+   - Added automated tests in `packages/api/test/api.test.ts`:
+     - Verifies timestamp progression across multiple requests to `/healthz` (proving dynamic generation).
+     - Confirms `Cache-Control: no-store` and absence of `ETag`.
+     - Confirms `/readyz` returns `HTTP 503` upon database failure.
+
+
 

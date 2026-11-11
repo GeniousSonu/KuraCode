@@ -24,15 +24,50 @@ describe("@kuracode/api (Liveness, Readiness, Mock OIDC, Mail Catcher)", () => {
     await new Promise<void>((resolve) => server.close(() => resolve()));
   });
 
-  it("GET /healthz returns 200 with liveness metadata", async () => {
-    const res = await fetch(`${BASE}/healthz`);
-    expect(res.status).toBe(200);
+  it("GET /healthz returns 200 with dynamic timestamp and strict no-cache headers", async () => {
+    const res1 = await fetch(`${BASE}/healthz`);
+    expect(res1.status).toBe(200);
+    expect(res1.headers.get("cache-control")).toContain("no-store");
+    expect(res1.headers.get("etag")).toBeNull();
+    expect(res1.headers.get("last-modified")).toBeNull();
+    expect(res1.headers.get("age")).toBeNull();
+    expect(res1.headers.get("x-vercel-cache")).toBeNull();
+
+    const body1 = (await res1.json()) as any;
+    expect(body1.status).toBe("ok");
+    expect(typeof body1.uptimeSeconds).toBe("number");
+    const t1 = new Date(body1.timestamp).getTime();
+
+    // Small delay to ensure timestamp progression
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    const res2 = await fetch(`${BASE}/healthz`);
+    const body2 = (await res2.json()) as any;
+    const t2 = new Date(body2.timestamp).getTime();
+    expect(t2).toBeGreaterThanOrEqual(t1);
+  });
+
+  it("GET /readyz returns 503 when database dependency fails", async () => {
+    // Point to an unreachable port to simulate database outage
+    const oldUrl = process.env.PUBLIC_SUPABASE_URL;
+    process.env.PUBLIC_SUPABASE_URL = "http://127.0.0.1:59999";
+
+    const res = await fetch(`${BASE}/readyz`);
+    expect(res.status).toBe(503);
     const body = (await res.json()) as any;
-    expect(body.status).toBe("ok");
-    expect(typeof body.uptimeSeconds).toBe("number");
+    expect(body.status).toBe("unhealthy");
+    expect(body.database.status).toBe("unhealthy");
+    expect(body.database.error).toBeDefined();
+
+    // Restore
+    if (oldUrl) process.env.PUBLIC_SUPABASE_URL = oldUrl;
+    else delete process.env.PUBLIC_SUPABASE_URL;
   });
 
   it("GET /readyz returns capability states without leaking secrets", async () => {
+    const oldDisable = process.env.DISABLE_DB_CLOUD;
+    process.env.DISABLE_DB_CLOUD = "true"; // test offline ready mode
+
     const res = await fetch(`${BASE}/readyz`);
     expect(res.status).toBe(200);
     const body = (await res.json()) as any;
@@ -43,6 +78,9 @@ describe("@kuracode/api (Liveness, Readiness, Mock OIDC, Mail Catcher)", () => {
     const rawText = JSON.stringify(body);
     expect(rawText).not.toContain("SECRET");
     expect(rawText).not.toContain("API_KEY");
+
+    if (oldDisable) process.env.DISABLE_DB_CLOUD = oldDisable;
+    else delete process.env.DISABLE_DB_CLOUD;
   });
 
   it("GET /heartbeat returns 200 alive", async () => {
