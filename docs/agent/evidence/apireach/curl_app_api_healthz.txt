@@ -1,0 +1,23 @@
+HTTP/2 500 
+access-control-allow-headers: Content-Type, Authorization, apikey, X-KuraCode-Version, X-Request-Id
+access-control-allow-methods: GET, POST, OPTIONS
+access-control-max-age: 300
+cache-control: public, max-age=0, must-revalidate
+content-type: text/plain; charset=utf-8
+date: Wed, 11 Nov 2026 13:05:32 GMT
+permissions-policy: camera=(), microphone=(), geolocation=()
+referrer-policy: strict-origin-when-cross-origin
+server: Vercel
+strict-transport-security: max-age=63072000; includeSubDomains; preload
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-vercel-cache: MISS
+x-vercel-error: FUNCTION_INVOCATION_FAILED
+x-vercel-id: bom1::4rbkf-1794402331730-7f347e3c980f
+content-length: 96
+
+A server error has occurred
+
+FUNCTION_INVOCATION_FAILED
+
+bom1::4rbkf-1794402331730-7f347e3c980f

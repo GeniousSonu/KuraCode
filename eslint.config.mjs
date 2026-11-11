@@ -14,6 +14,8 @@ export default tseslint.config(
       "**/*.map",
       "**/.agents/**",
       "**/.private*",
+      "packages/api/api/**",
+      "packages/web/api/**/*.js",
     ],
   },
   js.configs.recommended,

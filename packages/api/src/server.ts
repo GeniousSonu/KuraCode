@@ -15,95 +15,101 @@ const altchaVerifier = new AltchaCaptchaAdapter({
 const deviceAuth = new DeviceAuthManager();
 const startTime = Date.now();
 
-export function createApiServer() {
-  initSentry();
+export async function handleApiRequest(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  const proto = (req.headers["x-forwarded-proto"] as string) || "https";
+  const host = req.headers.host || `localhost:${PORT}`;
+  const url = new URL(req.url || "/", `${proto}://${host}`);
+  const method = req.method || "GET";
+  const requestId = `req_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+  res.setHeader("X-Request-Id", requestId);
+  res.setHeader("X-KuraCode-Version", API_SERVER_VERSION);
 
-  return createServer(async (req: IncomingMessage, res: ServerResponse) => {
-    const url = new URL(req.url || "/", `http://localhost:${PORT}`);
-    const method = req.method || "GET";
-    const requestId = `req_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
-    res.setHeader("X-Request-Id", requestId);
-    res.setHeader("X-KuraCode-Version", API_SERVER_VERSION);
+  const origin = req.headers.origin;
+  const isExtensionAccessibleEndpoint =
+    url.pathname === "/healthz" ||
+    url.pathname === "/readyz" ||
+    url.pathname === "/heartbeat" ||
+    url.pathname === "/api/capabilities" ||
+    url.pathname === "/api/auth/device/code" ||
+    url.pathname === "/api/auth/device/token";
 
-    const origin = req.headers.origin;
-    const isDeviceEndpoint =
-      url.pathname === "/api/auth/device/code" ||
-      url.pathname === "/api/auth/device/token" ||
-      url.pathname === "/healthz" ||
-      url.pathname === "/heartbeat";
-
-    // 1. Device-Code Endpoints: Unauthenticated, cookie-free, PKCE-bound.
-    // Accepts moz-extension://[0-9a-f-]{36}, chrome-extension://[a-p]{32}, and first-party web hosts.
-    if (isDeviceEndpoint) {
-      if (origin && isAllowedDeviceAuthOrigin(origin)) {
-        res.setHeader("Access-Control-Allow-Origin", origin);
-        res.setHeader("Vary", "Origin");
-        res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS, GET");
-        res.setHeader("Access-Control-Allow-Headers", "Content-Type, X-KuraCode-Version");
-        res.setHeader("Access-Control-Max-Age", "300");
-        // Cookie-free: never send Access-Control-Allow-Credentials
-      } else if (origin) {
-        // Disallowed origin attempting to access device endpoint
-        if (method === "OPTIONS") {
-          res.writeHead(403).end();
-          return;
-        }
-      }
-
+  // 1. Extension & Public Endpoints: Unauthenticated, cookie-free, PKCE-bound.
+  // Accepts moz-extension://[0-9a-f-]{36}, chrome-extension://[a-p]{32}, extension://, and first-party web hosts.
+  if (isExtensionAccessibleEndpoint) {
+    if (origin && isAllowedDeviceAuthOrigin(origin)) {
+      res.setHeader("Access-Control-Allow-Origin", origin);
+      res.setHeader("Vary", "Origin");
+      res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+      res.setHeader(
+        "Access-Control-Allow-Headers",
+        "Content-Type, Authorization, apikey, X-KuraCode-Version, X-Request-Id"
+      );
+      res.setHeader("Access-Control-Max-Age", "300");
+      // Cookie-free: never send Access-Control-Allow-Credentials
+    } else if (origin) {
       if (method === "OPTIONS") {
-        res.writeHead(204).end();
-        return;
-      }
-    } else {
-      // 2. All Other Endpoints: Strict first-party web app and dev server origins ONLY.
-      // Rejects extension origins and random third-party websites.
-      if (origin && isAllowedFirstPartyOrigin(origin)) {
-        res.setHeader("Access-Control-Allow-Origin", origin);
-        res.setHeader("Vary", "Origin");
-        res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS, DELETE, PUT");
-        res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, apikey, X-KuraCode-Version");
-        res.setHeader("Access-Control-Max-Age", "300");
-      } else if (origin) {
-        if (method === "OPTIONS") {
-          res.writeHead(403).end();
-          return;
-        }
-        res.writeHead(403, { "Content-Type": "application/json" });
-        res.end(JSON.stringify({ error: "Forbidden origin" }));
-        return;
-      }
-
-      if (method === "OPTIONS") {
-        res.writeHead(204).end();
+        res.writeHead(403).end();
         return;
       }
     }
 
-    // Helper: JSON response with structured auth error logging
-    const sendJson = (statusCode: number, data: unknown) => {
-      if (statusCode >= 400 && url.pathname.startsWith("/api/auth/")) {
-        console.warn(`[KuraCode API Auth Warning] requestId=${requestId} path=${url.pathname} status=${statusCode} origin=${origin || "none"}`);
+    if (method === "OPTIONS") {
+      res.writeHead(204).end();
+      return;
+    }
+  } else {
+    // 2. All Other Endpoints: Strict first-party web app and dev server origins ONLY.
+    // Rejects extension origins and random third-party websites.
+    if (origin && isAllowedFirstPartyOrigin(origin)) {
+      res.setHeader("Access-Control-Allow-Origin", origin);
+      res.setHeader("Vary", "Origin");
+      res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS, DELETE, PUT");
+      res.setHeader(
+        "Access-Control-Allow-Headers",
+        "Content-Type, Authorization, apikey, X-KuraCode-Version, X-Request-Id"
+      );
+      res.setHeader("Access-Control-Max-Age", "300");
+    } else if (origin) {
+      if (method === "OPTIONS") {
+        res.writeHead(403).end();
+        return;
       }
-      res.writeHead(statusCode, { "Content-Type": "application/json" });
-      res.end(JSON.stringify(data));
-    };
+      res.writeHead(403, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ error: "Forbidden origin" }));
+      return;
+    }
 
-    // Helper: Parse JSON body
-    const parseBody = async (): Promise<any> => {
-      return new Promise((resolve) => {
-        let body = "";
-        req.on("data", (chunk) => (body += chunk));
-        req.on("end", () => {
-          try {
-            resolve(body ? JSON.parse(body) : {});
-          } catch {
-            resolve({});
-          }
-        });
+    if (method === "OPTIONS") {
+      res.writeHead(204).end();
+      return;
+    }
+  }
+
+  // Helper: JSON response with structured auth error logging
+  const sendJson = (statusCode: number, data: unknown) => {
+    if (statusCode >= 400 && url.pathname.startsWith("/api/auth/")) {
+      console.warn(`[KuraCode API Auth Warning] requestId=${requestId} path=${url.pathname} status=${statusCode} origin=${origin || "none"}`);
+    }
+    res.writeHead(statusCode, { "Content-Type": "application/json" });
+    res.end(JSON.stringify(data));
+  };
+
+  // Helper: Parse JSON body
+  const parseBody = async (): Promise<any> => {
+    return new Promise((resolve) => {
+      let body = "";
+      req.on("data", (chunk) => (body += chunk));
+      req.on("end", () => {
+        try {
+          resolve(body ? JSON.parse(body) : {});
+        } catch {
+          resolve({});
+        }
       });
-    };
+    });
+  };
 
-    // --- 1. HEALTH & READINESS ENDPOINTS ---
+  // --- 1. HEALTH & READINESS ENDPOINTS ---
     if (url.pathname === "/healthz") {
       return sendJson(200, {
         status: "ok",
@@ -368,7 +374,11 @@ export function createApiServer() {
 
     // Not found
     return sendJson(404, { error: "Endpoint not found" });
-  });
+}
+
+export function createApiServer() {
+  initSentry();
+  return createServer(handleApiRequest);
 }
 
 // Start if executed directly

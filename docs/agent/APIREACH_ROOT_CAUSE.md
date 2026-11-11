@@ -94,3 +94,77 @@ c61ccc85a410b0a4.vercel-dns-017.com has address 216.198.79.1
 < (Zero Access-Control-Allow-Origin header present!)
 ```
 
+---
+
+## 5. Step 1 Inventory & Root Cause Confirmation (Live Host Verification)
+
+Captured directly from this office Linux workstation against live production endpoints:
+
+### A. Exact Domain Resolution & Dig Outputs
+1. **`api.genioussonu.me`**:
+   - `dig +short api.genioussonu.me`: `(empty)`
+   - Status: `NXDOMAIN` (0 answer records)
+   - `curl -ivs https://api.genioussonu.me/healthz`: `curl: (6) Could not resolve host: api.genioussonu.me`
+2. **`app.genioussonu.me`**:
+   - `dig +short app.genioussonu.me`:
+     ```text
+     c61ccc85a410b0a4.vercel-dns-017.com.
+     64.29.17.65
+     216.198.79.65
+     ```
+   - Status: `NOERROR` (active Vercel CNAME)
+   - `curl -ivs https://app.genioussonu.me/healthz`: `HTTP/2 200` (static pre-rendered health endpoint)
+   - `curl -ivs https://app.genioussonu.me/api/healthz`: `HTTP/2 500` (`FUNCTION_INVOCATION_FAILED` due to unbundled TypeScript in serverless function)
+3. **`kuracode.genioussonu.me`**:
+   - `dig +short kuracode.genioussonu.me`: `(empty)`
+   - Status: `NXDOMAIN`
+4. **`www.genioussonu.me`**:
+   - `dig +short www.genioussonu.me`:
+     ```text
+     21f73720498b6a72.vercel-dns-017.com.
+     216.198.79.1
+     64.29.17.1
+     ```
+   - Status: `NOERROR`
+5. **`genioussonu.me`** (apex):
+   - `dig +short genioussonu.me`: `216.198.79.1`
+   - Status: `NOERROR`
+
+### B. Cloudflare DNS Configuration
+- **Zone:** `genioussonu.me`
+- **Nameservers:** `addyson.ns.cloudflare.com.`, `damien.ns.cloudflare.com.`
+- **Existing Records:**
+  - `app` -> CNAME `cname.vercel-dns.com` (DNS only / grey cloud)
+  - `www` -> CNAME `cname.vercel-dns.com` (DNS only / grey cloud)
+  - `@` -> A `216.198.79.1` (DNS only / grey cloud)
+  - `api` -> **MISSING** (No record in Cloudflare)
+  - `kuracode` -> **MISSING** (No record in Cloudflare)
+
+### C. Vercel Projects & Monorepo Infrastructure
+1. **Existing Web Project:**
+   - Name: `kuracode-web` (`prj_Y2R2JCtWuXW716zyFMI04SXGCHkq`)
+   - Team: `kuracodeofficial-3716` (`team_Zk3UelvnClGxZZOv9pSxKQ2k`)
+   - Repo: `GeniousSonu/KuraCode` (branch `main`)
+   - Root Directory: `packages/web`
+   - Assigned Domain: `app.genioussonu.me`
+2. **Dedicated API Standalone Project Configuration:**
+   - Name: `kuracode-api`
+   - Framework Preset: `Other`
+   - Root Directory: `packages/api`
+   - Build Command: `pnpm run build`
+   - Install Command: `pnpm install --frozen-lockfile`
+   - Node Engine: `22.x` (`.nvmrc`: `22.14.0`)
+   - Output Handler: `packages/api/api/index.js` (pre-bundled via `esbuild` to prevent any runtime module resolution failure)
+   - Assigned Domain: `api.genioussonu.me`
+
+### D. Everywhere the API Host is Compiled or Configured
+1. **`packages/config/src/schema.ts`**: `API_BASE_URL: z.string().url().default("https://api.genioussonu.me")`
+2. **`packages/config/src/urls.ts`**: Fallback and production host resolution `https://api.genioussonu.me`
+3. **`packages/extension/src/shared/auth.ts`**: Dual-host resilient client targeting `api.genioussonu.me` with fallback to `app.genioussonu.me`
+4. **`.env.example` & `.env.local`**: `PUBLIC_API_URL="https://api.genioussonu.me"`
+5. **`docs/agent/GOLIVE.md` & `docs/setup/08-uptimerobot.md`**: Monitors defined for `https://api.genioussonu.me/healthz` and `https://api.genioussonu.me/readyz`
+
+### E. Shipped Extension Compatibility
+The shipped extension builds (v0.3.2, v0.3.3, v0.3.4) have `https://api.genioussonu.me` compiled in as their primary API backend. Once `api.genioussonu.me` is created in Cloudflare DNS pointing to the deployed API service and Vercel issues SSL, **all currently installed extensions will immediately work WITHOUT requiring an extension update**.
+
+

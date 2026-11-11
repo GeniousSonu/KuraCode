@@ -1,0 +1,27 @@
+--- dig www.genioussonu.me ---
+
+; <<>> DiG 9.20.24-1ubuntu0.5-Ubuntu <<>> www.genioussonu.me
+;; global options: +cmd
+;; Got answer:
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 24864
+;; flags: qr rd ra; QUERY: 1, ANSWER: 3, AUTHORITY: 0, ADDITIONAL: 1
+
+;; OPT PSEUDOSECTION:
+; EDNS: version: 0, flags:; udp: 65494
+;; QUESTION SECTION:
+;www.genioussonu.me.		IN	A
+
+;; ANSWER SECTION:
+www.genioussonu.me.	300	IN	CNAME	21f73720498b6a72.vercel-dns-017.com.
+21f73720498b6a72.vercel-dns-017.com. 300 IN A	64.29.17.1
+21f73720498b6a72.vercel-dns-017.com. 300 IN A	216.198.79.1
+
+;; Query time: 225 msec
+;; SERVER: 127.0.0.53#53(127.0.0.53) (UDP)
+;; WHEN: Wed Nov 11 18:35:31 IST 2026
+;; MSG SIZE  rcvd: 128
+
+--- dig +short www.genioussonu.me ---
+21f73720498b6a72.vercel-dns-017.com.
+216.198.79.1
+64.29.17.1

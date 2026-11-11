@@ -53,11 +53,32 @@ bash scripts/post-deploy-smoke.sh
 ```
 *Expected:* Resolves to `cname.vercel-dns.com` and your verification token.
 
-### Vercel Custom Domain Action (FIX-DEVICECODE-001):
-If routing `api.genioussonu.me` through Vercel:
-1. In Vercel dashboard: Project `kuracode-web` -> Settings -> Domains.
-2. Add `api.genioussonu.me`.
-3. Ensure DNS status is Valid (or deploy `packages/api` to Railway/Render and point CNAME `api` to that service).
+### Vercel Deployment & Custom Domain Action (FIX-API-REACH-001):
+To make `api.genioussonu.me` answer live requests, choose either option in your Vercel Dashboard:
+- **Option A (Dedicated API Project - Recommended):**
+  1. In [Vercel Dashboard](https://vercel.com/dashboard), click **Add New... > Project**.
+  2. Select repository `GeniousSonu/KuraCode`.
+  3. In Project Settings:
+     - **Project Name:** `kuracode-api`
+     - **Framework Preset:** `Other` (or None)
+     - **Root Directory:** Edit -> select `packages/api`
+     - **Build Command:** `pnpm run build`
+     - **Install Command:** `pnpm install --frozen-lockfile`
+     - **Node.js Version:** `22.x`
+  4. Click **Deploy**.
+  5. Once deployed, go to **Settings > Domains**, enter `api.genioussonu.me`, and click **Add**.
+- **Option B (Direct Routing via `kuracode-web`):**
+  1. In Vercel dashboard: Project `kuracode-web` -> **Settings > Domains**.
+  2. Enter `api.genioussonu.me` and click **Add**.
+  3. Both projects now contain pre-bundled serverless API handlers with identical full CORS and RFC 8628 device authorization routes.
+
+### Cloudflare DNS Configuration for `api.genioussonu.me`:
+In Cloudflare Dashboard (**DNS > Records**):
+- **Type:** `CNAME`
+- **Name:** `api`
+- **Target:** `cname.vercel-dns.com`
+- **Proxy status:** **DNS only (Gray Cloud)** — *Crucial: do NOT turn on Orange Cloud*.
+- **TTL:** `Auto`
 
 ### Error & Fix:
 - *Error:* `Error 1000: DNS points to prohibited IP` or Vercel shows `Invalid Configuration`.

@@ -209,3 +209,15 @@
   6. *Iconography & Affordance Standardization:* Replaced all emojis (🔥, ☁️, ⚡, 🧩, 📋, ⚙, ◧) with clean, accessible SVG components with standardized button heights and hover states.
 
 
+## #21 Standalone Vercel API Backend Deployment & Pre-bundled Serverless Handlers (FIX-API-REACH-001 Update)
+
+- Date: 2026-11-11 | Status: accepted
+- Context: Owner confirmed with live `dig` and `curl` that `api.genioussonu.me` has no DNS record (`NXDOMAIN`, curl exit code 6: "Could not resolve host"). The root cause is that `packages/api` was never deployed to cloud infrastructure. Additionally, `app.genioussonu.me/api/healthz` threw HTTP 500 `FUNCTION_INVOCATION_FAILED` on Vercel because `@vercel/node` attempted to run unbundled TypeScript files importing raw `.ts` extensions and monorepo workspace packages.
+- Decision:
+  1. *Standalone Vercel API Architecture (`kuracode-api`):* Created `packages/api/vercel.json`, `packages/api/src/vercel.ts` adapter, pinned Node 22 (`.nvmrc`), and configured `pnpm run build` using `esbuild` to produce a self-contained, pre-bundled `packages/api/api/index.js` (881 KB) that runs directly on Vercel Serverless Functions with zero external resolution failures.
+  2. *Dual-Host Fallback Pre-bundling (`packages/web`):* Added `build:api` in `packages/web` using `esbuild` to pre-bundle all serverless functions (`api/healthz.js`, `api/readyz.js`, `api/capabilities.js`, `api/auth/device/*.js`), eliminating the `FUNCTION_INVOCATION_FAILED` bug on `app.genioussonu.me` completely.
+  3. *Exact Cloudflare DNS Configuration:* Owner must add single CNAME in Cloudflare for `genioussonu.me` zone: `api` -> `cname.vercel-dns.com` (DNS only / Gray Cloud).
+  4. *Zero Extension Updates Needed:* Shipped extension builds (v0.3.2, v0.3.3, v0.3.4) already target `https://api.genioussonu.me` as primary backend; as soon as DNS and Vercel project deployment complete, all existing installed extensions will immediately succeed with zero client updates.
+
+
+

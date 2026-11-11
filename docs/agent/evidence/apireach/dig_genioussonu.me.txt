@@ -1,0 +1,23 @@
+--- dig genioussonu.me ---
+
+; <<>> DiG 9.20.24-1ubuntu0.5-Ubuntu <<>> genioussonu.me
+;; global options: +cmd
+;; Got answer:
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 38905
+;; flags: qr rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1
+
+;; OPT PSEUDOSECTION:
+; EDNS: version: 0, flags:; udp: 65494
+;; QUESTION SECTION:
+;genioussonu.me.			IN	A
+
+;; ANSWER SECTION:
+genioussonu.me.		300	IN	A	216.198.79.1
+
+;; Query time: 71 msec
+;; SERVER: 127.0.0.53#53(127.0.0.53) (UDP)
+;; WHEN: Wed Nov 11 18:35:31 IST 2026
+;; MSG SIZE  rcvd: 59
+
+--- dig +short genioussonu.me ---
+216.198.79.1

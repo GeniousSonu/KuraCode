@@ -314,6 +314,19 @@ describe("@kuracode/api (Liveness, Readiness, Mock OIDC, Mail Catcher)", () => {
     });
     expect(firstPartyRes.status).toBe(204);
     expect(firstPartyRes.headers.get("access-control-allow-origin")).toBe(firstPartyOrigin);
+
+    // 6. Extension origins on /readyz and /api/capabilities
+    const readyzRes = await fetch(`${BASE}/readyz`, {
+      headers: { Origin: mozOrigin },
+    });
+    expect(readyzRes.status).toBe(200);
+    expect(readyzRes.headers.get("access-control-allow-origin")).toBe(mozOrigin);
+
+    const capsRes = await fetch(`${BASE}/api/capabilities`, {
+      headers: { Origin: chromeOrigin },
+    });
+    expect(capsRes.status).toBe(200);
+    expect(capsRes.headers.get("access-control-allow-origin")).toBe(chromeOrigin);
   });
 });
 

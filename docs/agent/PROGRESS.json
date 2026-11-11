@@ -1,18 +1,18 @@
 {
-  "updated": "2026-11-11T15:10:00Z",
+  "updated": "2026-11-11T18:48:00Z",
   "version": "0.3.4",
-  "milestone": "RELEASE-v0.3.4 COMPLETE (Web App Redesign, Resilient Auth, & Workspace Deletion Protection)",
+  "milestone": "FIX-API-REACH-001 (Root Cause Confirmed, Standalone Vercel API Configured, Pre-bundled Endpoints)",
   "features": {
     "total": 96,
-    "verified": 72,
+    "verified": 74,
     "hardened": 8,
-    "not_started": 16
+    "not_started": 14
   },
   "lastGreenCommit": "HEAD",
   "gates": {
     "lint": "pass (0 errors, 0 warnings)",
     "types": "pass (5 packages + root)",
-    "unit": "pass (177/177)",
+    "unit": "pass (191/191)",
     "e2e": "pass (34/34)",
     "build_chrome": "pass",
     "build_firefox": "pass",
@@ -25,15 +25,16 @@
     "prod_audit": "pass (0 vulnerabilities)",
     "doctor": "pass (13/13)",
     "defects_regression": "pass (all defects resolved)",
-    "version_consistency": "pass (all surfaces at v0.3.2)"
+    "version_consistency": "pass (all surfaces at v0.3.4)"
   },
   "packageManager": "pnpm@12.16.1",
   "nodeVersion": "22.23.2",
   "deployment": {
-    "vercel": "Root Directory packages/web, Vite preset, security headers, live at kuracode-web.vercel.app",
+    "vercelWeb": "Root Directory packages/web, Vite preset, security headers, live at kuracode-web.vercel.app & app.genioussonu.me",
+    "vercelApi": "Root Directory packages/api, pre-bundled api/index.js, security headers, CNAME api.genioussonu.me",
     "googleOAuth": "Client ID added to Vercel env, Supabase bridge callback configured",
-    "supabase": "PostgreSQL 16, 10 tables created with RLS enabled",
-    "customDomain": "app.genioussonu.me via Cloudflare DNS (DNS-only CNAME to cname.vercel-dns.com)",
+    "supabase": "PostgreSQL 16, 11 tables created with RLS enabled",
+    "customDomain": "app.genioussonu.me & api.genioussonu.me via Cloudflare DNS (DNS-only CNAME to cname.vercel-dns.com)",
     "cloudflarePages": "Single-page application fallback via packages/web/public/_redirects"
   },
   "pipeline": {

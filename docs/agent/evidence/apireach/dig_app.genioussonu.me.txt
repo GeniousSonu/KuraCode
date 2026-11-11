@@ -1,0 +1,30 @@
+--- dig app.genioussonu.me ---
+
+; <<>> DiG 9.20.24-1ubuntu0.5-Ubuntu <<>> app.genioussonu.me
+;; global options: +cmd
+;; Got answer:
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 61618
+;; flags: qr rd ra; QUERY: 1, ANSWER: 3, AUTHORITY: 1, ADDITIONAL: 1
+
+;; OPT PSEUDOSECTION:
+; EDNS: version: 0, flags:; udp: 65494
+;; QUESTION SECTION:
+;app.genioussonu.me.		IN	A
+
+;; ANSWER SECTION:
+app.genioussonu.me.	123	IN	CNAME	c61ccc85a410b0a4.vercel-dns-017.com.
+c61ccc85a410b0a4.vercel-dns-017.com. 123 IN A	64.29.17.65
+c61ccc85a410b0a4.vercel-dns-017.com. 123 IN A	216.198.79.65
+
+;; AUTHORITY SECTION:
+vercel-dns-017.com.	123	IN	SOA	ns1.vercel-dns-017.com. awsdns-hostmaster.amazon.com. 1 3600 900 1209600 900
+
+;; Query time: 0 msec
+;; SERVER: 127.0.0.53#53(127.0.0.53) (UDP)
+;; WHEN: Wed Nov 11 18:35:30 IST 2026
+;; MSG SIZE  rcvd: 193
+
+--- dig +short app.genioussonu.me ---
+c61ccc85a410b0a4.vercel-dns-017.com.
+216.198.79.65
+64.29.17.65
