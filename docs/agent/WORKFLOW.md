@@ -125,6 +125,20 @@ pnpm finish
 pnpm ship "feat(scope): completed task description"
 ```
 
+### Windows 11 Workstation Instructions
+On Windows machines, invoke bash-based gates using Git Bash or use the native PowerShell equivalent:
+```powershell
+# Native PowerShell full verification gate
+powershell -ExecutionPolicy Bypass -File scripts/verify.ps1
+
+# Or via Git Bash
+& "D:\Git\bin\bash.exe" scripts/verify.sh
+```
+
+### Golden Rule of Multi-Machine Collaboration
+> **"Never edit the same task on two machines at once."**  
+> Always register and claim the target task in the cross-project agent directory (`AGENTS.md` and `projects/kuracode-extension/AGENTS.md`) before beginning work, and release all claims with `pnpm finish` before leaving the workstation.
+
 ### Machine Secrets & Untracked Files Checklist
 Gitignored files (`.env.local`, API tokens, private keys) **never** travel through git. When switching machines, ensure the local `.env.local` contains:
 

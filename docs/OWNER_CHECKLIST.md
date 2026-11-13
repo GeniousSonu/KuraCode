@@ -7,25 +7,19 @@ This document provides the exact, numbered, ordered actions the repository owner
 
 ---
 
-## 0. Home Windows PC — Crash Recovery Check (OWNER_MUST_DO)
+## 0. Home Windows PC — Synchronization & Safeguards (COMPLETED & SAFEGUARDS)
 
-If the Home PC shut down unexpectedly, open PowerShell in each repository folder (`KuraCode`, `Portfolio`, `.private`) on Windows and execute:
+TASK `SYNC-WIN-001` completed full synchronization across Windows 11 and Ubuntu Office workstations. All local and remote commits are reconciled and verified on `main`.
 
-```powershell
-# 1. Inspect status and reflog
-git status
-git stash list
-git log --oneline origin/main..HEAD
-
-# 2. Checkpoint any unpushed work safely to a recovery branch
-git switch -c wip/home-recover-20261109
-git add -A
-git commit -m "wip: recover work from home pc"
-git push -u origin wip/home-recover-20261109
-```
-*Note: Never add `.env`, tokens, or private keys to git.*
-
-Once pushed, notify the agent on this workstation to fetch and cleanly merge your branch.
+### Recommended Ongoing Machine Safeguards:
+1. **Keep Projects Outside Cloud Folders**: Ensure repositories remain on local physical drives (e.g. `G:\Code-Works\`), never inside OneDrive, Dropbox, Google Drive, or synced Documents/Desktop folders which corrupt `.git` index and `node_modules`.
+2. **Enable Windows Long Paths**: Run in PowerShell as administrator:
+   ```powershell
+   git config --global core.longpaths true
+   New-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem" -Name "LongPathsEnabled" -Value 1 -PropertyType DWORD -Force
+   ```
+3. **Turn on GitHub Secret Scanning & Push Protection**: In GitHub repository settings -> **Code security and analysis**, enable *Secret scanning* and *Push protection*.
+4. **Enable Branch Protection on `main`**: Require pull request reviews, status checks (`verify:fast`), and block force pushes.
 
 ---
 

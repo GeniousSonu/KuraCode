@@ -1,49 +1,33 @@
-# KuraCode State (updated: 2026-11-11T15:10:00Z — RELEASE-v0.3.4)
+# KuraCode State (updated: 2026-11-14T00:10:00Z — SYNC-WIN-001)
 
 ## Snapshot
-- Product: **KuraCode** (version **v0.3.4**) | Dashboard Redesign, Resilient API Client, & Workspace Protection.
-- Active Machine: Ubuntu Office PC (`dayshift`). Clean tree.
-- Working Tree Status: Ready for release ship. Branch: `main`.
+- Product: **KuraCode** (version **v0.3.4**) | Fully synchronized Windows 11 + Ubuntu Office PC.
+- Active Machine: Windows 11 PC (`nightshift`). Clean tree, up to date with `origin/main`.
+- Working Tree Status: Synchronized & verified. Pushed to remote. Branch: `main`.
 - Verified Artifacts (v0.3.4):
-  - `release/kuracode-chrome-0.3.4.zip`
-  - `release/kuracode-edge-0.3.4.zip`
-  - `release/kuracode-firefox-0.3.4.zip`
-  - `release/kuracode-source-0.3.4.zip`
-  - `release/SHA256SUMS.txt`
-- Last Green Gate: Full verification gate PASSED (lint, typecheck 5 pkgs, unit 191/191, Playwright 34/34, web-ext 0 errors, secret scans clean, 0 prod audit vulns).
-- Node: **v22.23.2** (LTS) | pnpm: **12.16.1** | Playwright Chromium & Firefox ready.
+  - `release/kuracode-chrome-0.3.4.zip` (SHA verified)
+  - `release/kuracode-edge-0.3.4.zip` (SHA verified)
+  - `release/kuracode-firefox-0.3.4.zip` (SHA verified)
+  - `release/kuracode-source-0.3.4.zip` (AMO source bundle verified)
+  - `release/SHA256SUMS.txt` (5 items)
+- Last Green Gate: Full verification gate PASSED (199 unit tests across 5 packages, 34/34 Playwright e2e, web-ext lint, client secret scans clean, target-correct manifests, zero fake health).
+- Node: **v24.14.1** | pnpm: **12.16.1** | Git Bash & PowerShell verification ready.
 
-## Tasks Completed in v0.3.3 (TASK FIX-API-REACH-001 & AUDIT-DESIGN-001)
-1. **Live Production Host Evidence & Root Cause (`docs/agent/APIREACH_ROOT_CAUSE.md`)**:
-   - Probe evidence captured in `docs/agent/evidence/apireach/`: `api.genioussonu.me` returned NXDOMAIN (DNS record missing), while `app.genioussonu.me` returned HTML SPA fallback without CORS headers on `/api/*`.
-   - Browser reproduction script `scripts/reproduce-apireach-browser.ts` reproduced exact `TypeError: NetworkError` (`statusClass: "blocked"`).
-2. **Dual-Host Resilient Client & Vercel Serverless API**:
-   - Added centralized CORS middleware `packages/config/src/cors.ts` and deployed serverless API routes in `packages/web/api/` (`/api/auth/device/code`, `/api/auth/device/session`, `/api/auth/device/token`, `/healthz`, `/readyz`).
-   - Extension client attempts primary host (`api.genioussonu.me`) with transparent fallback to web app host (`app.genioussonu.me`).
-   - Removed blocking pre-flight connectivity check from `startDeviceCodeFlow()`; direct attempt made with diagnostics only on full failure.
-   - Zero extension manifest permission changes.
-3. **Server-Enforced Workspace Deletion with Personal Space Protection (`WSDELETE-001`)**:
-   - Migration `docs/setup/supabase-migration-WSDELETE-001.sql`: added `is_personal` and `deleted_at`, database trigger preventing deletion of Personal Space (error `P0001`), owner-only permissions, 14-day soft-delete grace period with restore, and cascading soft-delete of snippets and revocation of invites/share codes.
-   - Danger Zone added to Extension and Web App UI: snippet/member counts, "Export first" (JSON/Markdown), and confirmation by typing exact workspace name.
-   - Recently Deleted Workspaces Trash view with days remaining countdown and 1-click restore.
-   - RLS and unit test coverage in `packages/adapters/test/rls-policies.test.ts` and `packages/extension/test/workspace-isolation.test.ts`.
-4. **Complete UI/UX Design Audit & Major Visual Redesign (`AUDIT-DESIGN-001`)**:
-   - Redesigned KuraCode Web App dashboard (`packages/web/src/App.tsx`, `packages/web/src/styles/app.css`, `packages/web/src/styles/tokens.css`, `packages/web/src/components/Icons.tsx`).
-   - Replaced competing multi-color palette (gold, cyan, blue, arbitrary greys) with a unified dark developer design system: brand mint/emerald (`#00b96c`), dark surfaces (`#0d1117`, `#161b22`, `#21262d`), and subtle borders (`#30363d`).
-   - Streamlined top navigation: removed cluttering technical badges (`Cloud Connected` pill, `🔥 Firebase` badge, standalone `Service Status` button) and consolidated account controls, service status, and extension download links into a clean User Avatar dropdown popover.
-   - Integrated search & filter toolbar: search input with embedded SVG search icon and `<kbd>⌘K</kbd>` shortcut badge, connected segmented pill tabs (`All`, `Unsorted`, language filters, `Trash`) with counts.
-   - Polished empty-state architecture: clean SVG empty-state illustration with separated, structured Quick Save snippet composer card supporting language selection, monospace syntax formatting, and `⌘+Enter` submission.
-   - Replaced all emojis with accessible SVG components and standardized button sizing/padding.
-   - Full responsive layout verification across 375px, 768px, 1024px, 1364px, and 1920px+ viewports with screenshots saved in `docs/agent/evidence/design/web-after/`.
-5. **Static Fake Health Eradication & Real Dynamic Handlers (`ADDENDUM-HEALTH-001`)**:
-   - Discovered and permanently deleted static fake endpoints (`packages/web/public/healthz`, `readyz`) that generated false positive health states with cached `x-vercel-cache: HIT`.
-   - Built dynamic `/healthz` clock with strict `no-store` headers and dynamic `/readyz` Supabase database dependency check (returns 503 on database down).
-   - Created build guard `scripts/verify-no-static-healthz.ts` and automated unit tests.
-6. **Live Site Truth & Informational Pages (`SITE-TRUTH-001`)**:
-   - Audited all live routes and documented findings in `docs/agent/SITE_AUDIT.md`.
-   - Authored verified claims register in `docs/agent/TRUTH_TABLE.md` and product facts in `shared/products/kuracode/facts.md`.
-   - Created 13 pre-rendered static HTML routes and client-side page views (`/docs`, `/changelog`, `/privacy`, `/terms`, `/support`, `/permissions`, `/security`, `/data`, `/demo`, `/welcome`, `/update`, `/review`).
-   - Removed external GitHub/repository links from the UI to protect repository and code privacy.
+## Tasks Synchronized in SYNC-WIN-001
+1. **Machine Synchronization & History Integration**:
+   - Rebased 17 office Ubuntu commits (`03e4482`..`d83dbe7` covering v0.3.1 through v0.3.4) cleanly onto local main.
+   - Preserved Windows desktop companion work (`packages/desktop/`, benchmark, sync conformance fixtures) on `wip/win-20261113-2341` and cherry-picked cleanly onto `main`.
+   - Reconciled `.private` cross-project hub with `Portfolio/.private` and re-executed bootstrap (`bootstrap.ps1` -Project kuracode-extension).
+2. **Hygiene & OS Parity Fixes**:
+   - Fixed Windows missing executable bits (`100755`) on `scripts/doctor.sh`, `scripts/resume.sh`, `scripts/verify.sh`, and `bootstrap.sh`.
+   - Updated `.gitattributes` with explicit text/eol rules (CRLF for `.ps1`/`.bat`, LF for source/scripts/JSON/SQL/Markdown).
+   - Replaced fragile shell python invocation in `scripts/verify.sh` with universal `node` assertion.
+   - Created native Windows `scripts/verify.ps1` fallback.
+3. **Safety Backups Outside Repositories**:
+   - Complete backups in `G:\backups\sync-win-001-20261113\`: verified git bundles (`KuraCode.bundle`, `Portfolio.bundle`, `KuraCode-private.bundle`), copies of all `.git` dirs, and tar.gz worktrees.
+4. **Desktop Native Core (DESKTOP-EXEC-001)**:
+   - Native companion (`packages/desktop`) with SQLite 3.51 FTS5, HLC sync client, single-instance lock, safeStorage tokens, and tray app passing all 20 desktop unit tests.
 
 ## Next Steps
-- Commit and ship release via `scripts/ship.sh`.
+- Implement Desktop Packaging (M7: NSIS installer, AppImage, .deb, .rpm) and distribution manifests on `updates.genioussonu.me`.
+- Await owner Cloudflare CNAME record for `api` -> `cname.vercel-dns.com`.

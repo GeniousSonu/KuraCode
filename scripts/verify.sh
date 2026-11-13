@@ -59,21 +59,24 @@ step "web-ext lint (Firefox output)"
 node scripts/web-ext-lint.mjs packages/extension/.output/firefox-mv3
 
 step "Firefox manifest must not be a Chrome manifest (guarded web-ext)"
-python3 - <<'PY'
-import json,sys,os,subprocess
-for t,d in [("chrome","chrome-mv3"),("firefox","firefox-mv3")]:
-    p=f"packages/extension/.output/{d}/manifest.json"
-    m=json.load(open(p))
-    if t=="firefox":
-        g=m.get("browser_specific_settings",{}).get("gecko",{})
-        assert g.get("id"), "firefox manifest missing gecko.id"
-        assert isinstance(m.get("background",{}).get("scripts"),list), "firefox background must use scripts"
-        assert "service_worker" not in m.get("background",{}), "firefox manifest must not use service_worker"
-        assert isinstance(g.get("data_collection_permissions"),dict), "firefox missing data_collection_permissions object"
-    else:
-        assert m.get("background",{}).get("service_worker"), "chrome manifest must use service_worker"
-print("✔ manifests are target-correct (chrome=service_worker, firefox=scripts+gecko)")
-PY
+node -e "
+  import fs from 'node:fs';
+  import assert from 'node:assert';
+  for (const [t, d] of [['chrome', 'chrome-mv3'], ['firefox', 'firefox-mv3']]) {
+    const p = 'packages/extension/.output/' + d + '/manifest.json';
+    const m = JSON.parse(fs.readFileSync(p, 'utf8'));
+    if (t === 'firefox') {
+      const g = m.browser_specific_settings?.gecko || {};
+      assert(g.id, 'firefox manifest missing gecko.id');
+      assert(Array.isArray(m.background?.scripts), 'firefox background must use scripts');
+      assert(!m.background?.service_worker, 'firefox manifest must not use service_worker');
+      assert(typeof g.data_collection_permissions === 'object', 'firefox missing data_collection_permissions object');
+    } else {
+      assert(m.background?.service_worker, 'chrome manifest must use service_worker');
+    }
+  }
+  console.log('✔ manifests are target-correct (chrome=service_worker, firefox=scripts+gecko)');
+"
 
 if ls packages/extension/e2e/*.spec.ts >/dev/null 2>&1; then
   step "e2e"

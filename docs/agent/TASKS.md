@@ -62,5 +62,7 @@
 | T-058 | M7        | APIREACH-001, WSDELETE-001 | Fix API Reachability (CORS/dual-host fallback) & Workspace Deletion with Personal Space Protection (FIX-API-REACH-001) | DONE | yes | docs/agent/APIREACH_ROOT_CAUSE.md, supabase-migration-WSDELETE-001.sql, 34/34 e2e, v0.3.3 |
 | T-059 | M5        | AUDIT-DESIGN-001           | Complete web app visual redesign & unified dark design system across all desktop & mobile breakpoints | DONE | yes | App.tsx redesign, tokens.css, quick save composer, user popover, responsive 1364px desktop |
 | T-060 | M11       | SITE-TRUTH-001, ADDENDUM-HEALTH-001 | Eradicate static fake health, implement real dynamic /healthz & /readyz, standalone API deployment, truth register & 14 pre-rendered static routes | DONE | yes | docs/agent/SITE_AUDIT.md, docs/agent/TRUTH_TABLE.md, scripts/verify-no-static-healthz.ts, 34/34 e2e green |
+| T-061 | M1        | DESKTOP-EXEC-001           | Native desktop companion core (SQLite 3.51 FTS5, HLC sync client, safeStorage, tray, 50k benchmark) | DONE | yes | packages/desktop (20/20 unit tests), benchmark-desktop-m0.ts, sync-conformance fixtures |
+| T-062 | M11       | SYNC-WIN-001               | Full audit and sync of Windows 11 PC with remote, safety backups, line endings/chmod, verify suite | DONE | yes | docs/agent/SYNC_AUDIT.md, verified bundles G:\backups\, all gates green ✔, pushed to main |
 
 **Statuses:** TODO / IN_PROGRESS / DONE / DONE_WITH_GAPS / FAILED / BLOCKED / SKIPPED

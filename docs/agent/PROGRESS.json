@@ -1,7 +1,7 @@
 {
-  "updated": "2026-11-11T19:15:00Z",
+  "updated": "2026-11-14T00:15:00Z",
   "version": "0.3.4",
-  "milestone": "SITE-TRUTH-001 & FIX-API-REACH-001 (Static Fake Health Eradicated, Real Dynamic Health Guards, Truth Register & Pre-rendered Informational Routes)",
+  "milestone": "SYNC-WIN-001 & DESKTOP-EXEC-001 M0 (Windows 11 Full Sync & Audit, Multi-Machine Reconciliation, Native Companion Core & Conformance Suite)",
   "features": {
     "total": 96,
     "verified": 74,
@@ -12,7 +12,7 @@
   "gates": {
     "lint": "pass (0 errors, 0 warnings)",
     "types": "pass (5 packages + root)",
-    "unit": "pass (191/191)",
+    "unit": "pass (199/199 across core and desktop packages)",
     "e2e": "pass (34/34)",
     "build_chrome": "pass",
     "build_firefox": "pass",
