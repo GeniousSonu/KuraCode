@@ -46,6 +46,7 @@ export const PLAN_LIMITS: Record<"free" | "pro", PlanLimits> = {
 };
 
 export type DuplicateHandlingMode = "ask" | "allow" | "skip";
+export type TrashRetentionDays = 7 | 30 | 90;
 
 export interface UserSnippetPreferences {
   duplicateMode: DuplicateHandlingMode;

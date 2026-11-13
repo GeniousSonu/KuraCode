@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';">
+  <title>KuraCode Palette</title>
+  <link rel="stylesheet" href="palette.css">
+</head>
+<body>
+  <div class="kura-palette-container">
+    <div class="kura-palette-header">
+      <div class="kura-palette-search-wrap">
+        <svg class="kura-icon" width="16" height="16" viewBox="0 0 16 16" fill="none">
+          <circle cx="7" cy="7" r="5" stroke="#94a3b8" stroke-width="1.5" />
+          <path d="M11 11L14.5 14.5" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round" />
+        </svg>
+        <input type="text" id="palette-search" placeholder="Type to search snippets... (Esc to exit)" autofocus autocomplete="off" />
+      </div>
+      <div class="kura-palette-actions">
+        <button id="btn-save-clip" title="Save clipboard as snippet" class="kura-btn-action">+ Save clipboard</button>
+        <button id="btn-open-lib" title="Open full Library" class="kura-btn-icon">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+            <rect x="2" y="2" width="12" height="12" rx="2" stroke="#94a3b8" stroke-width="1.5" />
+            <path d="M5 2V14M2 6H14" stroke="#94a3b8" stroke-width="1.5" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Duplicate Alert Dialog -->
+    <div id="duplicate-banner" class="kura-dup-banner" style="display: none;">
+      <span class="kura-dup-text">Already saved in this workspace.</span>
+      <div class="kura-dup-actions">
+        <button id="dup-btn-open" class="kura-dup-btn">Open</button>
+        <button id="dup-btn-save-anyway" class="kura-dup-btn kura-dup-btn-primary">Save anyway</button>
+        <button id="dup-btn-cancel" class="kura-dup-btn">Cancel</button>
+      </div>
+    </div>
+
+    <div class="kura-palette-results" id="palette-results">
+      <!-- Search result cards dynamically injected -->
+    </div>
+
+    <div class="kura-palette-footer">
+      <div class="kura-footer-hints">
+        <span><kbd>↑</kbd><kbd>↓</kbd> Navigate</span>
+        <span><kbd>↵</kbd> Copy & close</span>
+        <span><kbd>Esc</kbd> Close</span>
+      </div>
+      <div class="kura-footer-right" id="workspace-badge">Personal Space</div>
+    </div>
+  </div>
+
+  <script src="palette.js"></script>
+</body>
+</html>

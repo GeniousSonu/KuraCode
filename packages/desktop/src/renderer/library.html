@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';">
+  <title>KuraCode Library</title>
+  <link rel="stylesheet" href="library.css">
+</head>
+<body>
+  <div class="kura-app-layout">
+    <!-- Sidebar -->
+    <aside class="kura-sidebar">
+      <div class="kura-sidebar-header">
+        <div class="kura-brand">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M7 8L3 12L7 16M17 8L21 12L17 16M14 4L10 20" stroke="#00b96c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span class="kura-brand-name">KuraCode</span>
+        </div>
+        <select id="select-workspace" class="kura-ws-select"></select>
+      </div>
+
+      <nav class="kura-nav-section">
+        <button class="kura-nav-item active" data-filter="all">
+          <span>All Snippets</span>
+          <span class="kura-badge" id="badge-all">0</span>
+        </button>
+        <button class="kura-nav-item" data-filter="unsorted">
+          <span>Unsorted</span>
+          <span class="kura-badge" id="badge-unsorted">0</span>
+        </button>
+        <button class="kura-nav-item" data-filter="favorites">
+          <span>Favorites</span>
+        </button>
+        <button class="kura-nav-item" data-filter="trash">
+          <span>Trash</span>
+          <span class="kura-badge" id="badge-trash">0</span>
+        </button>
+      </nav>
+
+      <div class="kura-sidebar-divider"></div>
+
+      <div class="kura-groups-header">
+        <span>GROUPS</span>
+        <button id="btn-new-group" class="kura-icon-btn" title="Create Group">+</button>
+      </div>
+      <div class="kura-groups-list" id="groups-list"></div>
+
+      <div class="kura-sidebar-footer">
+        <div class="kura-user-profile" id="user-profile-badge">
+          <span class="kura-user-avatar">👤</span>
+          <span class="kura-user-email" id="user-email-label">Local User</span>
+        </div>
+        <button id="btn-open-settings" class="kura-icon-btn" title="Settings">⚙️</button>
+      </div>
+    </aside>
+
+    <!-- Middle List View -->
+    <section class="kura-middle-pane">
+      <div class="kura-search-toolbar">
+        <input type="text" id="lib-search" placeholder="Search in active view..." />
+        <button id="lib-save-clip-btn" class="kura-btn-primary">+ Save clipboard</button>
+      </div>
+
+      <!-- Undo Banner for Trash Deletions -->
+      <div id="undo-banner" class="kura-undo-banner" style="display: none;">
+        <span>Snippet moved to Trash.</span>
+        <button id="btn-undo-trash" class="kura-btn-undo">Undo</button>
+      </div>
+
+      <div class="kura-snippets-list" id="snippets-list"></div>
+    </section>
+
+    <!-- Right Detail / Code Preview Pane -->
+    <main class="kura-detail-pane">
+      <div id="empty-detail-state" class="kura-empty-detail">
+        <p>Select a snippet from the list to preview and copy code, or press <strong>+ Save clipboard</strong>.</p>
+      </div>
+
+      <div id="active-detail-content" class="kura-active-detail" style="display: none;">
+        <header class="kura-detail-header">
+          <div class="kura-detail-title-wrap">
+            <h2 id="snippet-title" class="kura-detail-title"></h2>
+            <div class="kura-detail-meta">
+              <span id="snippet-origin-badge" class="kura-origin-badge">paste</span>
+              <span id="snippet-lang-badge" class="kura-lang-badge">text</span>
+            </div>
+          </div>
+          <div class="kura-detail-actions">
+            <button id="btn-copy-code" class="kura-btn-primary">Copy Code</button>
+            <button id="btn-move-group" class="kura-btn-secondary">Move to Group</button>
+            <button id="btn-delete-snippet" class="kura-btn-danger">Move to Trash</button>
+          </div>
+        </header>
+
+        <div class="kura-code-box-wrap">
+          <pre><code id="snippet-code-view" class="kura-code-view"></code></pre>
+        </div>
+
+        <footer class="kura-detail-footer">
+          <span id="snippet-created-at"></span>
+          <span id="snippet-hash"></span>
+        </footer>
+      </div>
+    </main>
+  </div>
+
+  <!-- Settings Modal Dialog -->
+  <dialog id="settings-dialog" class="kura-dialog">
+    <div class="kura-dialog-card">
+      <div class="kura-dialog-header">
+        <h3>Settings</h3>
+        <button id="btn-close-settings" class="kura-icon-btn">✕</button>
+      </div>
+      <div class="kura-dialog-body">
+        <div class="kura-setting-row">
+          <label>Duplicate Handling</label>
+          <select id="setting-duplicate-mode">
+            <option value="ask">Ask what to do (Prompt)</option>
+            <option value="allow">Always allow duplicates</option>
+            <option value="skip">Silently skip duplicates</option>
+          </select>
+        </div>
+
+        <div class="kura-setting-row">
+          <label>Trash Retention Period</label>
+          <select id="setting-trash-retention">
+            <option value="7">7 Days</option>
+            <option value="30">30 Days (Default)</option>
+            <option value="90">90 Days</option>
+          </select>
+        </div>
+
+        <div class="kura-setting-row">
+          <label>Autostart with OS</label>
+          <input type="checkbox" id="setting-autostart" />
+        </div>
+
+        <div class="kura-setting-row">
+          <label>Plan Usage Meter</label>
+          <div class="kura-plan-meter">
+            <span id="meter-synced-count">0 / 500 synced snippets</span>
+            <span class="kura-tier-badge" id="meter-tier-badge">Free</span>
+          </div>
+        </div>
+
+        <div class="kura-setting-row">
+          <label>Account & Cloud Sync</label>
+          <div class="kura-auth-buttons">
+            <button id="btn-login-google" class="kura-btn-secondary">Sign in with Google</button>
+            <button id="btn-login-github" class="kura-btn-secondary">Sign in with GitHub</button>
+            <button id="btn-logout" class="kura-btn-danger" style="display: none;">Sign Out</button>
+          </div>
+        </div>
+
+        <div class="kura-setting-row">
+          <label>Updates</label>
+          <button id="btn-check-updates" class="kura-btn-secondary">Check for updates now</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="library.js"></script>
+</body>
+</html>

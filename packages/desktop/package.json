@@ -1,0 +1,29 @@
+{
+  "name": "@kuracode/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "KuraCode Desktop Companion — Tray utility, global palette, and offline-first snippet manager.",
+  "main": "dist/main/index.js",
+  "scripts": {
+    "build": "node --experimental-strip-types scripts/build.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "pack:win": "pnpm build && electron-builder --win --dir",
+    "dist:win": "pnpm build && electron-builder --win nsis",
+    "dist:linux": "pnpm build && electron-builder --linux deb rpm AppImage",
+    "dist": "pnpm build && electron-builder"
+  },
+  "dependencies": {
+    "@kuracode/config": "workspace:*",
+    "electron-updater": "^6.8.11"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "electron": "^45.2.3",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "typescript": "^5.6.3",
+    "vitest": "^2.1.9"
+  }
+}

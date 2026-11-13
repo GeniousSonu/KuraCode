@@ -1,0 +1,67 @@
+appId: me.genioussonu.kuracode.desktop
+productName: KuraCode
+copyright: Copyright © 2026 KuraCode
+
+directories:
+  output: release
+  buildResources: build
+
+files:
+  - dist/**/*
+  - package.json
+  - "!**/*.ts"
+  - "!**/*.map"
+
+extraResources:
+  - from: ../../brand/generated/action/
+    to: brand/generated/action/
+    filter:
+      - "icon-light-16.png"
+      - "icon-dark-16.png"
+
+protocols:
+  - name: KuraCode URL Scheme
+    schemes:
+      - kuracode
+
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  icon: ../../brand/generated/web/favicon.ico
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: KuraCode
+  uninstallDisplayName: KuraCode
+
+linux:
+  target:
+    - target: deb
+      arch:
+        - x64
+    - target: AppImage
+      arch:
+        - x64
+    - target: rpm
+      arch:
+        - x64
+  category: Development;Utility;
+  icon: ../../brand/generated/web/pwa-512.png
+  maintainer: KuraCode Team <support@genioussonu.me>
+  synopsis: Offline-first code snippet manager and workspace companion
+  description: Capture code from any page, format cleanly, search instantly across 50k+ snippets, and sync securely across devices.
+
+deb:
+  afterInstall: build/after-install.sh
+  afterRemove: build/after-remove.sh
+
+publish:
+  provider: generic
+  url: https://updates.genioussonu.me
+  channel: stable

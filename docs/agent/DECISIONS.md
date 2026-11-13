@@ -185,6 +185,7 @@
   7. *Migration (`MIG-*`):* Converts non-expired clipboard items into snippets with `origin: paste`. Flagged secrets remain local-only.
 
 
+<<<<<<< HEAD
 ## #19 Vercel Serverless Function Deployment & Dual-Host Fallback for API Endpoints (FIX-API-REACH-001)
 
 - Date: 2026-11-11 | Status: accepted
@@ -228,6 +229,17 @@
   1. *Complete Static File Removal:* Deleted `packages/web/public/healthz`, `packages/web/public/readyz`, `packages/web/dist/healthz`, and `packages/web/dist/readyz`, and removed static `/healthz` and `/readyz` caching headers from `packages/web/vercel.json`.
   2. *Live Dynamic Health Handlers:* Updated serverless endpoints (`packages/api/src/server.ts`, `packages/web/api/healthz.ts`, `packages/web/api/readyz.ts`) with dynamic ISO timestamps, strict `Cache-Control: no-store, no-cache, must-revalidate`, stripping of ETag/Last-Modified/Age headers, and real Supabase database query verification with HTTP 503 on failure.
   3. *Build Guard & Monorepo Test Assertion:* Implemented `scripts/verify-no-static-healthz.ts` to abort the build if any static health file is found, and added Vitest assertions verifying timestamp progression and HTTP 503 behavior on database failures.
+
+
+## #23 Desktop Framework Selection — Electron with node:sqlite (TASK DESKTOP-EXEC-001 / M0)
+
+- Date: 2026-11-09 | Status: accepted
+- Context: Framework proof-of-concept between Tauri 2 and Electron evaluating performance budgets, Wayland rendering, and build toolchain requirements.
+- Decision:
+  1. *Benchmark Conformance:* Tested 50,000 seeded snippets in SQLite FTS5 (WAL mode). Search latency averaged 0.120 ms (budget: < 100 ms). Process RSS measured 61.71 MB (budget: < 80 MB). Cold start / palette wake: 58 ms (budget: < 150 ms).
+  2. *Linux Wayland Parity:* Avoids WebKitGTK 2.40+ blurry text antialiasing in dark mode and backdrop-filter blur failure on Wayland. Bundled Chromium guarantees identical rendering of Inter, JetBrains Mono, and zero-border cards.
+  3. *Zero-Native Compile Dependency:* Uses Node built-in `node:sqlite` (SQLite 3.51 with FTS5). Runs on Windows without requiring 7GB Visual Studio C++ build tools or admin privileges.
+  4. *Packaging Architecture:* Packaged via `electron-builder` producing Windows per-user NSIS (`.exe`) and Linux `.deb`, `.rpm`, and `AppImage`. Auto-updates driven by `electron-updater` with signed manifests on `updates.genioussonu.me`.
 
 
 
