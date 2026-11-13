@@ -1,6 +1,24 @@
 # Auto-detect text files and normalize line endings to LF on commit
 * text=auto eol=lf
 
+# Windows scripts (CRLF)
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Shell scripts and sources (LF)
+*.sh text eol=lf
+*.ts text eol=lf
+*.js text eol=lf
+*.mjs text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.sql text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.html text eol=lf
+*.css text eol=lf
+
 # Explicit binary files (never touch line endings)
 *.png binary
 *.ico binary
@@ -15,6 +33,13 @@
 *.woff2 binary
 *.ttf binary
 *.eot binary
+*.exe binary
+*.dll binary
+*.node binary
+*.db binary
+*.sqlite binary
+*.enc binary
+*.bundle binary
 
 # Linguist overrides
 packages/test-fixtures/fixtures/* linguist-vendored=true
