@@ -46,6 +46,10 @@ export class SyncEngine {
     return { ...this.status, pendingOutboxCount: this.outbox.length };
   }
 
+  updateHlc(remoteTimestamp: HLCTimestamp): HLCTimestamp {
+    return this.hlc.update(remoteTimestamp);
+  }
+
   setPaused(paused: boolean): void {
     this.status.paused = paused;
     this.status.state = paused ? "paused" : "synced";
@@ -158,6 +162,7 @@ export class SyncEngine {
         collection: undefined, // Unsorted
         favorite: Boolean(mutation.data?.pinned),
         pinned: Boolean(mutation.data?.pinned),
+        localOnly: Boolean(mutation.data?.hasSecret || mutation.data?.has_secret),
         deletedAt: null,
         status: "draft",
         context: {

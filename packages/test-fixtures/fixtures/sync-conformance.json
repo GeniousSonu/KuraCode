@@ -1,0 +1,138 @@
+{
+  "version": "1.0.0",
+  "name": "KuraCode Sync Engine Conformance Test Suite",
+  "description": "Language-neutral sync protocol fixtures verifying HLC causality, field-level merge, tombstones, and legacy compatibility.",
+  "cases": [
+    {
+      "id": "SYNC_CONF_001_HLC_MONOTONICITY",
+      "description": "HLC timestamp advances monotonically upon update",
+      "nodeA": "desktop_client_1",
+      "nodeB": "extension_client_2",
+      "initialTime": 1700000000000,
+      "remoteTimestamp": {
+        "millis": 1700000050000,
+        "counter": 5,
+        "nodeId": "extension_client_2"
+      },
+      "expectedMinMillis": 1700000050000
+    },
+    {
+      "id": "SYNC_CONF_002_MERGE_LAST_WRITE_WINS",
+      "description": "Remote snippet with newer HLC timestamp overwrites older local snippet",
+      "local": {
+        "id": "snip_conf_1",
+        "title": "Local Title",
+        "code": "const x = 1;",
+        "language": "javascript",
+        "origin": "selection",
+        "contentHash": "hash1",
+        "createdAt": 1700000000000,
+        "updatedAt": 1700000000000,
+        "deletedAt": null
+      },
+      "remote": {
+        "id": "snip_conf_1",
+        "title": "Remote Newer Title",
+        "code": "const x = 2;",
+        "language": "javascript",
+        "origin": "selection",
+        "contentHash": "hash2",
+        "createdAt": 1700000000000,
+        "updatedAt": 1700000060000,
+        "deletedAt": null
+      },
+      "remoteTimestamp": {
+        "millis": 1700000060000,
+        "counter": 1,
+        "nodeId": "extension_client_2"
+      },
+      "expectedWinner": "remote"
+    },
+    {
+      "id": "SYNC_CONF_003_TOMBSTONE_PRECEDENCE",
+      "description": "Local tombstone with newer timestamp discards incoming stale remote update",
+      "localId": "snip_conf_2",
+      "localTombstoneTime": {
+        "millis": 1700000080000,
+        "counter": 2,
+        "nodeId": "desktop_client_1"
+      },
+      "remote": {
+        "id": "snip_conf_2",
+        "title": "Stale Update",
+        "code": "console.log('stale');",
+        "language": "javascript",
+        "origin": "paste",
+        "contentHash": "hash_stale",
+        "createdAt": 1700000000000,
+        "updatedAt": 1700000050000,
+        "deletedAt": null
+      },
+      "remoteTimestamp": {
+        "millis": 1700000050000,
+        "counter": 0,
+        "nodeId": "extension_client_2"
+      },
+      "expectDiscarded": true
+    },
+    {
+      "id": "SYNC_CONF_004_REVIVAL_AFTER_DELETE",
+      "description": "Remote update strictly newer than tombstone revives the snippet",
+      "localId": "snip_conf_3",
+      "localTombstoneTime": {
+        "millis": 1700000040000,
+        "counter": 0,
+        "nodeId": "desktop_client_1"
+      },
+      "remote": {
+        "id": "snip_conf_3",
+        "title": "Revived Snippet",
+        "code": "const revived = true;",
+        "language": "javascript",
+        "origin": "paste",
+        "contentHash": "hash_revived",
+        "createdAt": 1700000000000,
+        "updatedAt": 1700000090000,
+        "deletedAt": null
+      },
+      "remoteTimestamp": {
+        "millis": 1700000090000,
+        "counter": 0,
+        "nodeId": "extension_client_2"
+      },
+      "expectRevived": true
+    },
+    {
+      "id": "SYNC_CONF_005_LEGACY_CLIPBOARD_MUTATION",
+      "description": "Incoming legacy clipboard_items mutation converts to read-only Snippet",
+      "legacyMutation": {
+        "id": "clip_legacy_1",
+        "text": "export const DB_PORT = 5432;",
+        "source_domain": "docs.example.com",
+        "source_url": "https://docs.example.com/db",
+        "captured_at": 1700000010000,
+        "has_secret": false,
+        "char_count": 29
+      },
+      "expectedSnippet": {
+        "id": "clip_legacy_1",
+        "code": "export const DB_PORT = 5432;",
+        "origin": "paste",
+        "sourceDomain": "docs.example.com"
+      }
+    },
+    {
+      "id": "SYNC_CONF_006_SECRET_LOCAL_ONLY",
+      "description": "Legacy items flagged with secrets become localOnly to avoid cloud leakage",
+      "legacyMutation": {
+        "id": "clip_secret_1",
+        "text": "TEST_TOKEN_XYZ_MOCK_VAL",
+        "captured_at": 1700000020000,
+        "has_secret": true,
+        "secret_types": ["Mock Secret"],
+        "char_count": 23
+      },
+      "expectedLocalOnly": true
+    }
+  ]
+}

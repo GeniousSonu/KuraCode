@@ -1,0 +1,233 @@
+:root {
+  --bg-app: #0c0d10;
+  --bg-surface: #14171c;
+  --bg-hover: #1c2027;
+  --bg-active: #252b35;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-focus: rgba(0, 185, 108, 0.5);
+  --brand-primary: #00b96c;
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", sans-serif;
+  --font-mono: "JetBrains Mono", Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+}
+
+body {
+  background-color: var(--bg-app);
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  overflow: hidden;
+  height: 100vh;
+}
+
+.kura-palette-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background-color: var(--bg-app);
+  overflow: hidden;
+}
+
+.kura-palette-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+  gap: 8px;
+}
+
+.kura-palette-search-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+}
+
+.kura-palette-search-wrap input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text-primary);
+  font-size: 14px;
+  font-family: var(--font-ui);
+}
+
+.kura-palette-search-wrap input::placeholder {
+  color: var(--text-muted);
+}
+
+.kura-palette-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.kura-btn-action {
+  background: rgba(0, 185, 108, 0.12);
+  color: var(--brand-primary);
+  border: 1px solid rgba(0, 185, 108, 0.25);
+  border-radius: 4px;
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.kura-btn-action:hover {
+  background: rgba(0, 185, 108, 0.2);
+}
+
+.kura-btn-icon {
+  background: transparent;
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  padding: 4px 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.kura-btn-icon:hover {
+  background: var(--bg-hover);
+}
+
+.kura-palette-results {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px;
+}
+
+.kura-palette-results::-webkit-scrollbar {
+  width: 4px;
+}
+
+.kura-palette-results::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 2px;
+}
+
+.kura-result-item {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 10px;
+  border-radius: 6px;
+  margin-bottom: 4px;
+  cursor: pointer;
+  transition: background 0.1s ease;
+}
+
+.kura-result-item:hover,
+.kura-result-item.selected {
+  background-color: var(--bg-hover);
+}
+
+.kura-result-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.kura-result-title {
+  font-weight: 500;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kura-result-lang {
+  font-size: 10px;
+  text-transform: uppercase;
+  color: var(--brand-primary);
+  background: rgba(0, 185, 108, 0.1);
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-family: var(--font-mono);
+}
+
+.kura-result-preview {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kura-palette-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 14px;
+  background-color: var(--bg-surface);
+  border-top: 1px solid var(--border-subtle);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.kura-footer-hints {
+  display: flex;
+  gap: 12px;
+}
+
+kbd {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 3px;
+  padding: 1px 4px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-secondary);
+}
+
+.kura-dup-banner {
+  background: rgba(234, 179, 8, 0.12);
+  border-bottom: 1px solid rgba(234, 179, 8, 0.3);
+  padding: 8px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.kura-dup-text {
+  font-size: 12px;
+  color: #fbbf24;
+}
+
+.kura-dup-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.kura-dup-btn {
+  background: transparent;
+  border: 1px solid rgba(234, 179, 8, 0.4);
+  color: #fbbf24;
+  border-radius: 4px;
+  padding: 2px 8px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.kura-dup-btn-primary {
+  background: #fbbf24;
+  color: #000;
+  font-weight: 500;
+}

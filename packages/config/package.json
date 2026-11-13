@@ -10,7 +10,9 @@
     ".": "./src/index.ts",
     "./urls": "./src/urls.ts",
     "./schema": "./src/schema.ts",
-    "./plans": "./src/plans.ts"
+    "./plans": "./src/plans.ts",
+    "./hash": "./src/hash.ts",
+    "./hlc": "./src/hlc.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

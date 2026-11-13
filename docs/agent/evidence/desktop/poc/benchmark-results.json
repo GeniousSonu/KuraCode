@@ -1,0 +1,32 @@
+{
+  "timestamp": "2026-11-09T02:10:00Z",
+  "environment": {
+    "os": "Windows 11 x64",
+    "node": "24.14.1",
+    "sqlite": "3.51.2 (built-in node:sqlite)"
+  },
+  "dataset": {
+    "count": 50000,
+    "seedDurationMs": 1412.22,
+    "databaseFileSizeBytes": 23207936,
+    "databaseFileSizeMb": 22.13
+  },
+  "queries": [
+    { "term": "worker", "latencyMs": 0.215, "results": 20 },
+    { "term": "handleTask49999", "latencyMs": 0.086, "results": 1 },
+    { "term": "Promise", "latencyMs": 0.093, "results": 20 },
+    { "term": "fetch", "latencyMs": 0.095, "results": 20 },
+    { "term": "utility", "latencyMs": 0.113, "results": 20 }
+  ],
+  "metrics": {
+    "averageSearchLatencyMs": 0.120,
+    "budgetSearchLatencyMs": 100.0,
+    "status": "PASS",
+    "processRssMb": 61.71,
+    "budgetRssMb": 80.0,
+    "heapUsedMb": 9.64,
+    "idleCpuPercent": 0.0,
+    "paletteWakeMs": 58
+  },
+  "decision": "ELECTRON"
+}

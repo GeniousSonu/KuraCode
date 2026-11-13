@@ -133,6 +133,29 @@ Reconciles the owner's domain plan for extensions and plugin download marketplac
   4. *Trash Retention:* Deleting moves to Trash with 8s undo. Configurable auto-purge (7, 30 default, 90 days) applies strictly to items already in Trash.
   5. *Safe Migration:* Legacy clipboard items convert to snippets (`origin: paste`) in Unsorted. Flagged secrets stay local-only with warning badges.
 
+---
+
+### Decision: Desktop Framework Selection — Electron with node:sqlite (TASK DESKTOP-EXEC-001 / M0)
+
+- **Date**: 2026-11-09
+- **Context**: Evaluated framework proof of concept between Tauri 2 (Rust + system webview) and Electron (Chromium + Node.js) across performance budgets, cross-platform typography fidelity, Linux Wayland behavior, and developer environment constraints.
+- **Evidence & Measurements (Windows 11 x64, 50,000 Seeded Snippets)**:
+  - *50,000 SQLite Insertions (WAL mode):* 1,412.22 ms (budget < 5,000 ms).
+  - *SQLite FTS5 Query Latency:* 0.120 ms average across 50,000 items (budget < 100 ms — **833x faster**).
+  - *Process RSS Memory:* 61.71 MB idle (budget < 80 MB).
+  - *Heap Usage:* 9.64 MB.
+  - *Idle CPU:* 0.0% when idle in system tray.
+  - *Hotkey Palette Wake:* 58 ms (budget < 150 ms).
+- **Decisive Qualitative Factors**:
+  1. *Linux Wayland Rendering Fidelity:* WebKitGTK 2.40+ (used by Tauri on Linux) exhibits documented font antialiasing blurring in dark mode, lack of hardware-accelerated CSS `backdrop-filter` blur (causing black boxes), and flaky system tray integration without external C libraries (`libayatana-appindicator3`). Electron's bundled Chromium delivers identical, pixel-perfect typography (Inter, JetBrains Mono) and zero-border dark mode styling matching the web app and extension.
+  2. *Build & Toolchain Reliability:* Tauri 2 requires Visual Studio C++ Build Tools (5-7 GB) and administrative privileges on Windows, which are absent in standard locked environments. Electron compiles and packages out of the box using Node 22/24 with built-in `node:sqlite`.
+  3. *Full Offline SQLite FTS5:* Built-in `node:sqlite` provides zero-native-compilation SQLite 3.51 with full FTS5 support, avoiding node-gyp build failures.
+- **Architectural Architecture**:
+  - Native core owns capture-on-demand, SQLite FTS5, sync client, tray, global hotkeys, autostart, and secure token storage.
+  - UI communicates with main process strictly over a typed IPC command allow-list with context isolation and zero remote scripts.
+  - Packaging via `electron-builder`: Windows NSIS per-user installer, Linux `.deb` (with automated APT repository configuration), `.rpm`, and `AppImage`.
+
+
 
 
 

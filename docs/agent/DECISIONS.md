@@ -185,4 +185,16 @@
   7. *Migration (`MIG-*`):* Converts non-expired clipboard items into snippets with `origin: paste`. Flagged secrets remain local-only.
 
 
+## #19 Desktop Framework Selection — Electron with node:sqlite (TASK DESKTOP-EXEC-001 / M0)
+
+- Date: 2026-11-09 | Status: accepted
+- Context: Framework proof-of-concept between Tauri 2 and Electron evaluating performance budgets, Wayland rendering, and build toolchain requirements.
+- Decision:
+  1. *Benchmark Conformance:* Tested 50,000 seeded snippets in SQLite FTS5 (WAL mode). Search latency averaged 0.120 ms (budget: < 100 ms). Process RSS measured 61.71 MB (budget: < 80 MB). Cold start / palette wake: 58 ms (budget: < 150 ms).
+  2. *Linux Wayland Parity:* Avoids WebKitGTK 2.40+ blurry text antialiasing in dark mode and backdrop-filter blur failure on Wayland. Bundled Chromium guarantees identical rendering of Inter, JetBrains Mono, and zero-border cards.
+  3. *Zero-Native Compile Dependency:* Uses Node built-in `node:sqlite` (SQLite 3.51 with FTS5). Runs on Windows without requiring 7GB Visual Studio C++ build tools or admin privileges.
+  4. *Packaging Architecture:* Packaged via `electron-builder` producing Windows per-user NSIS (`.exe`) and Linux `.deb`, `.rpm`, and `AppImage`. Auto-updates driven by `electron-updater` with signed manifests on `updates.genioussonu.me`.
+
+
+
 
