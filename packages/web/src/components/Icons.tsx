@@ -10,17 +10,49 @@ export const LogoIcon: React.FC<IconProps> = ({ size = 20, className, style }) =
   <svg
     width={size}
     height={size}
-    viewBox="0 0 24 24"
+    viewBox="450 25 1070 850"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
-    className={className}
+    className={className ? `brand-logo-icon ${className}` : 'brand-logo-icon'}
     style={style}
-    aria-hidden="true"
+    role="img"
+    aria-label="KuraCode Logo"
   >
-    <rect x="2" y="3" width="20" height="18" rx="4" fill="#00b96c" fillOpacity="0.15" stroke="#00b96c" strokeWidth="2" />
-    <path d="M8 9L5 12L8 15" stroke="#00b96c" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    <path d="M16 9L19 12L16 15" stroke="#00b96c" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    <path d="M13 8L11 16" stroke="#00b96c" strokeWidth="2" strokeLinecap="round" />
+    <defs>
+      <linearGradient id="kura-logo-bar" x1="0" y1="0" x2="0.9" y2="1">
+        <stop offset="0" stopColor="#08e88a" />
+        <stop offset="0.52" stopColor="#00b96c" />
+        <stop offset="1" stopColor="#087348" />
+      </linearGradient>
+      <linearGradient id="kura-logo-mint" x1="0.1" y1="0" x2="0.9" y2="1">
+        <stop offset="0" stopColor="#00e98c" />
+        <stop offset="0.48" stopColor="#37f6a6" />
+        <stop offset="1" stopColor="#00c979" />
+      </linearGradient>
+      <linearGradient id="kura-logo-mintLower" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stopColor="#0be58d" />
+        <stop offset="1" stopColor="#20efa0" />
+      </linearGradient>
+      <linearGradient id="kura-logo-deep" x1="0" y1="0" x2="0.9" y2="1">
+        <stop offset="0" stopColor="#00854f" />
+        <stop offset="1" stopColor="#00613f" />
+      </linearGradient>
+      <linearGradient id="kura-logo-right" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stopColor="#00e889" />
+        <stop offset="0.55" stopColor="#00d77e" />
+        <stop offset="1" stopColor="#009d63" />
+      </linearGradient>
+    </defs>
+    {/* Vertical stem */}
+    <path d="M467 42 H644 V804 H467 Z" fill="url(#kura-logo-bar)" />
+    {/* Bright upper-left diagonal ribbon */}
+    <path d="M1029 36 L1100 101 L560 583 L490 522 Z" fill="url(#kura-logo-mint)" />
+    {/* Bright lower-left diagonal ribbon */}
+    <path d="M490 522 L560 583 L943 793 L868 862 Z" fill="url(#kura-logo-mintLower)" />
+    {/* Inner dark folded chevron */}
+    <path d="M1110 113 L1190 180 L837 505 L1142 789 L1059 862 L677 506 Z" fill="url(#kura-logo-deep)" />
+    {/* Outer right diamond / chevron ribbon */}
+    <path d="M1207 205 L1504 496 L1199 784 L1124 716 L1352 496 L1128 279 Z" fill="url(#kura-logo-right)" />
   </svg>
 );
 

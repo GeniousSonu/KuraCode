@@ -18,8 +18,6 @@ import {
 } from './ContentPages';
 import {
   isCloudConfigured,
-  isGoogleConfigured,
-  isGitHubConfigured,
   signInWithGoogle,
   signInWithGitHub,
   signOut,
@@ -45,6 +43,7 @@ import {
   CloseIcon,
   RestoreIcon,
   EmptyBoxIcon,
+  UserIcon,
 } from './components/Icons';
 
 interface Snippet {
@@ -60,35 +59,7 @@ interface Snippet {
   contentHash?: string;
 }
 
-const INITIAL_SNIPPETS: Snippet[] = [
-  {
-    id: 'snip_1',
-    title: 'Retry an async function with backoff',
-    language: 'typescript',
-    code: `async function withRetry<T>(\n  fn: () => Promise<T>,\n  { retries = 3, delay = 200 } = {},\n): Promise<T> {\n  for (let i = 0; i < retries; i++) {\n    try { return await fn(); } catch (e) {\n      if (i === retries - 1) throw e;\n      await new Promise((r) => setTimeout(r, delay * 2 ** i));\n    }\n  }\n  throw new Error('unreachable');\n}`,
-    tags: ['async', 'retry', 'utility'],
-    domain: 'stackoverflow.com',
-    updatedAt: '2h ago',
-  },
-  {
-    id: 'snip_2',
-    title: 'Debounce function (zero dependencies)',
-    language: 'javascript',
-    code: `function debounce<T extends (...args: any[]) => void>(fn: T, wait = 200) {\n  let t: ReturnType<typeof setTimeout>;\n  return (...args: Parameters<T>) => {\n    clearTimeout(t);\n    t = setTimeout(() => fn(...args), wait);\n  };\n}`,
-    tags: ['debounce', 'utility'],
-    domain: 'developer.mozilla.org',
-    updatedAt: '1d ago',
-  },
-  {
-    id: 'snip_3',
-    title: 'CSS Glassmorphism Container with Border Glow',
-    language: 'css',
-    code: `.glass-panel {\n  background: rgba(18, 22, 28, 0.72);\n  backdrop-filter: blur(16px);\n  -webkit-backdrop-filter: blur(16px);\n  border: 1px solid rgba(255, 255, 255, 0.08);\n  border-radius: 12px;\n  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);\n}`,
-    tags: ['css', 'styling', 'glassmorphism'],
-    domain: 'developer.mozilla.org',
-    updatedAt: '3d ago',
-  },
-];
+const INITIAL_SNIPPETS: Snippet[] = [];
 
 export default function App() {
   const [snippets, setSnippets] = useState<Snippet[]>(() => {
@@ -116,9 +87,6 @@ export default function App() {
   } | null>(null);
   const [moveModal, setMoveModal] = useState<{ snippet: Snippet } | null>(null);
   const [moveGroupName, setMoveGroupName] = useState('');
-  const [pasteSaveInput, setPasteSaveInput] = useState('');
-  const [pasteTitle, setPasteTitle] = useState('');
-  const [pasteLang, setPasteLang] = useState('typescript');
   const [toast, setToast] = useState<{
     message: string;
     type?: 'info' | 'success' | 'warning';
@@ -147,6 +115,9 @@ export default function App() {
     ];
   });
   const [showWorkspaceModal, setShowWorkspaceModal] = useState(false);
+  const [showCreateWsModal, setShowCreateWsModal] = useState(false);
+  const [newWsName, setNewWsName] = useState('');
+  const [showAuthModal, setShowAuthModal] = useState(false);
   const [wsDeleteConfirmInput, setWsDeleteConfirmInput] = useState('');
   const [currentPath, setCurrentPath] = useState(() => {
     return typeof window !== 'undefined' ? window.location.pathname : '/';
@@ -317,62 +288,6 @@ export default function App() {
       .join('\n')
       .trim();
 
-  const handleSaveSnippetContent = (text: string, title?: string, lang: string = 'typescript') => {
-    const norm = normalize(text);
-    const existing = snippets.find((s) => !s.deletedAt && normalize(s.code) === norm);
-    if (existing) {
-      setDupModal({
-        existing,
-        candidate: {
-          title: title || 'Saved snippet',
-          code: text,
-          language: lang,
-        },
-      });
-      return;
-    }
-    const newSnippet: Snippet = {
-      id: `snip_${Date.now()}`,
-      title: title || 'Saved snippet',
-      language: lang,
-      code: text,
-      tags: [],
-      domain: 'clipboard',
-      updatedAt: 'Just now',
-      origin: 'paste',
-    };
-    setSnippets((prev) => [newSnippet, ...prev]);
-    showToast(
-      `Saved to Unsorted (${activeWorkspace})`,
-      'success',
-      () => {
-        setSnippets((prev) =>
-          prev.map((s) => (s.id === newSnippet.id ? { ...s, deletedAt: new Date().toISOString() } : s))
-        );
-      },
-      {
-        label: 'Move to group',
-        onClick: () => {
-          setMoveGroupName('');
-          setMoveModal({ snippet: newSnippet });
-        },
-      }
-    );
-  };
-
-  const handleSaveClipboard = async () => {
-    try {
-      const text = await navigator.clipboard.readText();
-      if (!text.trim()) {
-        showToast('Clipboard is empty', 'warning');
-        return;
-      }
-      handleSaveSnippetContent(text);
-    } catch {
-      showToast('Clipboard permission required', 'warning');
-    }
-  };
-
   const handleSoftDelete = (id: string) => {
     setSnippets((prev) =>
       prev.map((s) => (s.id === id ? { ...s, deletedAt: new Date().toISOString() } : s))
@@ -453,6 +368,30 @@ export default function App() {
     setNewTags('');
     setNewDomain('');
     setShowNewModal(false);
+  };
+
+  const handleCreateWorkspace = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = newWsName.trim();
+    if (!trimmed) return;
+    const exists = workspaces.some(
+      (w) => !w.deletedAt && w.name.toLowerCase() === trimmed.toLowerCase()
+    );
+    if (exists) {
+      showToast(`A workspace named "${trimmed}" already exists`, 'warning');
+      return;
+    }
+    const newWs = {
+      id: `ws_${Date.now()}`,
+      name: trimmed,
+      isPersonal: false,
+      ownerId: 'current',
+    };
+    setWorkspaces((prev) => [...prev, newWs]);
+    setActiveWorkspace(trimmed);
+    setNewWsName('');
+    setShowCreateWsModal(false);
+    showToast(`Created workspace "${trimmed}"`, 'success');
   };
 
   const activeSnippets = useMemo(() => {
@@ -552,7 +491,14 @@ export default function App() {
           <div className="workspace-control">
             <select
               value={activeWorkspace}
-              onChange={(e) => setActiveWorkspace(e.target.value)}
+              onChange={(e) => {
+                if (e.target.value === '__new_workspace__') {
+                  setNewWsName('');
+                  setShowCreateWsModal(true);
+                } else {
+                  setActiveWorkspace(e.target.value);
+                }
+              }}
               className="workspace-select-btn"
               aria-label="Active workspace"
             >
@@ -560,10 +506,23 @@ export default function App() {
                 .filter((w) => !w.deletedAt)
                 .map((w) => (
                   <option key={w.id} value={w.name}>
-                    {w.name} {w.isPersonal ? '(Personal)' : '(Shared)'}
+                    {w.name}
                   </option>
                 ))}
+              <option value="__new_workspace__">+ New Workspace...</option>
             </select>
+            <button
+              type="button"
+              onClick={() => {
+                setNewWsName('');
+                setShowCreateWsModal(true);
+              }}
+              className="workspace-add-btn"
+              title="Create New Workspace"
+              aria-label="Create New Workspace"
+            >
+              <PlusIcon size={13} />
+            </button>
             <button
               type="button"
               onClick={() => {
@@ -578,8 +537,8 @@ export default function App() {
             </button>
           </div>
 
-          <div className="snippet-meter" title="Active snippets / free tier limit">
-            <span>{activeSnippets.length} / 500</span>
+          <div className="snippet-meter" title="Active snippet storage capacity (Free tier: 500 snippets)">
+            <span>{activeSnippets.length} / 500 Snippets</span>
             <div className="meter-bar" aria-hidden="true">
               <div
                 className="meter-fill"
@@ -598,16 +557,6 @@ export default function App() {
           >
             <ExtensionIcon size={14} />
             <span>Get Extension</span>
-          </button>
-
-          <button
-            className="btn btn-secondary"
-            type="button"
-            onClick={handleSaveClipboard}
-            title="Quick save snippet from system clipboard"
-          >
-            <ClipboardIcon size={14} />
-            <span>Save clipboard</span>
           </button>
 
           <button
@@ -723,51 +672,16 @@ export default function App() {
               )}
             </div>
           ) : (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              {(isGitHubConfigured || isCloudConfigured) && (
-                <button
-                  type="button"
-                  onClick={handleGitHubLogin}
-                  disabled={authLoading}
-                  className="btn btn-secondary"
-                  style={{ fontWeight: 500 }}
-                >
-                  <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-                    <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" />
-                  </svg>
-                  <span>{authLoading ? 'Signing in...' : 'GitHub'}</span>
-                </button>
-              )}
-              {(isGoogleConfigured || isCloudConfigured) && (
-                <button
-                  type="button"
-                  onClick={handleGoogleLogin}
-                  disabled={authLoading}
-                  className="btn btn-secondary"
-                  style={{ fontWeight: 500 }}
-                >
-                  <svg width="14" height="14" viewBox="0 0 18 18" aria-hidden="true">
-                    <path
-                      fill="#4285F4"
-                      d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.874 2.684-6.616z"
-                    />
-                    <path
-                      fill="#34A853"
-                      d="M9 18c2.43 0 4.467-.806 5.956-2.184l-2.908-2.258c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332C2.438 15.983 5.482 18 9 18z"
-                    />
-                    <path
-                      fill="#FBBC05"
-                      d="M3.964 10.707c-.18-.54-.282-1.117-.282-1.707s.102-1.167.282-1.707V4.961H.957C.347 6.173 0 7.548 0 9s.347 2.827.957 4.039l3.007-2.332z"
-                    />
-                    <path
-                      fill="#EA4335"
-                      d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0 5.482 0 2.438 2.017.957 4.961L3.964 7.293C4.672 5.166 6.656 3.58 9 3.58z"
-                    />
-                  </svg>
-                  <span>{authLoading ? 'Signing in...' : 'Google'}</span>
-                </button>
-              )}
-            </div>
+            <button
+              type="button"
+              onClick={() => setShowAuthModal(true)}
+              disabled={authLoading}
+              className="btn btn-secondary"
+              title="Sign in with GitHub or Google for cloud sync"
+            >
+              <UserIcon size={14} />
+              <span>Sign In</span>
+            </button>
           )}
         </div>
       </header>
@@ -922,105 +836,30 @@ export default function App() {
                 </button>
               </div>
             ) : (
-              <>
-                <div className="empty-state-hero">
-                  <div className="empty-state-icon-box">
-                    <EmptyBoxIcon size={32} />
-                  </div>
-                  <h3 className="empty-title">
-                    {`No snippets in ${activeWorkspace}.`}
-                  </h3>
-                  <p className="empty-sub">
-                    KuraCode saves only what you choose to save. Zero automatic clipboard recording.
-                  </p>
-                  <div style={{ display: 'flex', gap: '8px', marginTop: '6px' }}>
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-sm"
-                      onClick={() => navigateTo('/download')}
-                    >
-                      <ExtensionIcon size={13} />
-                      <span>Get Extension (Ctrl+Shift+S)</span>
-                    </button>
-                  </div>
+              <div className="empty-state-hero">
+                <div className="empty-state-icon-box">
+                  <EmptyBoxIcon size={32} />
                 </div>
-
-                {/* Quick Save Composer Card */}
-                <div className="composer-card">
-                  <div className="composer-header">
-                    <div className="composer-heading">
-                      <CodeIcon size={15} style={{ color: 'var(--kura-accent)' }} />
-                      <span>Quick Save Snippet</span>
-                    </div>
-                    <select
-                      value={pasteLang}
-                      onChange={(e) => setPasteLang(e.target.value)}
-                      className="composer-select"
-                      aria-label="Code language"
-                    >
-                      <option value="typescript">TypeScript</option>
-                      <option value="javascript">JavaScript</option>
-                      <option value="python">Python</option>
-                      <option value="rust">Rust</option>
-                      <option value="go">Go</option>
-                      <option value="css">CSS</option>
-                      <option value="html">HTML</option>
-                      <option value="sql">SQL</option>
-                      <option value="bash">Bash / Shell</option>
-                      <option value="json">JSON</option>
-                      <option value="markdown">Markdown</option>
-                    </select>
-                  </div>
-
-                  <div className="composer-body">
-                    <input
-                      type="text"
-                      placeholder="Snippet title (optional)"
-                      value={pasteTitle}
-                      onChange={(e) => setPasteTitle(e.target.value)}
-                      className="composer-title-input"
-                    />
-                    <textarea
-                      rows={4}
-                      placeholder="// Paste code or text here to save as a snippet...&#10;function helloWorld() {&#10;  return 'KuraCode';&#10;}"
-                      value={pasteSaveInput}
-                      onChange={(e) => setPasteSaveInput(e.target.value)}
-                      className="composer-textarea"
-                      onKeyDown={(e) => {
-                        if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
-                          e.preventDefault();
-                          if (pasteSaveInput.trim()) {
-                            handleSaveSnippetContent(pasteSaveInput, pasteTitle || undefined, pasteLang);
-                            setPasteSaveInput('');
-                            setPasteTitle('');
-                          }
-                        }
-                      }}
-                    />
-                  </div>
-
-                  <div className="composer-footer">
-                    <span className="composer-hint">
-                      Target: <strong>{activeWorkspace}</strong> &middot; Saved to Unsorted &middot; <kbd style={{ fontFamily: 'var(--font-code)', fontSize: '10px' }}>⌘+Enter</kbd>
-                    </span>
-                    <button
-                      type="button"
-                      className="btn btn-primary btn-sm primary-btn"
-                      disabled={!pasteSaveInput.trim()}
-                      onClick={() => {
-                        if (pasteSaveInput.trim()) {
-                          handleSaveSnippetContent(pasteSaveInput, pasteTitle || undefined, pasteLang);
-                          setPasteSaveInput('');
-                          setPasteTitle('');
-                        }
-                      }}
-                    >
-                      <PlusIcon size={13} />
-                      <span>Save snippet</span>
-                    </button>
-                  </div>
+                <h3 className="empty-title">
+                  {`No snippets in ${activeWorkspace}`}
+                </h3>
+                <p className="empty-sub">
+                  KuraCode saves only what you explicitly choose to save. Zero automatic clipboard tracking.
+                </p>
+                <div style={{ display: 'flex', gap: '8px', marginTop: '6px' }}>
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() => setShowNewModal(true)}
+                  >
+                    <PlusIcon size={14} />
+                    <span>Create snippet</span>
+                  </button>
                 </div>
-              </>
+                <div style={{ marginTop: '12px', fontSize: '11px', color: 'var(--kura-text-muted)' }}>
+                  Tip: Capture code instantly on any website with <kbd style={{ fontFamily: 'var(--font-code)', fontSize: '11px', padding: '2px 5px', background: 'var(--kura-bg-subtle)', border: '1px solid var(--kura-border)', borderRadius: '4px' }}>Ctrl+Shift+S</kbd> using the KuraCode extension.
+                </div>
+              </div>
             )}
           </section>
         ) : (
@@ -1346,6 +1185,81 @@ export default function App() {
                     <strong>{wsSnippets.length}</strong> active snippet{wsSnippets.length === 1 ? '' : 's'}
                   </span>{' '}
                   &middot; <span>Type: {isPersonal ? 'Personal Default' : 'Team / Multi-tenant'}</span>
+                </div>
+
+                {/* Workspaces Switch & Management */}
+                <div
+                  style={{
+                    background: 'var(--kura-bg-base)',
+                    border: '1px solid var(--kura-border)',
+                    borderRadius: '8px',
+                    padding: '14px',
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                    <div style={{ fontWeight: 600, fontSize: '13px', color: 'var(--kura-text-primary)' }}>
+                      All Workspaces
+                    </div>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => {
+                        setShowWorkspaceModal(false);
+                        setNewWsName('');
+                        setShowCreateWsModal(true);
+                      }}
+                    >
+                      <PlusIcon size={12} />
+                      <span>Create Workspace</span>
+                    </button>
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                    {workspaces
+                      .filter((w) => !w.deletedAt)
+                      .map((w) => (
+                        <div
+                          key={w.id}
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            padding: '6px 10px',
+                            borderRadius: '6px',
+                            background: w.name === activeWorkspace ? 'var(--kura-bg-subtle)' : 'transparent',
+                            border: `1px solid ${w.name === activeWorkspace ? 'var(--kura-accent-border)' : 'var(--kura-border-subtle)'}`,
+                          }}
+                        >
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <span style={{ fontSize: '13px', fontWeight: w.name === activeWorkspace ? 600 : 400, color: 'var(--kura-text-primary)' }}>
+                              {w.name}
+                            </span>
+                            {w.isPersonal && (
+                              <span style={{ fontSize: '10px', padding: '1px 5px', background: 'rgba(0,185,108,0.1)', color: 'var(--kura-accent)', borderRadius: '4px' }}>
+                                Personal
+                              </span>
+                            )}
+                            {w.name === activeWorkspace && (
+                              <span style={{ fontSize: '10px', padding: '1px 5px', background: 'var(--kura-accent-subtle)', color: 'var(--kura-accent)', borderRadius: '4px', fontWeight: 600 }}>
+                                Active
+                              </span>
+                            )}
+                          </div>
+                          {w.name !== activeWorkspace && (
+                            <button
+                              type="button"
+                              className="btn btn-ghost btn-sm"
+                              onClick={() => {
+                                setActiveWorkspace(w.name);
+                                showToast(`Switched to "${w.name}"`, 'info');
+                              }}
+                              style={{ padding: '2px 8px', height: '24px', fontSize: '11px' }}
+                            >
+                              Switch
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                  </div>
                 </div>
 
                 {/* Export Options */}
@@ -1685,7 +1599,30 @@ export default function App() {
                 </div>
 
                 <div className="form-group">
-                  <label className="form-label">Code Content</label>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2px' }}>
+                    <label className="form-label" style={{ margin: 0 }}>Code Content</label>
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      onClick={async () => {
+                        try {
+                          const text = await navigator.clipboard.readText();
+                          if (text.trim()) {
+                            setNewCode(text);
+                            showToast('Pasted from clipboard', 'info');
+                          } else {
+                            showToast('Clipboard is empty', 'warning');
+                          }
+                        } catch {
+                          showToast('Clipboard access denied', 'warning');
+                        }
+                      }}
+                      style={{ fontSize: '11px', height: '24px', padding: '2px 8px' }}
+                    >
+                      <ClipboardIcon size={12} />
+                      <span>Paste from clipboard</span>
+                    </button>
+                  </div>
                   <textarea
                     required
                     rows={8}
@@ -1719,17 +1656,157 @@ export default function App() {
         </div>
       )}
 
+      {/* Create Workspace Modal */}
+      {showCreateWsModal && (
+        <div className="modal-backdrop" onClick={() => setShowCreateWsModal(false)}>
+          <div className="modal-dialog" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '420px' }}>
+            <div className="modal-header">
+              <h3 className="modal-title">Create Workspace</h3>
+              <button
+                type="button"
+                className="modal-close-btn"
+                onClick={() => setShowCreateWsModal(false)}
+                aria-label="Close dialog"
+              >
+                <CloseIcon size={16} />
+              </button>
+            </div>
+            <form onSubmit={handleCreateWorkspace}>
+              <div className="modal-body">
+                <p style={{ fontSize: '13px', color: 'var(--kura-text-secondary)', margin: 0 }}>
+                  Create an independent space to organize snippets by project, client, or team context.
+                </p>
+                <div className="form-group">
+                  <label className="form-label">Workspace Name</label>
+                  <input
+                    type="text"
+                    required
+                    autoFocus
+                    placeholder="e.g. Backend API, Client Alpha, Personal Sandbox"
+                    value={newWsName}
+                    onChange={(e) => setNewWsName(e.target.value)}
+                    className="form-input"
+                  />
+                </div>
+              </div>
+              <div className="modal-footer">
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => setShowCreateWsModal(false)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="btn btn-primary primary-btn"
+                  disabled={!newWsName.trim()}
+                >
+                  <PlusIcon size={14} />
+                  <span>Create Workspace</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Sign In Modal */}
+      {showAuthModal && (
+        <div className="modal-backdrop" onClick={() => setShowAuthModal(false)}>
+          <div className="modal-dialog" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '420px' }}>
+            <div className="modal-header">
+              <h3 className="modal-title">Sign In to KuraCode</h3>
+              <button
+                type="button"
+                className="modal-close-btn"
+                onClick={() => setShowAuthModal(false)}
+                aria-label="Close dialog"
+              >
+                <CloseIcon size={16} />
+              </button>
+            </div>
+            <div className="modal-body" style={{ gap: '14px' }}>
+              <p style={{ fontSize: '13px', color: 'var(--kura-text-secondary)', margin: 0, lineHeight: 1.5 }}>
+                Sign in to synchronize your snippets across browsers and devices. KuraCode is <strong>offline-first</strong>: all features work locally without an account.
+              </p>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '6px' }}>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await handleGitHubLogin();
+                    setShowAuthModal(false);
+                  }}
+                  disabled={authLoading}
+                  className="btn btn-secondary"
+                  style={{ width: '100%', height: '38px', justifyContent: 'center', fontWeight: 500, fontSize: '13px' }}
+                >
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                    <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" />
+                  </svg>
+                  <span>{authLoading ? 'Signing in...' : 'Continue with GitHub'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await handleGoogleLogin();
+                    setShowAuthModal(false);
+                  }}
+                  disabled={authLoading}
+                  className="btn btn-secondary"
+                  style={{ width: '100%', height: '38px', justifyContent: 'center', fontWeight: 500, fontSize: '13px' }}
+                >
+                  <svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true">
+                    <path
+                      fill="#4285F4"
+                      d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.874 2.684-6.616z"
+                    />
+                    <path
+                      fill="#34A853"
+                      d="M9 18c2.43 0 4.467-.806 5.956-2.184l-2.908-2.258c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332C2.438 15.983 5.482 18 9 18z"
+                    />
+                    <path
+                      fill="#FBBC05"
+                      d="M3.964 10.707c-.18-.54-.282-1.117-.282-1.707s.102-1.167.282-1.707V4.961H.957C.347 6.173 0 7.548 0 9s.347 2.827.957 4.039l3.007-2.332z"
+                    />
+                    <path
+                      fill="#EA4335"
+                      d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0 5.482 0 2.438 2.017.957 4.961L3.964 7.293C4.672 5.166 6.656 3.58 9 3.58z"
+                    />
+                  </svg>
+                  <span>{authLoading ? 'Signing in...' : 'Continue with Google'}</span>
+                </button>
+              </div>
+
+              <div style={{ textAlign: 'center', marginTop: '4px' }}>
+                <span style={{ fontSize: '11px', color: 'var(--kura-text-muted)' }}>
+                  By signing in, you agree to KuraCode&apos;s Terms of Service and Privacy Policy.
+                </span>
+              </div>
+            </div>
+            <div className="modal-footer">
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setShowAuthModal(false)}
+              >
+                Continue Offline
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Footer */}
       <footer className="footer">
         <span>
           &copy; {new Date().getFullYear()} KuraCode v{WEB_APP_VERSION} &middot; Offline-First Developer Snippet Workspace
         </span>
         <div className="footer-links">
-          <button type="button" className="footer-link" onClick={() => navigateTo('/download')}>
-            Extension
-          </button>
           <button type="button" className="footer-link" onClick={() => navigateTo('/docs')}>
-            Docs
+            Documentation
           </button>
           <button type="button" className="footer-link" onClick={() => navigateTo('/changelog')}>
             Changelog
@@ -1745,9 +1822,6 @@ export default function App() {
           </button>
           <button type="button" className="footer-link" onClick={() => navigateTo('/demo')}>
             Demo
-          </button>
-          <button type="button" className="footer-link" onClick={() => setShowSetup(!showSetup)}>
-            Cloud Setup
           </button>
         </div>
       </footer>

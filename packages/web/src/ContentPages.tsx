@@ -244,12 +244,12 @@ export const DocsPage: React.FC<PageProps> = ({ onNavigate }) => {
   return (
     <PageShell
       title="KuraCode Documentation"
-      subtitle="Complete guide to capturing, cleaning, and managing developer code snippets across your workflow."
+      subtitle="The complete guide to capturing, cleaning, organizing, and syncing developer code snippets."
       badge="Guide"
       onNavigate={onNavigate}
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: 32 }}>
-        {/* Core Principles */}
+        {/* 1. What is KuraCode & Why It Was Built */}
         <section
           style={{
             background: 'var(--bg-surface, #14171c)',
@@ -259,18 +259,101 @@ export const DocsPage: React.FC<PageProps> = ({ onNavigate }) => {
           }}
         >
           <h2 style={{ fontSize: 18, margin: '0 0 12px 0', color: 'var(--text-primary, #f1f5f9)' }}>
-            Core Architecture
+            What is KuraCode?
           </h2>
-          <p style={{ margin: '0 0 16px 0', color: 'var(--text-secondary, #94a3b8)', fontSize: 14 }}>
-            KuraCode is designed as an <strong>offline-first</strong> developer workspace. All snippets,
-            tags, and collections are stored locally on your device by default. Cloud synchronization
-            with Supabase is strictly optional and secured with Row-Level Security.
+          <p style={{ margin: '0 0 14px 0', color: 'var(--text-secondary, #94a3b8)', fontSize: 14, lineHeight: 1.6 }}>
+            KuraCode is a purposeful, offline-first snippet workspace built specifically for software engineers, systems developers, and researchers.
+            Instead of scattering hard-earned snippets across temporary scratchpads, Slack DMs, browser bookmarks, or intrusive clipboard history tools, KuraCode gives you a permanent, beautifully organized snippet notebook that lives right in your browser.
           </p>
           <div
             style={{
+              background: 'rgba(0, 185, 108, 0.05)',
+              border: '1px solid rgba(0, 185, 108, 0.2)',
+              borderRadius: 6,
+              padding: '12px 16px',
+              fontSize: 13,
+              color: 'var(--text-secondary, #94a3b8)',
+            }}
+          >
+            <strong style={{ color: '#00b96c' }}>Our Core Principle:</strong> KuraCode only saves snippets you explicitly choose to save, and keeps them until you choose to delete them. There is <strong>zero automatic background clipboard snooping</strong>. Your passwords, tokens, and private clips are never recorded.
+          </div>
+        </section>
+
+        {/* 2. Quickstart Guide */}
+        <section
+          style={{
+            background: 'var(--bg-surface, #14171c)',
+            border: '1px solid var(--border-subtle, rgba(255,255,255,0.08))',
+            borderRadius: 8,
+            padding: 24,
+          }}
+        >
+          <h2 style={{ fontSize: 18, margin: '0 0 16px 0', color: 'var(--text-primary, #f1f5f9)' }}>
+            Get Started in 3 Minutes
+          </h2>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+            <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start' }}>
+              <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 26, height: 26, borderRadius: '50%', background: 'rgba(0, 185, 108, 0.15)', color: '#00b96c', fontWeight: 700, fontSize: 13, flexShrink: 0 }}>
+                1
+              </span>
+              <div>
+                <h3 style={{ fontSize: 14, margin: '0 0 4px 0', color: 'var(--text-primary, #f1f5f9)' }}>
+                  Install the Browser Extension (Optional but Recommended)
+                </h3>
+                <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary, #94a3b8)' }}>
+                  Head to <span onClick={() => onNavigate('/download')} style={{ color: '#00b96c', cursor: 'pointer', textDecoration: 'underline' }}>Get Extension</span> to install KuraCode on Chrome, Edge, or Firefox. This unlocks instant inline buttons on code blocks and global keyboard capture.
+                </p>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start' }}>
+              <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 26, height: 26, borderRadius: '50%', background: 'rgba(0, 185, 108, 0.15)', color: '#00b96c', fontWeight: 700, fontSize: 13, flexShrink: 0 }}>
+                2
+              </span>
+              <div>
+                <h3 style={{ fontSize: 14, margin: '0 0 4px 0', color: 'var(--text-primary, #f1f5f9)' }}>
+                  Save Your First Snippet
+                </h3>
+                <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary, #94a3b8)' }}>
+                  Click <strong>New snippet</strong> in the dashboard topbar, paste your code, and add a descriptive title and tags. Or highlight code on any web page and press <kbd style={{ padding: '2px 6px', backgroundColor: '#21262d', borderRadius: 4, border: '1px solid #30363d', fontSize: 11 }}>Ctrl+Shift+S</kbd>.
+                </p>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start' }}>
+              <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 26, height: 26, borderRadius: '50%', background: 'rgba(0, 185, 108, 0.15)', color: '#00b96c', fontWeight: 700, fontSize: 13, flexShrink: 0 }}>
+                3
+              </span>
+              <div>
+                <h3 style={{ fontSize: 14, margin: '0 0 4px 0', color: 'var(--text-primary, #f1f5f9)' }}>
+                  Search and Retrieve Instantly
+                </h3>
+                <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary, #94a3b8)' }}>
+                  Press <kbd style={{ padding: '2px 6px', backgroundColor: '#21262d', borderRadius: 4, border: '1px solid #30363d', fontSize: 11 }}>⌘K</kbd> / <kbd style={{ padding: '2px 6px', backgroundColor: '#21262d', borderRadius: 4, border: '1px solid #30363d', fontSize: 11 }}>Ctrl+K</kbd> anywhere on the dashboard to fuzzy search across titles, programming languages, tags, and code syntax. One click copies the snippet directly to your clipboard.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 3. Core Architecture & Guarantees */}
+        <section
+          style={{
+            background: 'var(--bg-surface, #14171c)',
+            border: '1px solid var(--border-subtle, rgba(255,255,255,0.08))',
+            borderRadius: 8,
+            padding: 24,
+          }}
+        >
+          <h2 style={{ fontSize: 18, margin: '0 0 12px 0', color: 'var(--text-primary, #f1f5f9)' }}>
+            Core Technical Guarantees
+          </h2>
+          <div
+            style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
               gap: 16,
+              marginTop: 16,
             }}
           >
             <div
@@ -281,12 +364,12 @@ export const DocsPage: React.FC<PageProps> = ({ onNavigate }) => {
                 border: '1px solid var(--border-subtle, rgba(255,255,255,0.06))',
               }}
             >
-              <h3 style={{ fontSize: 14, margin: '0 0 6px 0', color: '#00b96c' }}>Offline-First</h3>
-              <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary, #94a3b8)' }}>
-                Persistent in `chrome.storage.local` and `localStorage`. Instant read/write with zero
-                network lag.
+              <h3 style={{ fontSize: 14, margin: '0 0 6px 0', color: '#00b96c' }}>Offline-First Storage</h3>
+              <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary, #94a3b8)', lineHeight: 1.5 }}>
+                Stored locally in <code>chrome.storage.local</code> and browser <code>localStorage</code>. Read and write operations never block on external network calls.
               </p>
             </div>
+
             <div
               style={{
                 padding: 16,
@@ -295,12 +378,12 @@ export const DocsPage: React.FC<PageProps> = ({ onNavigate }) => {
                 border: '1px solid var(--border-subtle, rgba(255,255,255,0.06))',
               }}
             >
-              <h3 style={{ fontSize: 14, margin: '0 0 6px 0', color: '#00b96c' }}>Heuristic Cleaning</h3>
-              <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary, #94a3b8)' }}>
-                Automatically strips line numbers, gutter symbols, shell command prompts (`$ `), and
-                copy buttons.
+              <h3 style={{ fontSize: 14, margin: '0 0 6px 0', color: '#00b96c' }}>Heuristic Code Cleaning</h3>
+              <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary, #94a3b8)', lineHeight: 1.5 }}>
+                When capturing from documentation sites, KuraCode automatically detects and strips line numbers, gutter symbols, shell prompts (<code>$ </code>), and duplicate copy button text.
               </p>
             </div>
+
             <div
               style={{
                 padding: 16,
@@ -309,15 +392,15 @@ export const DocsPage: React.FC<PageProps> = ({ onNavigate }) => {
                 border: '1px solid var(--border-subtle, rgba(255,255,255,0.06))',
               }}
             >
-              <h3 style={{ fontSize: 14, margin: '0 0 6px 0', color: '#00b96c' }}>Workspace Isolation</h3>
-              <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary, #94a3b8)' }}>
-                Organize snippets into Workspaces. The immutable Personal Space ensures zero data loss.
+              <h3 style={{ fontSize: 14, margin: '0 0 6px 0', color: '#00b96c' }}>Multi-Workspace Isolation</h3>
+              <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary, #94a3b8)', lineHeight: 1.5 }}>
+                Keep client work, open source code, and personal projects separated with dedicated workspaces. The protected Personal Space guarantees you can never accidentally lock yourself out.
               </p>
             </div>
           </div>
         </section>
 
-        {/* Capture Methods */}
+        {/* 4. Snippet Capture Methods */}
         <section
           style={{
             background: 'var(--bg-surface, #14171c)',
@@ -327,45 +410,79 @@ export const DocsPage: React.FC<PageProps> = ({ onNavigate }) => {
           }}
         >
           <h2 style={{ fontSize: 18, margin: '0 0 16px 0', color: 'var(--text-primary, #f1f5f9)' }}>
-            Snippet Capture Methods
+            How to Capture Snippets
           </h2>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             <div>
-              <h3 style={{ fontSize: 15, margin: '0 0 4px 0', color: 'var(--text-primary, #f1f5f9)' }}>
-                1. Global Keyboard Shortcut
+              <h3 style={{ fontSize: 14, margin: '0 0 4px 0', color: 'var(--text-primary, #f1f5f9)' }}>
+                1. Global Shortcut (<kbd style={{ padding: '2px 6px', backgroundColor: '#21262d', borderRadius: 4, border: '1px solid #30363d', fontSize: 11 }}>Ctrl+Shift+S</kbd> / <kbd style={{ padding: '2px 6px', backgroundColor: '#21262d', borderRadius: 4, border: '1px solid #30363d', fontSize: 11 }}>Cmd+Shift+S</kbd>)
               </h3>
               <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary, #94a3b8)' }}>
-                Select code on any webpage and press <kbd style={{ padding: '2px 6px', backgroundColor: '#21262d', borderRadius: 4, border: '1px solid #30363d', fontSize: 12 }}>Ctrl+Shift+S</kbd> (or <kbd style={{ padding: '2px 6px', backgroundColor: '#21262d', borderRadius: 4, border: '1px solid #30363d', fontSize: 12 }}>Cmd+Shift+S</kbd> on macOS). The capture popup opens with the cleaned code, source URL, page title, and nearest heading pre-filled.
+                Highlight any text or code block on any website and press the shortcut. The KuraCode capture popover opens with cleaned code, syntax auto-detected, and page origin URL prefilled.
               </p>
             </div>
+
             <div>
-              <h3 style={{ fontSize: 15, margin: '0 0 4px 0', color: 'var(--text-primary, #f1f5f9)' }}>
+              <h3 style={{ fontSize: 14, margin: '0 0 4px 0', color: 'var(--text-primary, #f1f5f9)' }}>
                 2. Right-Click Context Menu
               </h3>
               <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary, #94a3b8)' }}>
-                Highlight text, right-click, and choose <strong>"Save to KuraCode"</strong>.
+                Select code, right-click, and choose <strong>&ldquo;Save to KuraCode&rdquo;</strong>.
               </p>
             </div>
+
             <div>
-              <h3 style={{ fontSize: 15, margin: '0 0 4px 0', color: 'var(--text-primary, #f1f5f9)' }}>
-                3. Floating Hover Button
+              <h3 style={{ fontSize: 14, margin: '0 0 4px 0', color: 'var(--text-primary, #f1f5f9)' }}>
+                3. Inline Save Buttons on Code Blocks
               </h3>
               <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary, #94a3b8)' }}>
-                When hovering over code blocks (`&lt;pre&gt;&lt;code&gt;`) on supported documentation sites, click the inline <strong>Save</strong> button.
+                Hovering over <code>&lt;pre&gt;&lt;code&gt;</code> blocks on developer documentation sites (GitHub, StackOverflow, MDN, Claude, ChatGPT) renders a subtle Save button that stays clear of native copy buttons.
               </p>
             </div>
+
             <div>
-              <h3 style={{ fontSize: 15, margin: '0 0 4px 0', color: 'var(--text-primary, #f1f5f9)' }}>
-                4. Dashboard Quick Save Composer
+              <h3 style={{ fontSize: 14, margin: '0 0 4px 0', color: 'var(--text-primary, #f1f5f9)' }}>
+                4. Dashboard &ldquo;New snippet&rdquo; with Clipboard Helper
               </h3>
               <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary, #94a3b8)' }}>
-                From the web dashboard, paste or write code in the Quick Save card and press <kbd style={{ padding: '2px 6px', backgroundColor: '#21262d', borderRadius: 4, border: '1px solid #30363d', fontSize: 12 }}>Cmd+Enter</kbd> to save immediately.
+                From the dashboard, click <strong>New snippet</strong>. Use the <em>Paste from clipboard</em> helper button to populate code with a single click.
               </p>
             </div>
           </div>
         </section>
 
-        {/* Keyboard Shortcuts */}
+        {/* 5. Workspaces & Data Management */}
+        <section
+          style={{
+            background: 'var(--bg-surface, #14171c)',
+            border: '1px solid var(--border-subtle, rgba(255,255,255,0.08))',
+            borderRadius: 8,
+            padding: 24,
+          }}
+        >
+          <h2 style={{ fontSize: 18, margin: '0 0 12px 0', color: 'var(--text-primary, #f1f5f9)' }}>
+            Workspaces & Data Management
+          </h2>
+          <p style={{ margin: '0 0 14px 0', color: 'var(--text-secondary, #94a3b8)', fontSize: 13, lineHeight: 1.5 }}>
+            Workspaces provide clean sandboxes for different domains of your work.
+          </p>
+          <ul style={{ margin: 0, paddingLeft: 20, fontSize: 13, color: 'var(--text-secondary, #94a3b8)', display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <li>
+              <strong>Personal Space:</strong> The default workspace. It is protected and cannot be deleted, ensuring your primary library is always intact.
+            </li>
+            <li>
+              <strong>Creating Workspaces:</strong> Use the <code>+</code> button next to the workspace selector in the topbar or open Workspace Settings to create a new named workspace.
+            </li>
+            <li>
+              <strong>Safe Deletion with 14-Day Grace Period:</strong> Non-default workspaces moved to trash remain recoverable for 14 days before permanent cleanup.
+            </li>
+            <li>
+              <strong>Complete Data Portability:</strong> Export your workspace snippets at any time to formatted JSON or clean Markdown files.
+            </li>
+          </ul>
+        </section>
+
+        {/* 6. Keyboard Shortcuts Reference Table */}
         <section
           style={{
             background: 'var(--bg-surface, #14171c)',
@@ -375,7 +492,7 @@ export const DocsPage: React.FC<PageProps> = ({ onNavigate }) => {
           }}
         >
           <h2 style={{ fontSize: 18, margin: '0 0 16px 0', color: 'var(--text-primary, #f1f5f9)' }}>
-            Keyboard Shortcuts
+            Keyboard Shortcuts Reference
           </h2>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
             <thead>
@@ -397,14 +514,9 @@ export const DocsPage: React.FC<PageProps> = ({ onNavigate }) => {
                 <td style={{ padding: '10px 12px', color: 'var(--text-secondary, #94a3b8)' }}>Focus global snippet search</td>
               </tr>
               <tr style={{ borderBottom: '1px solid var(--border-subtle, rgba(255,255,255,0.04))' }}>
-                <td style={{ padding: '10px 12px', fontFamily: 'monospace', color: '#00b96c' }}>Ctrl/Cmd + Enter</td>
-                <td style={{ padding: '10px 12px' }}>Quick Save Composer</td>
-                <td style={{ padding: '10px 12px', color: 'var(--text-secondary, #94a3b8)' }}>Submit and save snippet</td>
-              </tr>
-              <tr>
                 <td style={{ padding: '10px 12px', fontFamily: 'monospace', color: '#00b96c' }}>Esc</td>
-                <td style={{ padding: '10px 12px' }}>Modal Dialogs</td>
-                <td style={{ padding: '10px 12px', color: 'var(--text-secondary, #94a3b8)' }}>Close modal / dismiss form</td>
+                <td style={{ padding: '10px 12px' }}>Modals & Popovers</td>
+                <td style={{ padding: '10px 12px', color: 'var(--text-secondary, #94a3b8)' }}>Dismiss dialog or close search</td>
               </tr>
             </tbody>
           </table>
