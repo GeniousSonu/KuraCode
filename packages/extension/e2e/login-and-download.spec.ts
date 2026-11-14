@@ -146,9 +146,6 @@ test.describe("Login Branding & Download Page Verification", () => {
   });
 
   test("profile dropdown: displays minimal structure with Workspace Settings and Sign Out, excluding redundant entries", async ({ page }) => {
-    page.on("console", (msg) => console.log(`[PAGE LOG] ${msg.type()}: ${msg.text()}`));
-    page.on("pageerror", (err) => console.log(`[PAGE ERROR] ${err.name}: ${err.message}`));
-
     const webUrl = `http://localhost:${serverPort}/`;
     await page.goto(webUrl);
 
