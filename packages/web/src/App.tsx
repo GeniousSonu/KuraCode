@@ -60,6 +60,7 @@ interface Snippet {
   deletedAt?: string | null;
   contentHash?: string;
   workspaceId?: string;
+  pinned?: boolean;
 }
 
 const INITIAL_SNIPPETS: Snippet[] = [];
@@ -117,9 +118,17 @@ export default function App() {
   });
   const [authLoading, setAuthLoading] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [activeWorkspace, setActiveWorkspace] = useState('Personal Space');
-
   const personalWsId = user ? getPersonalWorkspaceId(user.id) : 'ws_personal';
+  const [activeWorkspaceId, setActiveWorkspaceId] = useState<string>(() => {
+    try {
+      const stored = localStorage.getItem('kuracode_active_ws_id');
+      if (stored) return stored;
+    } catch {
+      // fallback
+    }
+    return 'ws_personal';
+  });
+
   const [workspaces, setWorkspaces] = useState<
     Array<{ id: string; name: string; isPersonal: boolean; ownerId: string; deletedAt?: number | null }>
   >(() => {
@@ -136,6 +145,32 @@ export default function App() {
       { id: 'ws_personal', name: 'Personal Space', isPersonal: true, ownerId: 'current' },
     ];
   });
+
+  const currentWs = workspaces.find((w) => w.id === activeWorkspaceId) || workspaces.find((w) => w.isPersonal) || workspaces[0];
+  const activeWorkspace = currentWs ? currentWs.name : 'Personal Space';
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('kuracode_active_ws_id', activeWorkspaceId);
+    } catch {
+      // ignore
+    }
+  }, [activeWorkspaceId]);
+
+  useEffect(() => {
+    if (user && personalWsId) {
+      setWorkspaces((prev) => {
+        const hasPersonal = prev.some((w) => w.id === personalWsId || (w.isPersonal && w.id === 'ws_personal'));
+        if (!hasPersonal) {
+          return [{ id: personalWsId, name: 'Personal Space', isPersonal: true, ownerId: user.id }, ...prev.filter((w) => !w.isPersonal)];
+        }
+        return prev.map((w) => (w.isPersonal ? { ...w, id: personalWsId, ownerId: user.id } : w));
+      });
+      if (activeWorkspaceId === 'ws_personal') {
+        setActiveWorkspaceId(personalWsId);
+      }
+    }
+  }, [user, personalWsId]);
   const [showWorkspaceModal, setShowWorkspaceModal] = useState(false);
   const [showCreateWsModal, setShowCreateWsModal] = useState(false);
   const [newWsName, setNewWsName] = useState('');
@@ -288,7 +323,7 @@ export default function App() {
     }
   };
 
-  // --- REAL-TIME BIDIRECTIONAL SYNC (TASK FIX-SESSION-SYNC-001) ---
+  // --- REAL-TIME BIDIRECTIONAL SYNC (TASK FIX-WORKSPACE-SYNC-001) ---
   const syncPush = async (items: Snippet[]) => {
     if (!user) return;
     try {
@@ -303,6 +338,7 @@ export default function App() {
         tags: s.tags || [],
         domain: s.domain || 'web',
         workspaceId: s.workspaceId || personalWsId,
+        pinned: Boolean(s.pinned),
         deletedAt: s.deletedAt ? new Date(s.deletedAt).getTime() : null,
         updatedAt: Date.now(),
       }));
@@ -314,6 +350,33 @@ export default function App() {
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({ snippets: payload }),
+      });
+    } catch {
+      // Sync errors should not block local UI
+    }
+  };
+
+  const syncPushWorkspaces = async (wsList: typeof workspaces) => {
+    if (!user) return;
+    try {
+      const sessionData = supabase ? await supabase.auth.getSession() : null;
+      const token = sessionData?.data?.session?.access_token || `web_${user.id}_token`;
+      const apiUrl = getAppUrls().apiBaseUrl;
+      await fetch(`${apiUrl}/api/sync/push`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          workspaces: wsList.map((w) => ({
+            id: w.id === 'ws_personal' ? personalWsId : w.id,
+            name: w.name,
+            ownerId: user.id,
+            isPersonal: Boolean(w.isPersonal || w.id === personalWsId || w.id === 'ws_personal'),
+            deletedAt: w.deletedAt || null,
+          })),
+        }),
       });
     } catch {
       // Sync errors should not block local UI
@@ -336,6 +399,38 @@ export default function App() {
 
       if (!res.ok) return;
       const data = await res.json();
+
+      // Merge workspaces
+      if (Array.isArray(data.workspaces)) {
+        setWorkspaces((prev) => {
+          const wsMap = new Map<string, (typeof prev)[0]>();
+          for (const w of prev) {
+            const canonicalId = w.id === 'ws_personal' ? personalWsId : w.id;
+            wsMap.set(canonicalId, { ...w, id: canonicalId });
+          }
+          let wsChanged = false;
+          for (const rw of data.workspaces) {
+            if (!rw || !rw.id) continue;
+            const existing = wsMap.get(rw.id);
+            if (!existing) {
+              wsMap.set(rw.id, {
+                id: rw.id,
+                name: rw.name || 'Untitled Workspace',
+                isPersonal: Boolean(rw.isPersonal || rw.id === personalWsId),
+                ownerId: rw.ownerId || user.id,
+                deletedAt: rw.deletedAt || null,
+              });
+              wsChanged = true;
+            } else if (rw.deletedAt !== existing.deletedAt || rw.name !== existing.name) {
+              existing.deletedAt = rw.deletedAt || null;
+              existing.name = rw.name || existing.name;
+              wsChanged = true;
+            }
+          }
+          return wsChanged ? Array.from(wsMap.values()) : prev;
+        });
+      }
+
       if (!Array.isArray(data.snippets)) return;
 
       setSnippets((prev) => {
@@ -361,6 +456,7 @@ export default function App() {
               updatedAt: new Date(rUpdated).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
               workspaceId: r.workspaceId || personalWsId,
               deletedAt: rDeleted,
+              pinned: Boolean(r.pinned),
               origin: r.origin || 'paste',
             });
             changed = true;
@@ -370,11 +466,20 @@ export default function App() {
           } else if (!rDeleted && existing.deletedAt) {
             existing.deletedAt = null;
             changed = true;
-          } else if (r.title !== existing.title || r.code !== existing.code) {
+          } else if (
+            r.title !== existing.title ||
+            r.code !== existing.code ||
+            r.language !== existing.language ||
+            Boolean(r.pinned) !== Boolean(existing.pinned) ||
+            (r.workspaceId || personalWsId) !== (existing.workspaceId || personalWsId) ||
+            JSON.stringify(r.tags || []) !== JSON.stringify(existing.tags || [])
+          ) {
             existing.title = r.title || existing.title;
             existing.code = r.code || existing.code;
             existing.language = r.language || existing.language;
             existing.tags = Array.isArray(r.tags) ? r.tags : existing.tags;
+            existing.pinned = Boolean(r.pinned);
+            existing.workspaceId = r.workspaceId || existing.workspaceId || personalWsId;
             changed = true;
           }
         }
@@ -533,7 +638,7 @@ export default function App() {
       domain: newDomain.trim() || 'local',
       updatedAt: 'Just now',
       origin: 'code_block',
-      workspaceId: personalWsId,
+      workspaceId: activeWorkspaceId || personalWsId,
     };
 
     setSnippets([newSnippet, ...snippets]);
@@ -569,25 +674,36 @@ export default function App() {
       return;
     }
     const newWs = {
-      id: `ws_${Date.now()}`,
+      id: `ws_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       name: trimmed,
       isPersonal: false,
-      ownerId: 'current',
+      ownerId: user?.id || 'current',
+      deletedAt: null,
     };
-    setWorkspaces((prev) => [...prev, newWs]);
-    setActiveWorkspace(trimmed);
+    const nextWorkspaces = [...workspaces, newWs];
+    setWorkspaces(nextWorkspaces);
+    setActiveWorkspaceId(newWs.id);
     setNewWsName('');
     setShowCreateWsModal(false);
     showToast(`Created workspace "${trimmed}"`, 'success');
+    void syncPushWorkspaces(nextWorkspaces);
   };
 
   const activeSnippets = useMemo(() => {
-    return snippets.filter((s) => !s.deletedAt);
-  }, [snippets]);
+    return snippets.filter((s) => {
+      if (s.deletedAt) return false;
+      const sWs = s.workspaceId || personalWsId;
+      return sWs === activeWorkspaceId;
+    });
+  }, [snippets, activeWorkspaceId, personalWsId]);
 
   const trashSnippets = useMemo(() => {
-    return snippets.filter((s) => Boolean(s.deletedAt));
-  }, [snippets]);
+    return snippets.filter((s) => {
+      if (!s.deletedAt) return false;
+      const sWs = s.workspaceId || personalWsId;
+      return sWs === activeWorkspaceId;
+    });
+  }, [snippets, activeWorkspaceId, personalWsId]);
 
   const languages = useMemo(() => {
     return Array.from(new Set(activeSnippets.map((s) => s.language))).sort();
@@ -681,13 +797,13 @@ export default function App() {
 
           <div className="workspace-control">
             <select
-              value={activeWorkspace}
+              value={activeWorkspaceId}
               onChange={(e) => {
                 if (e.target.value === '__new_workspace__') {
                   setNewWsName('');
                   setShowCreateWsModal(true);
                 } else {
-                  setActiveWorkspace(e.target.value);
+                  setActiveWorkspaceId(e.target.value);
                 }
               }}
               className="workspace-select-btn"
@@ -696,7 +812,7 @@ export default function App() {
               {workspaces
                 .filter((w) => !w.deletedAt)
                 .map((w) => (
-                  <option key={w.id} value={w.name}>
+                  <option key={w.id} value={w.id}>
                     {w.name}
                   </option>
                 ))}
@@ -1290,18 +1406,22 @@ export default function App() {
           const targetId = currentWs.id;
           const targetName = currentWs.name;
           const now = Date.now();
-          setWorkspaces((prev) =>
-            prev.map((w) => (w.id === targetId ? { ...w, deletedAt: now } : w))
+          const nextWorkspaces = workspaces.map((w) =>
+            w.id === targetId ? { ...w, deletedAt: now } : w
           );
-          setActiveWorkspace('Personal Space');
+          setWorkspaces(nextWorkspaces);
+          setActiveWorkspaceId(personalWsId);
           setShowWorkspaceModal(false);
+          void syncPushWorkspaces(nextWorkspaces);
           showToast(
             `Workspace "${targetName}" moved to Trash (14-day grace period)`,
             'warning',
             () => {
-              setWorkspaces((prev) =>
-                prev.map((w) => (w.id === targetId ? { ...w, deletedAt: null } : w))
+              const restored = workspaces.map((w) =>
+                w.id === targetId ? { ...w, deletedAt: null } : w
               );
+              setWorkspaces(restored);
+              void syncPushWorkspaces(restored);
               showToast(`Restored workspace "${targetName}"`, 'success');
             }
           );
@@ -1368,12 +1488,12 @@ export default function App() {
                             alignItems: 'center',
                             padding: '6px 10px',
                             borderRadius: '6px',
-                            background: w.name === activeWorkspace ? 'var(--kura-bg-subtle)' : 'transparent',
-                            border: `1px solid ${w.name === activeWorkspace ? 'var(--kura-accent-border)' : 'var(--kura-border-subtle)'}`,
+                            background: w.id === activeWorkspaceId ? 'var(--kura-bg-subtle)' : 'transparent',
+                            border: `1px solid ${w.id === activeWorkspaceId ? 'var(--kura-accent-border)' : 'var(--kura-border-subtle)'}`,
                           }}
                         >
                           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            <span style={{ fontSize: '13px', fontWeight: w.name === activeWorkspace ? 600 : 400, color: 'var(--kura-text-primary)' }}>
+                            <span style={{ fontSize: '13px', fontWeight: w.id === activeWorkspaceId ? 600 : 400, color: 'var(--kura-text-primary)' }}>
                               {w.name}
                             </span>
                             {w.isPersonal && (
@@ -1381,18 +1501,18 @@ export default function App() {
                                 Personal
                               </span>
                             )}
-                            {w.name === activeWorkspace && (
+                            {w.id === activeWorkspaceId && (
                               <span style={{ fontSize: '10px', padding: '1px 5px', background: 'var(--kura-accent-subtle)', color: 'var(--kura-accent)', borderRadius: '4px', fontWeight: 600 }}>
                                 Active
                               </span>
                             )}
                           </div>
-                          {w.name !== activeWorkspace && (
+                          {w.id !== activeWorkspaceId && (
                             <button
                               type="button"
                               className="btn btn-ghost btn-sm"
                               onClick={() => {
-                                setActiveWorkspace(w.name);
+                                setActiveWorkspaceId(w.id);
                                 showToast(`Switched to "${w.name}"`, 'info');
                               }}
                               style={{ padding: '2px 8px', height: '24px', fontSize: '11px' }}
@@ -1475,7 +1595,7 @@ export default function App() {
                         type="button"
                         className="btn btn-danger-solid btn-sm"
                         onClick={() => {
-                          setActiveWorkspace('Personal Space');
+                          setActiveWorkspaceId(personalWsId);
                           setShowWorkspaceModal(false);
                           showToast(`Left workspace "${currentWs.name}"`, 'info');
                         }}

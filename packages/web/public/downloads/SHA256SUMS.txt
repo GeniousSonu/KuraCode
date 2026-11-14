@@ -1,3 +1,3 @@
-82227fea6281efb19be7b0047aa991372b3d5cd91bd6b3ee1b1b20e65fc493c9  kuracode-chrome-0.6.2.zip
-82227fea6281efb19be7b0047aa991372b3d5cd91bd6b3ee1b1b20e65fc493c9  kuracode-edge-0.6.2.zip
-f58fe4bed96390cc201b73095f9dc95d7c1348ff79beeb5d614905ce18e37feb  kuracode-firefox-0.6.2.zip
+91418c387f95fe65b1d32dd69315f033e712fc2ae3bdb29fd9246c61cd01da94  kuracode-chrome-0.7.0.zip
+91418c387f95fe65b1d32dd69315f033e712fc2ae3bdb29fd9246c61cd01da94  kuracode-edge-0.7.0.zip
+1d626ff0afea7082db6b0c230feee8c3844366ef074b23be0884a0cd73cb2a31  kuracode-firefox-0.7.0.zip

@@ -1,0 +1,18 @@
+{
+  "timestamp": "2026-11-14T19:55:33.529Z",
+  "workspaceColumns": [
+    "id",
+    "name",
+    "owner_id",
+    "created_at",
+    "updated_at"
+  ],
+  "totalSnippets": 0,
+  "totalWorkspaces": 2,
+  "snippetsWithNullWorkspaceId": 0,
+  "snippetsWithOrphanedWorkspaceId": 0,
+  "usersWithDuplicatePersonalWorkspaces": 0,
+  "snippetsInNonMemberWorkspaces": 0,
+  "crossWorkspaceDuplicateContentHashes": 0,
+  "orphanedSnippetGroups": 0
+}

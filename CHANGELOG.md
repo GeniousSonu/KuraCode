@@ -4,6 +4,18 @@ All notable changes to KuraCode will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.0] - 2026-11-15
+
+### Fixed
+
+- **Workspace Isolation & Automatic Bidirectional Sync (`TASK FIX-WORKSPACE-SYNC-001`):**
+  - **Strict Workspace Isolation:** Ensured snippets are partitioned and filtered strictly by active workspace on both the web application and browser extension. Zero cross-workspace snippet leakage.
+  - **Synchronized Workspace Collections:** Workspaces created, modified, or soft-deleted on either the web app or browser extension propagate automatically to the other surface under the same account.
+  - **Bidirectional Mutation Propagation:** Full end-to-end synchronization for snippet creations, code/title edits, tags, pin statuses, soft deletions, and inter-workspace snippet moves.
+  - **Resilient Automatic Background Sync:** Extension service worker leverages `chrome.alarms` (1-minute periodic interval) and reactive `chrome.storage.onChanged` listeners on both snippets and workspaces, surviving MV3 worker suspensions without manual sync triggers.
+  - **Unified Workspace Experience:** Consistent workspace IDs and server-enforced Personal Workspace invariant across all surfaces; active workspace reliably determines save destination and active view.
+  - **Database Hardening (`WORKSPACESYNC-001`):** Server-enforced unique personal workspace constraint per account, deletion prevention triggers, and sequenced change-log schema.
+
 ## [0.6.2] - 2026-11-14
 
 ### Changed

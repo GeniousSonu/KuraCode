@@ -23,6 +23,33 @@ TASK `SYNC-WIN-001` completed full synchronization across Windows 11 and Ubuntu 
 
 ---
 
+## 0.6 Production Verification & Store Submission (TASK FIX-WORKSPACE-SYNC-001 / v0.7.0)
+
+TASK `FIX-WORKSPACE-SYNC-001` delivers strict workspace isolation, synchronized workspace collections, and automatic bidirectional synchronization between the browser extension and web application.
+
+### Database Hardening Status:
+- Migration `docs/setup/supabase-migration-WORKSPACESYNC-001.sql` was executed and verified directly on the production Supabase PostgreSQL instance (`iirewsgozaaznncczqba`).
+- Added `is_personal`, `deleted_at`, unique partial index on Personal space, deletion prevention triggers, and `sync_change_log`.
+- Zero quarantined rows (quarantine table clean).
+
+### Owner Live Production Checklist (Zero Passwords Handled by Agent):
+1. **Sign in on Web App**: Navigate to `https://app.genioussonu.me` and sign in.
+2. **Connect Browser Extension**: Open extension popup, click "Sign In", and approve the device request on the web app.
+3. **Verify Personal Workspace Sync**: Save 5 snippets in Personal space via the extension; refresh/view the web app: all 5 appear under Personal Space immediately.
+4. **Create Workspace on Web**: Click "+ New Workspace" on web app, create "Team Alpha", and add 1 snippet. Open extension: "Team Alpha" appears in workspace dropdown with the 1 snippet.
+5. **Create Workspace on Extension**: In extension dropdown, click "+ Create workspace...", create "Beta Project", and add 1 snippet. View web app: "Beta Project" appears with the 1 snippet.
+6. **Verify Strict Isolation**: Switch workspaces on either surface; confirm each workspace displays ONLY its own snippets (zero cross-tenant or cross-workspace leakage).
+7. **Verify Mutation Propagation**: Edit snippet title or tags in extension, or soft-delete on web; observe changes propagate within 2 seconds without clicking manual sync.
+
+### Store Packages & Notes for v0.7.0:
+- **Chrome Web Store**: Upload `release/kuracode-chrome-0.7.0.zip`
+- **Microsoft Edge Add-ons**: Upload `release/kuracode-edge-0.7.0.zip`
+- **Firefox AMO**: Upload `release/kuracode-firefox-0.7.0.zip` and attach `release/kuracode-source-0.7.0.zip`
+- **Release Notes for Users & Reviewers**:
+  > Workspaces and snippets now stay in sync between the extension and the web app. Each workspace keeps its own snippets, and changes appear automatically.
+
+---
+
 ## 0.5 Live Host Verification & v0.3.5 Store Submission (FIX-HOSTUI-001)
 
 TASK `FIX-HOSTUI-001` completely eliminates inline button collisions with native host controls across Claude (`claude.ai`), ChatGPT, GitHub, MDN, and documentation frameworks.

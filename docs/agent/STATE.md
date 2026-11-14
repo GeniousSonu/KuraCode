@@ -1,11 +1,26 @@
-# KuraCode State (updated: 2026-11-14T22:15:00Z — RELEASE v0.6.2)
+# KuraCode State (updated: 2026-11-15T01:40:00Z — RELEASE v0.7.0)
 
 ## Snapshot
-- Product: **KuraCode** (version **v0.6.2**) | Profile Dropdown UI/UX Refinement & Navigation Cleanup.
+- Product: **KuraCode** (version **v0.7.0**) | Workspace Isolation & Automatic Bidirectional Sync (TASK FIX-WORKSPACE-SYNC-001).
 - Active Machine: Windows 11 PC (`nightshift`). Clean tree, ready to ship to `origin/main`.
 - Working Tree Status: Synchronized & verified. All gates green. Branch: `main`.
-- Last Green Gate: Full verification gate PASSED (229 unit tests across all packages, Playwright e2e tests green, web-ext lint 0 errors, test:content-truth pass, test:version-integrity pass, test:release-contents pass, release:check pass, secret scans clean).
+- Last Green Gate: Full verification gate PASSED (234 unit tests across all packages, Playwright e2e tests green, web-ext lint 0 errors, test:content-truth pass, test:version-integrity pass, test:release-contents pass, release:check pass, secret scans clean).
 - Node: **v24.14.1** | pnpm: **12.16.1** | Cross-platform build & verification passing.
+
+## Milestones Completed in v0.7.0 (TASK FIX-WORKSPACE-SYNC-001)
+1. **Strict Workspace Isolation:**
+   - Partitioned and filtered snippets strictly by active workspace on web app and extension.
+   - Zero snippet leakage across workspaces in list view, search, trash, and tags.
+2. **Synchronized Workspace Collections:**
+   - Synchronized workspace creations, modifications, and deletions bidirectionally between surfaces via Sync Feed v2.
+   - Unified workspace IDs across surfaces, with invariant Personal Workspace always present.
+3. **Comprehensive Mutation Propagation:**
+   - Propagated snippet creations, edits, tags, pin statuses, soft deletions, and inter-workspace moves.
+4. **Autonomous Background Synchronization:**
+   - Scheduled periodic 1-minute sync using MV3 `chrome.alarms` in background service worker, surviving worker suspensions.
+   - Reactive storage listeners on both `kuracode.snippets.v1` and `kuracode.workspaces.v1`.
+5. **Database Hardening & Migration:**
+   - Applied `WORKSPACESYNC-001` migration to Supabase production: unique partial index on Personal space, deletion prevention triggers, and sequenced change-log schema.
 
 ## Milestones Completed in v0.6.2
 1. **Contextual Workspace Iconography:**

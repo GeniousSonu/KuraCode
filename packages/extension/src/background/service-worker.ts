@@ -107,6 +107,23 @@ resumePendingLoginIfAny().catch(() => {});
   }
 })();
 
+// Periodic sync alarm (MV3 best practice: survives service worker suspension)
+try {
+  if (typeof chrome !== 'undefined' && chrome.alarms) {
+    chrome.alarms.create('kuracode_periodic_sync', { periodInMinutes: 1 });
+    chrome.alarms.onAlarm.addListener(async (alarm) => {
+      if (alarm.name === 'kuracode_periodic_sync') {
+        const session = await getAuthSession();
+        if (session?.accessToken) {
+          await executeBidirectionalSync().catch(() => {});
+        }
+      }
+    });
+  }
+} catch {
+  // fallback below
+}
+
 // Periodic sync every 60 seconds while worker is active
 setInterval(async () => {
   const session = await getAuthSession();
@@ -115,11 +132,11 @@ setInterval(async () => {
   }
 }, 60_000);
 
-// Storage listener: push to cloud when local snippets are created/updated
+// Storage listener: push to cloud when local snippets or workspaces are created/updated
 chrome.storage.onChanged.addListener((changes, areaName) => {
   if (areaName !== 'local') return;
 
-  if (changes['kuracode.snippets.v1']) {
+  if (changes['kuracode.snippets.v1'] || changes['kuracode.workspaces.v1']) {
     if (syncDebounceTimer) clearTimeout(syncDebounceTimer);
     syncDebounceTimer = setTimeout(async () => {
       const session = await getAuthSession();

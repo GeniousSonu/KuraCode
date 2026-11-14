@@ -196,7 +196,22 @@ Not currently possible until later phases: steps 7–8 (backend), Firefox/Safari
     - Verified non-destructive upgrade from v0.1.0 to v0.2.0 preserving personal and workspace snippets, settings, and one-time "What's new" notification trigger.
   - Mozilla `web-ext lint`: 0 errors on `.output/firefox-mv3`.
 
-## V-17 Hotfix Release v0.3.1 Fail-Closed Auth & Universal Sign-In (2026-11-09)
+## V-18 Minor Release v0.7.0 Workspace Isolation & Automatic Bidirectional Sync (2026-11-15)
+
+- **Incident & Scope:** Addressed TASK FIX-WORKSPACE-SYNC-001 (critical P0 workspace isolation defect and lack of bidirectional sync between web app and browser extension).
+- **Audit & Evidence:**
+  - Production database audit: 0 snippets, 2 workspaces, zero orphaned/quarantined records (`docs/agent/evidence/workspacesync/production_data_audit.json`).
+  - Playwright multi-surface isolation and sync test suite: passed 100% with real UI screenshots captured into `docs/agent/evidence/workspacesync/`.
+- **Database Hardening:**
+  - Applied `docs/setup/supabase-migration-WORKSPACESYNC-001.sql` to Supabase PostgreSQL (`iirewsgozaaznncczqba`).
+  - Columns `is_personal`, `deleted_at`, unique partial index on Personal space, deletion prevention triggers, and `sync_change_log` verified active.
+- **Verification Gates:**
+  - 234 unit tests across monorepo passed 100% (`pnpm test`).
+  - End-to-end Playwright tests passed (`packages/extension/e2e/workspace-sync-e2e.spec.ts`).
+  - Secret leak audit passed: zero leaked secrets in client bundles.
+  - Typecheck passed: zero errors across all 5 workspace packages.
+  - Manifest permissions diff: empty (zero changes to extension permissions).
+
 
 - **Incident & Scope:** Contained INCIDENT-AUTH-001 (mock toast `"Signed in as dev@kuracode.app • Free Tier"` and mock workspace members in shipped extensions).
 - **Zero-Mock Enforcement:**

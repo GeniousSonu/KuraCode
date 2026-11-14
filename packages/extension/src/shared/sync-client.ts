@@ -1,19 +1,22 @@
 /**
- * Remote Sync Client for KuraCode Extension (TASK FIX-SESSION-SYNC-001)
+ * Remote Sync Client for KuraCode Extension (TASK FIX-WORKSPACE-SYNC-001)
  * Bidirectional synchronization with the KuraCode Cloud API (/api/sync/pull and /api/sync/push).
- * Enforces the deterministic Personal Workspace ID invariant and handles offline/online transitions.
+ * Enforces strict workspace isolation, workspace collection synchronization,
+ * deterministic Personal Workspace invariant, and resilient offline/online transitions.
  */
 import { getAppUrls } from "@kuracode/config/urls";
 import { getPersonalWorkspaceId } from "@kuracode/config/hash";
 import { EXTENSION_VERSION } from "./version";
 import { getAuthSession, getLastSuccessfulApiBase, setLastSuccessfulApiBase } from "./auth";
-import { listAllSnippets } from "./storage";
+import { listAllSnippets, listStoredWorkspaces, saveAllStoredWorkspaces } from "./storage";
 import type { Snippet } from "./types";
+import type { Workspace } from "./workspaces";
 
 export interface SyncStatusRecord {
   state: "synced" | "syncing" | "offline" | "error" | "local_only";
   lastSyncedAt: number | null;
   syncedSnippetCount: number;
+  syncedWorkspaceCount?: number;
   errorMessage?: string | null;
   personalWorkspaceId?: string;
 }
@@ -35,6 +38,7 @@ export async function getSyncStatus(): Promise<SyncStatusRecord> {
     state: "local_only",
     lastSyncedAt: null,
     syncedSnippetCount: 0,
+    syncedWorkspaceCount: 1,
     errorMessage: null,
   };
 }
@@ -59,13 +63,14 @@ function getSyncApiHost(): string {
 /**
  * Executes a full bidirectional sync:
  * 1. Validates authentication session.
- * 2. Pushes local snippets to cloud (/api/sync/push).
- * 3. Pulls cloud snippets and merges locally (/api/sync/pull).
- * 4. Normalizes personal workspace IDs.
+ * 2. Pushes local snippets and workspaces to cloud (/api/sync/push).
+ * 3. Pulls cloud state and merges workspaces + snippets locally (/api/sync/pull).
+ * 4. Normalizes personal workspace IDs and persists changes.
  */
 export async function executeBidirectionalSync(): Promise<{
   success: boolean;
   syncedCount: number;
+  syncedWorkspaces?: number;
   error?: string;
 }> {
   const session = await getAuthSession();
@@ -91,32 +96,41 @@ export async function executeBidirectionalSync(): Promise<{
   });
 
   try {
-    // 1. Get current local snippets
+    // 1. Get current local snippets and workspaces
     const localSnippets = await listAllSnippets();
+    const localWorkspaces = await listStoredWorkspaces();
 
     // Map any unassigned or null workspace to personal workspace ID
-    const normalizedLocal = localSnippets.map((s) => ({
+    const normalizedLocalSnippets = localSnippets.map((s) => ({
       ...s,
       workspaceId: s.workspaceId || personalWsId,
     }));
 
-    // 2. Push local snippets to server
-    if (normalizedLocal.length > 0) {
-      const pushRes = await fetch(`${host}/api/sync/push`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${session.accessToken}`,
-          "X-KuraCode-Version": EXTENSION_VERSION,
-        },
-        body: JSON.stringify({
-          snippets: normalizedLocal,
-        }),
-      });
+    // 2. Push local state (both snippets and workspaces) to server
+    const pushPayload = {
+      snippets: normalizedLocalSnippets,
+      workspaces: localWorkspaces.map((w) => ({
+        id: w.id === "ws-personal" ? personalWsId : w.id,
+        name: w.name,
+        ownerId: w.ownerId || userId,
+        isPersonal: Boolean(w.isPersonal || w.id === personalWsId || w.id === "ws-personal"),
+        deletedAt: w.deletedAt || null,
+        createdAt: w.createdAt || Date.now(),
+      })),
+    };
 
-      if (pushRes.ok) {
-        setLastSuccessfulApiBase(host);
-      }
+    const pushRes = await fetch(`${host}/api/sync/push`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${session.accessToken}`,
+        "X-KuraCode-Version": EXTENSION_VERSION,
+      },
+      body: JSON.stringify(pushPayload),
+    });
+
+    if (pushRes.ok) {
+      setLastSuccessfulApiBase(host);
     }
 
     // 3. Pull remote state from server
@@ -135,10 +149,59 @@ export async function executeBidirectionalSync(): Promise<{
     setLastSuccessfulApiBase(host);
     const pullData = await pullRes.json();
     const remoteSnippets: any[] = Array.isArray(pullData.snippets) ? pullData.snippets : [];
+    const remoteWorkspaces: any[] = Array.isArray(pullData.workspaces) ? pullData.workspaces : [];
 
-    // 4. Merge remote snippets with local store (newer updatedAt wins)
+    // 4. Merge Workspaces
+    const wsMap = new Map<string, Workspace>();
+    for (const w of localWorkspaces) {
+      const canonicalId = w.id === "ws-personal" ? personalWsId : w.id;
+      wsMap.set(canonicalId, { ...w, id: canonicalId });
+    }
+
+    // Ensure deterministic Personal workspace exists
+    if (!wsMap.has(personalWsId)) {
+      wsMap.set(personalWsId, {
+        id: personalWsId,
+        name: "Personal Space",
+        slug: "personal",
+        icon: "📁",
+        ownerId: userId,
+        createdAt: Date.now(),
+        isPersonal: true,
+        deletedAt: null,
+        members: [{ userId, email: session.user.email || "", name: session.user.name || "", role: "owner", joinedAt: Date.now() }],
+        settings: { stripUrlsByDefault: false, allowMemberInvites: false, retentionDays: 365 },
+      });
+    }
+
+    for (const rw of remoteWorkspaces) {
+      if (!rw || !rw.id) continue;
+      const existing = wsMap.get(rw.id);
+      if (!existing) {
+        wsMap.set(rw.id, {
+          id: rw.id,
+          name: rw.name || "Untitled Workspace",
+          slug: (rw.name || "workspace").toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+          icon: "📁",
+          ownerId: rw.ownerId || userId,
+          createdAt: rw.createdAt || Date.now(),
+          isPersonal: Boolean(rw.isPersonal || rw.id === personalWsId),
+          deletedAt: rw.deletedAt || null,
+          members: [{ userId: rw.ownerId || userId, email: "", name: "", role: "owner", joinedAt: Date.now() }],
+          settings: { stripUrlsByDefault: false, allowMemberInvites: true, retentionDays: 365 },
+        });
+      } else {
+        existing.name = rw.name || existing.name;
+        existing.deletedAt = rw.deletedAt || null;
+      }
+    }
+
+    const mergedWorkspaces = Array.from(wsMap.values());
+    await saveAllStoredWorkspaces(mergedWorkspaces);
+
+    // 5. Merge remote snippets with local store (newer updatedAt wins)
     const localMap = new Map<string, Snippet>();
-    for (const s of normalizedLocal) {
+    for (const s of normalizedLocalSnippets) {
       localMap.set(s.id, s);
     }
 
@@ -175,23 +238,28 @@ export async function executeBidirectionalSync(): Promise<{
       }
     }
 
-    const merged = Array.from(localMap.values());
+    const mergedSnippets = Array.from(localMap.values());
     // Persist merged snippets to chrome.storage.local
     if (typeof chrome !== "undefined" && chrome.storage?.local) {
-      await chrome.storage.local.set({ [SNIPPETS_STORAGE_KEY]: merged });
+      await chrome.storage.local.set({ [SNIPPETS_STORAGE_KEY]: mergedSnippets });
     }
 
-    const activeCount = merged.filter((s) => !s.deletedAt).length;
+    const activeCount = mergedSnippets.filter((s) => !s.deletedAt).length;
 
     await saveSyncStatus({
       state: "synced",
       lastSyncedAt: Date.now(),
       syncedSnippetCount: activeCount,
+      syncedWorkspaceCount: mergedWorkspaces.filter((w) => !w.deletedAt).length,
       personalWorkspaceId: personalWsId,
       errorMessage: null,
     });
 
-    return { success: true, syncedCount: activeCount };
+    return {
+      success: true,
+      syncedCount: activeCount,
+      syncedWorkspaces: mergedWorkspaces.filter((w) => !w.deletedAt).length,
+    };
   } catch (err: any) {
     await saveSyncStatus({
       state: "error",

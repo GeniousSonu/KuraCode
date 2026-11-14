@@ -333,8 +333,9 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
       const body = await parseBody();
       const items = Array.isArray(body.snippets)
         ? body.snippets
-        : (Array.isArray(body.mutations) ? body.mutations.map((m: any) => m.data || m) : []);
-      const pushResult = syncManager.push(auth.user.id, items);
+        : (Array.isArray(body.mutations) ? body.mutations.map((m: any) => m.data || m) : (Array.isArray(body) ? body : []));
+      const workspaces = Array.isArray(body.workspaces) ? body.workspaces : [];
+      const pushResult = syncManager.push(auth.user.id, { snippets: items, workspaces });
       return sendJson(200, pushResult);
     }
 
