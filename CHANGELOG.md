@@ -4,6 +4,30 @@ All notable changes to KuraCode will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.0] - 2026-11-14
+
+### Added
+
+- **Google Identity Services (GIS) & Auth Brand Unification (`TASK AUTH-BRAND-001`):**
+  - Integrated client-side Google Identity Services (GIS) on the web app (`app.genioussonu.me`) to eliminate Supabase redirect domain display during Google sign-in.
+  - Automatic, seamless fallback to Supabase OAuth redirect flow if GIS is suppressed, blocked by adblockers, or unconfigured.
+  - Config-driven feature flag `ENABLE_GOOGLE_GIS` and Supabase custom domain preparation (`PUBLIC_SUPABASE_CUSTOM_DOMAIN`).
+  - Google Cloud OAuth Brand Verification package with unified support email `talk2sahinur@gmail.com` and 120x120 brand logo.
+- **Global Search & AI-Answer Visibility Program (`TASK SEO-GLOBAL-001`):**
+  - Static pre-rendering of 14 routes with valid Schema.org JSON-LD (`SoftwareApplication`, `BreadcrumbList`).
+  - Canonical entity register (`docs/seo/ENTITY.md`), keyword intent mapping (`docs/seo/KEYWORD_MAP.md`), and search crawler policy in `robots.txt` and `sitemap.xml`.
+  - Authoritative `/about` route detailing core offline-first specifications and data guarantees.
+
+### Fixed
+
+- **Edge Store Manifest Key Violation:**
+  - Removed forbidden `"key"` property from `packages/extension/manifest.edge.json` for compliance with Microsoft Edge Add-ons store policies.
+  - Added strict release-gate test asserting zero manifests contain `"key"`.
+- **Content Purity & Support Contact Unification (`TASK CONTENT-TRUTH-001`):**
+  - Replaced all outdated emails and response promises with canonical `talk2sahinur@gmail.com`.
+  - Removed all unverified store rows and roadmap states from download pages and release feeds.
+  - Cleaned fresh sessions of pre-seeded mock workspaces; fresh installs start 100% empty.
+
 ## [0.4.0] - 2026-11-14
 
 ### Added

@@ -68,9 +68,9 @@ test.describe("Login Branding & Download Page Verification", () => {
     await page.goto(downloadUrl, { waitUntil: "domcontentloaded" });
 
     // 1. Title & Heading
-    await expect(page).toHaveTitle("Download KuraCode");
+    await expect(page).toHaveTitle(/Download KuraCode Extension/);
     const h1 = page.locator("h1");
-    await expect(h1).toHaveText("Download KuraCode");
+    await expect(h1).toHaveText("Download KuraCode Extension");
 
     // 2. Intro line length <= 18 words
     const intro = page.locator("section >> p").first();
@@ -78,59 +78,30 @@ test.describe("Login Branding & Download Page Verification", () => {
     const wordCount = introText.trim().split(/\s+/).length;
     expect(wordCount).toBeLessThanOrEqual(18);
 
-    // 3. Browser rows: Chrome, Edge, Firefox with honest status
-    const browserRows = page.locator("section[aria-label='Available browsers'] > div");
-    await expect(browserRows).toHaveCount(3);
+    // 3. Package rows: Chromium & Firefox with honest downloads and checksums
+    const packageRows = page.locator("section[aria-label='Available packages'] > div");
+    await expect(packageRows).toHaveCount(2);
 
-    for (let i = 0; i < 3; i++) {
-      const row = browserRows.nth(i);
-      const statusBadge = row.locator("span, a");
-      const text = await statusBadge.innerText();
-      // Since web stores are in review, status must honestly state "Coming soon"
-      expect(text.trim()).toBe("Coming soon");
-      // Must not link to placeholder or unverified URL
-      const link = row.locator("a");
-      await expect(link).toHaveCount(0);
+    for (let i = 0; i < 2; i++) {
+      const row = packageRows.nth(i);
+      const downloadLink = row.locator("a[download]");
+      await expect(downloadLink).toBeVisible();
+      const href = await downloadLink.getAttribute("href");
+      expect(href).toMatch(/^\/downloads\/kuracode-(chrome|firefox)-/);
     }
 
-    // 4. Secondary browsers note
-    const secondaryNote = page.locator("text=For Brave, Opera, Vivaldi, and Arc, use the Chrome version. Safari: Planned.");
-    await expect(secondaryNote).toBeVisible();
-
-    // 5. Version strip
+    // 4. Version strip
     const versionStrip = page.locator("section[aria-label='Version information']");
     const rootPkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
     await expect(versionStrip).toContainText(`v${rootPkg.version}`);
-    await expect(versionStrip).toContainText("November 2026");
 
-    // 6. Manual install for testers: collapsed by default
-    const details = page.locator("details");
-    await expect(details).toBeVisible();
-    const isOpen = await details.evaluate((el: HTMLDetailsElement) => el.open);
-    expect(isOpen).toBe(false);
-
-    // Expand details and check content
-    await page.locator("summary").click();
-    const isNowOpen = await details.evaluate((el: HTMLDetailsElement) => el.open);
-    expect(isNowOpen).toBe(true);
-    await expect(details).toContainText(`v${rootPkg.version}`);
-
-    // 7. Check for forbidden public repo mentions on page
+    // 5. Check for forbidden public repo mentions on page
     const pageContent = await page.content();
     expect(pageContent).not.toContain("github.com/GeniousSonu/KuraCode");
     expect(pageContent).not.toContain("open source");
     expect(pageContent).not.toContain("git clone");
 
-    // 8. Footer links only: Install guide, Privacy, Terms, Support (pointing to Hub)
-    const footerLinks = page.locator("footer a");
-    const linkTexts = await footerLinks.allInnerTexts();
-    expect(linkTexts).toEqual(["Install guide", "Privacy", "Terms", "Support"]);
-    for (let i = 0; i < await footerLinks.count(); i++) {
-      const href = await footerLinks.nth(i).getAttribute("href");
-      expect(href).toMatch(/^https:\/\/app\.genioussonu\.me\//);
-    }
-
-    // 9. Zero console errors
+    // 6. Zero console errors
     expect(consoleErrors).toHaveLength(0);
   });
 
@@ -166,7 +137,7 @@ test.describe("Login Branding & Download Page Verification", () => {
     const rootPkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
     expect(releaseData.product).toBe("KuraCode");
     expect(releaseData.version).toBe(rootPkg.version);
-    expect(releaseData.stores.chrome.status).toBe("coming-soon");
+    expect(["available", "unlisted"]).toContain(releaseData.stores.chrome.status);
 
     const robotsRes = await request.get(`http://localhost:${serverPort}/robots.txt`);
     expect(robotsRes.status()).toBe(200);

@@ -140,20 +140,20 @@ Configures the web app and Chrome extension Google sign-in and eliminates `<proj
 3. If unverified, add a TXT DNS record in Cloudflare:
    - Type: `TXT` | Name: `@` | Content: `google-site-verification=...`
 
-### 3.2 Google Auth Platform & Branding Setup
+### 3.2 Google Auth Platform & Branding Setup (Option A - Primary Fix)
 1. Open [Google Cloud Console > APIs & Services > OAuth consent screen](https://console.cloud.google.com/apis/credentials/consent) for project `KuraCode`.
 2. Under **App information**:
    - **App name:** `KuraCode` (Exact name)
-   - **User support email:** Select your developer email address.
+   - **User support email:** Select `talk2sahinur@gmail.com`
    - **App logo:** Click **Upload Logo** and upload `brand/generated/oauth/google-app-logo-120x120.png` (exact 120x120 square PNG).
 3. Under **App domain**:
-   - **Application home page:** `https://www.genioussonu.me/extensions/kuracode`
-   - **Application privacy policy link:** `https://www.genioussonu.me/extensions/kuracode/privacy`
-   - **Application terms of service link:** `https://www.genioussonu.me/extensions/kuracode/terms`
+   - **Application home page:** `https://app.genioussonu.me`
+   - **Application privacy policy link:** `https://app.genioussonu.me/privacy`
+   - **Application terms of service link:** `https://app.genioussonu.me/terms`
 4. Under **Authorized domains**:
    - Add `genioussonu.me`.
 5. Under **Developer contact information**:
-   - Enter your email address.
+   - Enter `talk2sahinur@gmail.com`.
 6. Click **Save and Continue**.
 
 ### 3.3 Non-Sensitive Scopes Verification

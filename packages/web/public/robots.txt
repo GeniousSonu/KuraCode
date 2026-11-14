@@ -1,8 +1,57 @@
+# KuraCode Search & AI Crawler Policy
+# Verified Date: November 2026
+
 User-agent: *
 Allow: /
 Allow: /download
+Allow: /docs
+Allow: /changelog
+Allow: /privacy
+Allow: /terms
+Allow: /support
+Allow: /permissions
+Allow: /security
+Allow: /data
+Allow: /about
+Allow: /demo
 Disallow: /api/
+Disallow: /auth/
+Disallow: /device
+Disallow: /join
+Disallow: /welcome
+Disallow: /update
+Disallow: /review
+
+# Search & Retrieval Answer Crawlers (Explicitly Allowed on Public Docs)
+User-agent: Googlebot
+Allow: /
+
+User-agent: bingbot
+Allow: /
+
+User-agent: Applebot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Claude-Web
+Allow: /
+
+# Training-Only Crawlers (Disallow User App & API Endpoints)
+User-agent: GPTBot
+Disallow: /api/
+Disallow: /auth/
+Disallow: /device
+Disallow: /join
+
+User-agent: ClaudeBot
+Disallow: /api/
+Disallow: /auth/
+Disallow: /device
+Disallow: /join
 
 Sitemap: https://app.genioussonu.me/sitemap.xml
-
-

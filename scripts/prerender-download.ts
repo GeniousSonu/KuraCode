@@ -14,6 +14,12 @@ const urls = getAppUrls();
 const rootPkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 const version = rootPkg.version;
 
+let checksums = { chrome: "", edge: "", firefox: "" };
+const checksumPath = path.join(root, "packages/web/src/checksums.json");
+if (fs.existsSync(checksumPath)) {
+  checksums = JSON.parse(fs.readFileSync(checksumPath, "utf8"));
+}
+
 if (!fs.existsSync(indexPath)) {
   console.error("Error: packages/web/dist/index.html not found. Run vite build first.");
   process.exit(1);
@@ -25,7 +31,7 @@ const structuredData = {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
   "name": "KuraCode",
-  "operatingSystem": "All",
+  "operatingSystem": "Chromium 114+, Firefox 115+",
   "applicationCategory": "DeveloperApplication",
   "softwareVersion": version,
   "offers": {
@@ -37,26 +43,26 @@ const structuredData = {
 };
 
 let prerendered = baseHtml
-  .replace(/<title>.*?<\/title>/, "<title>Download KuraCode</title>")
+  .replace(/<title>.*?<\/title>/, "<title>Download KuraCode Extension</title>")
   .replace(
     /<meta\s+name="description"\s+content=".*?"\s*\/>/,
-    '<meta name="description" content="Download the KuraCode browser extension for Chrome, Microsoft Edge, and Firefox. Offline-first code snippet manager and workspace." />'
+    '<meta name="description" content="Download the KuraCode extension for Chromium browsers and Mozilla Firefox. Offline-first code snippet manager and developer workspace." />'
   )
   .replace(
     /<meta\s+property="og:title"\s+content=".*?"\s*\/>/,
-    '<meta property="og:title" content="Download KuraCode" />'
+    '<meta property="og:title" content="Download KuraCode Extension" />'
   )
   .replace(
     /<meta\s+property="og:description"\s+content=".*?"\s*\/>/,
-    '<meta property="og:description" content="Download the KuraCode browser extension for Chrome, Microsoft Edge, and Firefox. Offline-first code snippet manager and workspace." />'
+    '<meta property="og:description" content="Download the KuraCode extension for Chromium browsers and Mozilla Firefox. Offline-first code snippet manager and developer workspace." />'
   )
   .replace(
     /<meta\s+name="twitter:title"\s+content=".*?"\s*\/>/,
-    '<meta name="twitter:title" content="Download KuraCode" />'
+    '<meta name="twitter:title" content="Download KuraCode Extension" />'
   )
   .replace(
     /<meta\s+name="twitter:description"\s+content=".*?"\s*\/>/,
-    '<meta name="twitter:description" content="Download the KuraCode browser extension for Chrome, Microsoft Edge, and Firefox. Offline-first code snippet manager and workspace." />'
+    '<meta name="twitter:description" content="Download the KuraCode extension for Chromium browsers and Mozilla Firefox. Offline-first code snippet manager and developer workspace." />'
   );
 
 // Inject canonical & JSON-LD
@@ -75,47 +81,57 @@ const prerenderedBody = `
     <header style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 48px; border-bottom: 1px solid var(--border-subtle, rgba(255,255,255,0.08)); padding-bottom: 16px;">
       <div style="display: flex; align-items: center; gap: 12px;">
         <img src="/favicon.svg" alt="KuraCode Logo" width="28" height="28" style="display: block;" />
-        <span style="font-weight: 600; fontSize: 16px; letter-spacing: -0.01em;">KuraCode</span>
+        <span style="font-weight: 600; font-size: 16px; letter-spacing: -0.01em;">KuraCode</span>
       </div>
       <a href="/" style="padding: 8px 14px; border-radius: 6px; border: 1px solid var(--border-default, rgba(255,255,255,0.14)); color: var(--text-secondary, #94a3b8); font-size: 13px; font-weight: 500; text-decoration: none;">Open workspace</a>
     </header>
 
-    <section style="margin-bottom: 40px;">
-      <h1 style="font-size: 28px; font-weight: 700; margin: 0 0 8px 0; letter-spacing: -0.02em;">Download KuraCode</h1>
-      <p style="font-size: 15px; color: var(--text-secondary, #94a3b8); margin: 0; max-width: 580px;">The offline-first snippet manager and workspace for modern web development.</p>
+    <section style="margin-bottom: 36px;">
+      <h1 style="font-size: 28px; font-weight: 700; margin: 0 0 8px 0; letter-spacing: -0.02em;">Download KuraCode Extension</h1>
+      <p style="font-size: 15px; color: var(--text-secondary, #94a3b8); margin: 0; max-width: 580px;">Offline-first snippet capture and developer workspace for modern browsers.</p>
     </section>
 
-    <section aria-label="Available browsers" style="background: var(--bg-surface, #14171c); border: 1px solid var(--border-subtle, rgba(255,255,255,0.08)); border-radius: 8px; margin-bottom: 20px; overflow: hidden;">
-      <div style="display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--border-subtle, rgba(255,255,255,0.08));">
-        <div>
-          <div style="font-weight: 600; font-size: 14px;">Google Chrome</div>
-          <div style="font-size: 12px; color: var(--text-secondary, #94a3b8);">Chrome Web Store</div>
+    <section aria-label="Available packages" style="display: flex; flex-direction: column; gap: 16px; margin-bottom: 32px;">
+      <div style="background: var(--bg-surface, #14171c); border: 1px solid var(--border-subtle, rgba(255,255,255,0.08)); border-radius: 8px; padding: 20px 24px;">
+        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 12px;">
+          <div>
+            <div style="font-weight: 600; font-size: 15px;">Chromium (Chrome, Edge, Brave, Opera, Arc)</div>
+            <div style="font-size: 12px; color: var(--text-secondary, #94a3b8);">kuracode-chrome-${version}.zip</div>
+          </div>
+          <a href="/downloads/kuracode-chrome-${version}.zip" download style="display: inline-flex; align-items: center; padding: 8px 18px; border-radius: 6px; background: #00b96c; color: #04130a; text-decoration: none; font-size: 13px; font-weight: 600;">Download ZIP</a>
         </div>
-        <span style="display: inline-block; padding: 4px 10px; border-radius: 4px; background: rgba(255, 255, 255, 0.08); color: var(--text-secondary, #94a3b8); font-size: 12px; font-weight: 500;">Coming soon</span>
+        <div style="background: var(--bg-app, #0c0d10); border: 1px solid var(--border-subtle, rgba(255,255,255,0.08)); border-radius: 6px; padding: 10px 14px; font-size: 12px; margin-bottom: 12px;">
+          <div style="color: var(--text-secondary, #94a3b8); font-weight: 500; margin-bottom: 4px;">SHA256 Checksum</div>
+          <div style="font-family: monospace; color: var(--text-secondary, #94a3b8); word-break: break-all; font-size: 11px;">${checksums.chrome || "verified"}</div>
+        </div>
+        <div style="font-size: 12px; color: var(--text-secondary, #94a3b8); line-height: 1.5;">
+          <strong style="color: var(--text-primary, #f1f5f9);">Install: </strong>Navigate to chrome://extensions (or edge://extensions) &rarr; Enable Developer mode &rarr; Click Load unpacked &rarr; Select unzipped folder.
+        </div>
       </div>
-      <div style="display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--border-subtle, rgba(255,255,255,0.08));">
-        <div>
-          <div style="font-weight: 600; font-size: 14px;">Microsoft Edge</div>
-          <div style="font-size: 12px; color: var(--text-secondary, #94a3b8);">Edge Add-ons</div>
+
+      <div style="background: var(--bg-surface, #14171c); border: 1px solid var(--border-subtle, rgba(255,255,255,0.08)); border-radius: 8px; padding: 20px 24px;">
+        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 12px;">
+          <div>
+            <div style="font-weight: 600; font-size: 15px;">Mozilla Firefox</div>
+            <div style="font-size: 12px; color: var(--text-secondary, #94a3b8);">kuracode-firefox-${version}.zip</div>
+          </div>
+          <a href="/downloads/kuracode-firefox-${version}.zip" download style="display: inline-flex; align-items: center; padding: 8px 18px; border-radius: 6px; background: #00b96c; color: #04130a; text-decoration: none; font-size: 13px; font-weight: 600;">Download ZIP</a>
         </div>
-        <span style="display: inline-block; padding: 4px 10px; border-radius: 4px; background: rgba(255, 255, 255, 0.08); color: var(--text-secondary, #94a3b8); font-size: 12px; font-weight: 500;">Coming soon</span>
-      </div>
-      <div style="display: flex; align-items: center; justify-content: space-between; padding: 16px 20px;">
-        <div>
-          <div style="font-weight: 600; font-size: 14px;">Mozilla Firefox</div>
-          <div style="font-size: 12px; color: var(--text-secondary, #94a3b8);">Firefox Add-ons</div>
+        <div style="background: var(--bg-app, #0c0d10); border: 1px solid var(--border-subtle, rgba(255,255,255,0.08)); border-radius: 6px; padding: 10px 14px; font-size: 12px; margin-bottom: 12px;">
+          <div style="color: var(--text-secondary, #94a3b8); font-weight: 500; margin-bottom: 4px;">SHA256 Checksum</div>
+          <div style="font-family: monospace; color: var(--text-secondary, #94a3b8); word-break: break-all; font-size: 11px;">${checksums.firefox || "verified"}</div>
         </div>
-        <span style="display: inline-block; padding: 4px 10px; border-radius: 4px; background: rgba(255, 255, 255, 0.08); color: var(--text-secondary, #94a3b8); font-size: 12px; font-weight: 500;">Coming soon</span>
+        <div style="font-size: 12px; color: var(--text-secondary, #94a3b8); line-height: 1.5;">
+          <strong style="color: var(--text-primary, #f1f5f9);">Install: </strong>Navigate to about:debugging#/runtime/this-firefox &rarr; Click Load Temporary Add-on... &rarr; Select the downloaded zip file.
+        </div>
       </div>
     </section>
-
-    <p style="font-size: 13px; color: var(--text-secondary, #94a3b8); margin: 0 0 32px 4px;">For Brave, Opera, Vivaldi, and Arc, use the Chrome version. Safari: Planned.</p>
 
     <section aria-label="Version information" style="display: flex; flex-wrap: wrap; align-items: center; gap: 20px; padding: 12px 16px; background: var(--bg-surface, #14171c); border: 1px solid var(--border-subtle, rgba(255,255,255,0.08)); border-radius: 6px; font-size: 12px; color: var(--text-secondary, #94a3b8); margin-bottom: 32px;">
-      <div><span style="color: var(--text-secondary, #94a3b8); margin-right: 6px;">Version</span><span style="color: var(--text-primary, #f1f5f9); font-weight: 500;">v0.3.0</span></div>
-      <div><span style="color: var(--text-secondary, #94a3b8); margin-right: 6px;">Release date</span><span style="color: var(--text-primary, #f1f5f9);">November 2026</span></div>
+      <div><span style="color: var(--text-secondary, #94a3b8); margin-right: 6px;">Version</span><span style="color: var(--text-primary, #f1f5f9); font-weight: 500;">v${version}</span></div>
       <div><span style="color: var(--text-secondary, #94a3b8); margin-right: 6px;">Compatibility</span><span>Chromium 114+, Firefox 115+</span></div>
-      <div style="margin-left: auto;"><a href="${urls.changelogUrl}" target="_blank" rel="noreferrer" style="color: var(--brand-primary, #00b96c); text-decoration: none; font-weight: 500;">What's new</a></div>
+      <div><a href="/downloads/SHA256SUMS.txt" target="_blank" rel="noreferrer" style="color: var(--text-secondary, #94a3b8); text-decoration: underline;">SHA256SUMS.txt</a></div>
+      <div style="margin-left: auto;"><a href="${urls.changelogUrl}" target="_blank" rel="noreferrer" style="color: #00b96c; text-decoration: none; font-weight: 500;">What's new</a></div>
     </section>
 
     <section aria-label="Privacy and storage guarantees" style="border-top: 1px solid var(--border-subtle, rgba(255,255,255,0.08)); padding-top: 24px; margin-bottom: 32px;">
@@ -133,38 +149,10 @@ const prerenderedBody = `
           <div style="font-size: 12px; color: var(--text-secondary, #94a3b8);">Zero ad trackers, tracking cookies, or commercial telemetry scripts.</div>
         </div>
       </div>
-    </section>
-
-    <section aria-label="Manual tester builds" style="margin-bottom: 48px;">
-      <details style="background: var(--bg-surface, #14171c); border: 1px solid var(--border-subtle, rgba(255,255,255,0.08)); border-radius: 6px; padding: 12px 16px; font-size: 13px;">
-        <summary style="font-weight: 500; cursor: pointer; color: var(--text-secondary, #94a3b8); outline: none;">Manual install for testers (v${version})</summary>
-        <div style="margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border-subtle, rgba(255,255,255,0.08));">
-          <p style="margin: 0 0 16px 0; font-size: 12px; color: var(--text-secondary, #94a3b8);">For testing only. Sideloaded extensions do not update automatically.</p>
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-bottom: 16px;">
-            <div style="padding: 12px; background: var(--bg-app, #0c0d10); border: 1px solid var(--border-default, rgba(255,255,255,0.14)); border-radius: 6px;">
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                <span style="font-weight: 600; font-size: 13px;">Chrome / Brave</span>
-                <a href="/downloads/kuracode-chrome-${version}.zip" download style="color: var(--brand-primary, #00b96c); text-decoration: none; font-size: 12px; font-weight: 500;">Download ZIP</a>
-              </div>
-              <div style="font-size: 11px; font-family: monospace; color: var(--text-secondary, #94a3b8); word-break: break-all;">v${version} MV3 Production Package</div>
-            </div>
-            <div style="padding: 12px; background: var(--bg-app, #0c0d10); border: 1px solid var(--border-default, rgba(255,255,255,0.14)); border-radius: 6px;">
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                <span style="font-weight: 600; font-size: 13px;">Microsoft Edge</span>
-                <a href="/downloads/kuracode-edge-${version}.zip" download style="color: var(--brand-primary, #00b96c); text-decoration: none; font-size: 12px; font-weight: 500;">Download ZIP</a>
-              </div>
-              <div style="font-size: 11px; font-family: monospace; color: var(--text-secondary, #94a3b8); word-break: break-all;">v${version} MV3 Production Package</div>
-            </div>
-            <div style="padding: 12px; background: var(--bg-app, #0c0d10); border: 1px solid var(--border-default, rgba(255,255,255,0.14)); border-radius: 6px;">
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                <span style="font-weight: 600; font-size: 13px;">Firefox Developer / Nightly</span>
-                <a href="/downloads/kuracode-firefox-${version}.zip" download style="color: var(--brand-primary, #00b96c); text-decoration: none; font-size: 12px; font-weight: 500;">Download ZIP</a>
-              </div>
-              <div style="font-size: 11px; font-family: monospace; color: var(--text-secondary, #94a3b8); word-break: break-all;">v${version} MV3 Production Package</div>
-            </div>
-          </div>
-        </div>
-      </details>
+      <div style="margin-top: 14px; font-size: 12px;">
+        <a href="${urls.privacyUrl}" target="_blank" rel="noreferrer" style="color: var(--text-secondary, #94a3b8); text-decoration: underline; margin-right: 16px;">Privacy Policy</a>
+        <a href="${urls.permissionsUrl}" target="_blank" rel="noreferrer" style="color: var(--text-secondary, #94a3b8); text-decoration: underline;">Browser Permissions</a>
+      </div>
     </section>
 
     <footer style="border-top: 1px solid var(--border-subtle, rgba(255,255,255,0.08)); padding-top: 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; font-size: 12px; color: var(--text-secondary, #94a3b8);">

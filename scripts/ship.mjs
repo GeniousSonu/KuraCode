@@ -17,5 +17,5 @@ if (isWin) {
   cmdArgs = [path.join(__dirname, "ship.sh"), commitMsg];
 }
 
-const result = spawnSync(cmd, cmdArgs, { stdio: "inherit", shell: isWin });
+const result = spawnSync(cmd, cmdArgs, { stdio: "inherit", shell: false });
 process.exit(result.status ?? 0);

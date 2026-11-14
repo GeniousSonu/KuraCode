@@ -4,6 +4,7 @@
  * fail-closed storage, and stale session migrations.
  */
 import { getAppUrls } from "@kuracode/config/urls";
+import { EXTENSION_VERSION } from "./version.ts";
 
 export interface UserProfile {
   id: string;
@@ -411,7 +412,7 @@ export async function startDeviceCodeFlow(clientName?: string): Promise<DeviceLo
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "X-KuraCode-Version": "0.3.3",
+          "X-KuraCode-Version": EXTENSION_VERSION,
         },
         body: JSON.stringify({
           codeChallenge: pkce.codeChallenge,
@@ -530,7 +531,7 @@ export async function pollDeviceCodeStatus(
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "X-KuraCode-Version": "0.3.3",
+          "X-KuraCode-Version": EXTENSION_VERSION,
         },
         body: JSON.stringify({
           deviceSessionId,

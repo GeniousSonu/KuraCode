@@ -211,7 +211,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   // Export Diagnostics (sanitized, 0 code)
   document.getElementById("btn-export-diagnostics")?.addEventListener("click", async () => {
     const snippets = await listAllSnippets();
-    const manifest = chrome.runtime?.getManifest ? chrome.runtime.getManifest() : { version: "0.4.0" };
+    const manifest = chrome.runtime?.getManifest ? chrome.runtime.getManifest() : { version: "0.5.0" };
     const bundle = {
       app: "KuraCode",
       version: manifest.version,

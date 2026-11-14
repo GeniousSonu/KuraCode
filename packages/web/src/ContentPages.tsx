@@ -1073,6 +1073,60 @@ export const DataPage: React.FC<PageProps> = ({ onNavigate }) => {
 };
 
 /* -------------------------------------------------------------
+ * 8.5 Authoritative About Page (/about)
+ * ------------------------------------------------------------- */
+export const AboutPage: React.FC<PageProps> = ({ onNavigate }) => {
+  return (
+    <PageShell
+      title="About KuraCode"
+      subtitle="KuraCode is an offline-first code snippet manager and browser workspace for developers."
+      badge="About"
+      onNavigate={onNavigate}
+    >
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 24, fontSize: 14 }}>
+        <section
+          style={{
+            background: 'var(--bg-surface, #14171c)',
+            border: '1px solid var(--border-subtle, rgba(255,255,255,0.08))',
+            borderRadius: 8,
+            padding: 24,
+          }}
+        >
+          <h2 style={{ fontSize: 16, margin: '0 0 12px 0', color: 'var(--text-primary, #f1f5f9)' }}>
+            What is KuraCode?
+          </h2>
+          <p style={{ margin: '0 0 12px 0', color: 'var(--text-secondary, #94a3b8)', lineHeight: 1.6 }}>
+            KuraCode is an offline-first code snippet manager and developer workspace. It captures code from web pages with source URL, title, and heading context intact, stripping distracting line numbers and command prompts.
+          </p>
+          <p style={{ margin: 0, color: 'var(--text-secondary, #94a3b8)', lineHeight: 1.6 }}>
+            Designed for engineers, technical writers, and students, KuraCode operates in a local browser sandbox with zero background clipboard tracking.
+          </p>
+        </section>
+
+        <section
+          style={{
+            background: 'var(--bg-surface, #14171c)',
+            border: '1px solid var(--border-subtle, rgba(255,255,255,0.08))',
+            borderRadius: 8,
+            padding: 24,
+          }}
+        >
+          <h2 style={{ fontSize: 16, margin: '0 0 12px 0', color: 'var(--text-primary, #f1f5f9)' }}>
+            Core Specifications
+          </h2>
+          <ul style={{ margin: 0, paddingLeft: 20, color: 'var(--text-secondary, #94a3b8)', display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <li><strong>Browser Support:</strong> Chromium 114+ (Chrome, Edge, Brave, Opera, Arc) and Firefox 115+.</li>
+            <li><strong>Storage Architecture:</strong> 100% local by default; optional cloud sync via PostgreSQL/Supabase with Row-Level Security.</li>
+            <li><strong>Privacy Guarantee:</strong> Zero analytics trackers, zero advertising scripts, and zero clipboard logging.</li>
+            <li><strong>Contact:</strong> Direct engineering inquiries to <a href={`mailto:${supportEmail}`} style={{ color: '#00b96c', textDecoration: 'none' }}>{supportEmail}</a>.</li>
+          </ul>
+        </section>
+      </div>
+    </PageShell>
+  );
+};
+
+/* -------------------------------------------------------------
  * 9. Interactive Demo Page (/demo)
  * ------------------------------------------------------------- */
 export const DemoPage: React.FC<PageProps> = ({ onNavigate }) => {

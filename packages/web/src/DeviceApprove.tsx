@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
-import { signInWithGoogle, signInWithGitHub, type User } from "./lib/supabase";
+import { signInWithGitHub, type User } from "./lib/supabase";
+import { triggerGoogleGisSignIn } from "./lib/google-gis";
 import { getAppUrls } from "@kuracode/config/urls";
 
 interface DeviceApproveProps {
@@ -268,7 +269,7 @@ export function DeviceApprove({ user, onNavigateHome }: DeviceApproveProps) {
                 </p>
                 <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                   <button
-                    onClick={() => signInWithGoogle()}
+                    onClick={() => triggerGoogleGisSignIn()}
                     style={{
                       display: "flex",
                       alignItems: "center",

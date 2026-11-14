@@ -49,6 +49,7 @@ function renderShell(title: string, badge: string, subtitle: string, bodyContent
       <div style="display: flex; flex-wrap: wrap; gap: 14px;">
         <a href="/download" style="color: var(--text-secondary, #94a3b8); text-decoration: none;">Extension</a>
         <a href="/docs" style="color: var(--text-secondary, #94a3b8); text-decoration: none;">Docs</a>
+        <a href="/about" style="color: var(--text-secondary, #94a3b8); text-decoration: none;">About</a>
         <a href="/changelog" style="color: var(--text-secondary, #94a3b8); text-decoration: none;">Changelog</a>
         <a href="/privacy" style="color: var(--text-secondary, #94a3b8); text-decoration: none;">Privacy</a>
         <a href="/terms" style="color: var(--text-secondary, #94a3b8); text-decoration: none;">Terms</a>
@@ -200,6 +201,29 @@ const pages: PageConfig[] = [
     `,
   },
   {
+    slug: "about",
+    title: "About KuraCode",
+    badge: "About",
+    subtitle: "KuraCode is an offline-first code snippet manager and browser workspace for developers.",
+    description: "Learn about KuraCode: local-first snippet capture, noise-cleaning engine, and provenance tracking for developers.",
+    body: `
+      <section style="background: var(--bg-surface, #14171c); border: 1px solid var(--border-subtle, rgba(255,255,255,0.08)); border-radius: 8px; padding: 24px; margin-bottom: 24px;">
+        <h2 style="font-size: 16px; margin: 0 0 12px 0;">What is KuraCode?</h2>
+        <p style="margin: 0 0 12px 0; font-size: 14px; color: var(--text-secondary, #94a3b8); line-height: 1.6;">KuraCode is an offline-first code snippet manager and developer workspace. It captures code from web pages with source URL, title, and heading context intact, stripping distracting line numbers and command prompts.</p>
+        <p style="margin: 0; font-size: 14px; color: var(--text-secondary, #94a3b8); line-height: 1.6;">Designed for engineers, technical writers, and students, KuraCode operates in a local browser sandbox with zero background clipboard tracking.</p>
+      </section>
+      <section style="background: var(--bg-surface, #14171c); border: 1px solid var(--border-subtle, rgba(255,255,255,0.08)); border-radius: 8px; padding: 24px;">
+        <h2 style="font-size: 16px; margin: 0 0 12px 0;">Core Specifications</h2>
+        <ul style="margin: 0; padding-left: 20px; font-size: 14px; color: var(--text-secondary, #94a3b8); display: flex; flex-direction: column; gap: 8px;">
+          <li><strong>Browser Support:</strong> Chromium 114+ (Chrome, Edge, Brave, Opera, Arc) and Firefox 115+.</li>
+          <li><strong>Storage Architecture:</strong> 100% local by default; optional cloud sync via PostgreSQL/Supabase with Row-Level Security.</li>
+          <li><strong>Privacy Guarantee:</strong> Zero analytics trackers, zero advertising scripts, and zero clipboard logging.</li>
+          <li><strong>Contact:</strong> Direct engineering inquiries to <a href="mailto:talk2sahinur@gmail.com" style="color: #00b96c;">talk2sahinur@gmail.com</a>.</li>
+        </ul>
+      </section>
+    `,
+  },
+  {
     slug: "demo",
     title: "Interactive Snippet Capture Playground",
     badge: "Playground",
@@ -260,7 +284,66 @@ import "./prerender-download.ts";
 
 // Pre-render all other informational content pages
 for (const p of pages) {
-  const pageHtml = baseHtml
+  const isExcluded = ["welcome", "update", "review"].includes(p.slug);
+  const canonicalUrl = `https://app.genioussonu.me/${p.slug}`;
+  
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "KuraCode",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Chromium 114+, Firefox 115+",
+        "softwareVersion": version,
+        "description": "Offline-first code snippet manager and browser workspace for developers.",
+        "url": "https://app.genioussonu.me",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD",
+        },
+        "publisher": {
+          "@type": "Organization",
+          "name": "KuraCode",
+          "url": "https://app.genioussonu.me",
+          "contactPoint": {
+            "@type": "ContactPoint",
+            "email": "talk2sahinur@gmail.com",
+            "contactType": "technical support",
+          },
+        },
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Home",
+            "item": "https://app.genioussonu.me/",
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": p.title,
+            "item": canonicalUrl,
+          },
+        ],
+      },
+    ],
+  };
+
+  const seoHeadTags = isExcluded
+    ? `    <meta name="robots" content="noindex, nofollow" />\n  </head>`
+    : `    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="${canonicalUrl}" />
+    <script type="application/ld+json">
+${JSON.stringify(structuredData, null, 2)}
+    </script>
+  </head>`;
+
+  let pageHtml = baseHtml
     .replace(/<title>.*?<\/title>/, `<title>${p.title}</title>`)
     .replace(
       /<meta\s+name="description"\s+content=".*?"\s*\/>/,
@@ -282,6 +365,8 @@ for (const p of pages) {
       /<meta\s+name="twitter:description"\s+content=".*?"\s*\/>/,
       `<meta name="twitter:description" content="${p.description}" />`
     );
+
+  pageHtml = pageHtml.replace("</head>", seoHeadTags);
 
   const bodyContent = renderShell(p.title, p.badge, p.subtitle, p.body);
   const finalHtml = pageHtml.replace('<div id="root"></div>', `<div id="root">${bodyContent}</div>`);

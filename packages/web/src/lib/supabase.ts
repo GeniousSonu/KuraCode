@@ -2,7 +2,7 @@ import { createClient, type SupabaseClient, type Session, type User } from "@sup
 
 const env = typeof import.meta !== "undefined" && import.meta.env ? import.meta.env : ({} as Record<string, string | undefined>);
 
-const supabaseUrl = env.VITE_PUBLIC_SUPABASE_URL;
+const supabaseUrl = env.VITE_PUBLIC_SUPABASE_CUSTOM_DOMAIN || env.VITE_PUBLIC_SUPABASE_URL;
 const supabaseKey = env.VITE_PUBLIC_SUPABASE_ANON_KEY;
 
 /**

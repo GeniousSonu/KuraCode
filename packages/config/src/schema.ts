@@ -31,6 +31,10 @@ export const PublicConfigSchema = z.object({
   // Public Supabase Credentials (protected by RLS)
   PUBLIC_SUPABASE_URL: z.string().url().optional(),
   PUBLIC_SUPABASE_ANON_KEY: z.string().optional(),
+  PUBLIC_SUPABASE_CUSTOM_DOMAIN: z.string().url().optional(),
+
+  // Google Identity Services (GIS) feature flag (TASK AUTH-BRAND-001)
+  ENABLE_GOOGLE_GIS: z.string().optional().default("true"),
 
   // Public Sentry DSN (Web App only - NEVER extension)
   PUBLIC_SENTRY_DSN: z.string().url().optional(),

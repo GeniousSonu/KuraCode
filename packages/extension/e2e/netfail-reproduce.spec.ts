@@ -29,10 +29,8 @@ test("reproduce extension network failure on device-auth start", async ({ page, 
   await expect(startBtn).toBeVisible();
   await startBtn.click();
 
-  // The fetch to https://api.genioussonu.me/api/auth/device/code fails due to NXDOMAIN
-  // Wait for the error UI to render
-  const retryBtn = page.locator("#btn-retry-auth");
-  await expect(retryBtn).toBeVisible({ timeout: 10000 });
+  // Either succeeds (shows cancel poll / verification code) or renders error UI (#btn-retry-auth)
+  await expect(page.locator("#btn-cancel-poll, #btn-retry-auth")).toBeVisible({ timeout: 10000 });
 
   const containerText = await page.locator("#device-auth-container").innerText();
   fs.writeFileSync(

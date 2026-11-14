@@ -11,6 +11,7 @@ import {
   PermissionsPage,
   SecurityPage,
   DataPage,
+  AboutPage,
   DemoPage,
   WelcomePage,
   UpdatePage,
@@ -18,12 +19,12 @@ import {
 } from './ContentPages';
 import {
   isCloudConfigured,
-  signInWithGoogle,
   signInWithGitHub,
   signOut,
   supabase,
   type User,
 } from './lib/supabase';
+import { triggerGoogleGisSignIn } from './lib/google-gis';
 import { analyticsPromise } from './lib/firebase';
 import { logEvent } from 'firebase/analytics';
 import { WEB_APP_VERSION } from './version';
@@ -221,11 +222,21 @@ export default function App() {
   const handleGoogleLogin = async () => {
     setAuthLoading(true);
     try {
-      const { error } = await signInWithGoogle();
-      if (error) alert(`Sign-in error: ${error.message}`);
+      await triggerGoogleGisSignIn({
+        onSuccess: () => {
+          setShowAuthModal(false);
+          setAuthLoading(false);
+        },
+        onError: (err) => {
+          alert(`Sign-in error: ${err.message}`);
+          setAuthLoading(false);
+        },
+        onFallback: () => {
+          // Fallback to OAuth redirect initiated
+        },
+      });
     } catch (e: any) {
       alert(`Unexpected error: ${e.message}`);
-    } finally {
       setAuthLoading(false);
     }
   };
@@ -457,6 +468,10 @@ export default function App() {
 
   if (currentPath === '/data') {
     return <DataPage onNavigate={navigateTo} />;
+  }
+
+  if (currentPath === '/about') {
+    return <AboutPage onNavigate={navigateTo} />;
   }
 
   if (currentPath === '/demo') {

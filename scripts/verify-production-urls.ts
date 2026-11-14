@@ -19,6 +19,7 @@ const ALLOWED_HOSTS = new Set([
   "api.genioussonu.me",
   "auth.genioussonu.me",
   "status.genioussonu.me",
+  "kuracode-api.vercel.app",
   "iirewsgozaaznncczqba.supabase.co",
   "accounts.google.com",
   "github.com",
