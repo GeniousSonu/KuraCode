@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Claude Code Block Fixture</title>
+    <style>
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        background: #1e1e1e;
+        color: #d4d4d4;
+        padding: 40px;
+        margin: 0;
+      }
+      .chat-message {
+        max-width: 760px;
+        margin: 0 auto;
+      }
+      /* Claude-style code block container */
+      .claude-code-container {
+        border-radius: 8px;
+        border: 1px solid #333;
+        overflow: hidden;
+        margin-bottom: 28px;
+        background: #181818;
+      }
+      .claude-code-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px 14px;
+        background: #252525;
+        border-bottom: 1px solid #333;
+        font-size: 12px;
+        color: #999;
+      }
+      .claude-copy-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: transparent;
+        border: 1px solid #444;
+        border-radius: 6px;
+        color: #ccc;
+        padding: 4px 10px;
+        font-size: 12px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background 0.15s, color 0.15s;
+      }
+      .claude-copy-btn:hover {
+        background: #333;
+        color: #fff;
+      }
+      pre {
+        margin: 0;
+        padding: 16px;
+        background: #181818;
+        color: #e6e6e6;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 13px;
+        line-height: 1.5;
+        overflow-x: auto;
+      }
+      /* Toolbar embedded directly inside pre (style B) */
+      pre.with-embedded-toolbar {
+        position: relative;
+        padding-top: 48px;
+      }
+      pre.with-embedded-toolbar .embedded-header {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 38px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 14px;
+        background: #222;
+        border-bottom: 1px solid #333;
+      }
+      #event-log {
+        margin-top: 20px;
+        padding: 12px;
+        background: #111;
+        border: 1px solid #333;
+        font-family: monospace;
+        font-size: 11px;
+        border-radius: 6px;
+        max-height: 120px;
+        overflow-y: auto;
+      }
+      .controls {
+        margin-bottom: 20px;
+        display: flex;
+        gap: 10px;
+      }
+      .ctrl-btn {
+        padding: 6px 14px;
+        border-radius: 6px;
+        background: #2a2a2a;
+        color: #fff;
+        border: 1px solid #444;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="chat-message">
+      <h2>Claude Code Block Reproduction Fixture</h2>
+      <div class="controls">
+        <button id="btn-stream" class="ctrl-btn" type="button">Stream Updates (50 re-renders)</button>
+        <button id="btn-clear-log" class="ctrl-btn" type="button">Clear Event Log</button>
+      </div>
+
+      <!-- Pattern 1: Header toolbar container preceding pre -->
+      <h3>Pattern 1: Header toolbar container sibling to &lt;pre&gt;</h3>
+      <div class="claude-code-container" id="claude-block-1">
+        <div class="claude-code-header" id="toolbar-1">
+          <span class="language-tag">typescript</span>
+          <div class="actions">
+            <button type="button" id="copy-btn-1" class="claude-copy-btn" aria-label="Copy code">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+              <span>Copy</span>
+            </button>
+          </div>
+        </div>
+        <pre id="pre-1"><code id="code-1">export async function processPayment(amount: number): Promise<PaymentResult> {
+  const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+  const session = await stripe.checkout.sessions.create({
+    payment_method_types: ['card'],
+    line_items: [{ price: 'price_123', quantity: 1 }],
+    mode: 'payment',
+  });
+  return { id: session.id, status: 'pending' };
+}</code></pre>
+      </div>
+
+      <!-- Pattern 2: Header toolbar embedded inside <pre> (common in some markdown renderers) -->
+      <h3>Pattern 2: Header toolbar embedded inside &lt;pre&gt;</h3>
+      <div class="claude-code-container" id="claude-block-2">
+        <pre id="pre-2" class="with-embedded-toolbar"><div class="embedded-header" id="toolbar-2">
+          <span class="language-tag">python</span>
+          <div class="actions">
+            <button type="button" id="copy-btn-2" class="claude-copy-btn" aria-label="Copy code">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+              <span>Copy</span>
+            </button>
+          </div>
+        </div><code id="code-2">def fibonacci(n: int) -> int:
+    if n <= 1:
+        return n
+    return fibonacci(n - 1) + fibonacci(n - 2)
+</code></pre>
+      </div>
+
+      <!-- Pattern 3: Floating native button in top-right corner of pre -->
+      <h3>Pattern 3: Floating native copy button inside top-right of &lt;pre&gt;</h3>
+      <div class="claude-code-container" style="position: relative;">
+        <button type="button" id="copy-btn-3" class="claude-copy-btn" style="position: absolute; top: 8px; right: 8px; z-index: 10;" aria-label="Copy code">
+          <span>Copy</span>
+        </button>
+        <pre id="pre-3"><code>SELECT * FROM users WHERE active = true ORDER BY created_at DESC;</code></pre>
+      </div>
+
+      <div id="event-log">Log initialized.</div>
+    </div>
+
+    <script>
+      window.__nativeCopyClicks = { 1: 0, 2: 0, 3: 0 };
+      function logEvent(msg) {
+        const el = document.getElementById("event-log");
+        el.textContent += "\n" + msg;
+        el.scrollTop = el.scrollHeight;
+      }
+
+      [1, 2, 3].forEach((id) => {
+        const btn = document.getElementById("copy-btn-" + id);
+        if (!btn) return;
+        btn.addEventListener("click", (e) => {
+          window.__nativeCopyClicks[id]++;
+          logEvent("[NATIVE COPY CLICKED] id=" + id + " count=" + window.__nativeCopyClicks[id]);
+          btn.querySelector("span").textContent = "Copied!";
+          setTimeout(() => {
+            btn.querySelector("span").textContent = "Copy";
+          }, 1000);
+        });
+      });
+
+      document.getElementById("btn-clear-log").addEventListener("click", () => {
+        document.getElementById("event-log").textContent = "Log cleared.";
+      });
+
+      // Streaming simulation: replaces code lines rapidly
+      let streaming = false;
+      document.getElementById("btn-stream").addEventListener("click", async () => {
+        if (streaming) return;
+        streaming = true;
+        logEvent("[STREAMING] Started 50 re-renders...");
+        const code1 = document.getElementById("code-1");
+        const orig = code1.textContent;
+        for (let i = 1; i <= 50; i++) {
+          code1.textContent = orig + "\n// streaming token " + i + "... " + Math.random().toString(36).substring(7);
+          await new Promise((r) => setTimeout(r, 40));
+        }
+        logEvent("[STREAMING] Completed 50 re-renders.");
+        streaming = false;
+      });
+    </script>
+  </body>
+</html>

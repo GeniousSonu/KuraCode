@@ -22792,7 +22792,7 @@ function sendJson(res, statusCode, data) {
 }
 
 // src/version.ts
-var WEB_APP_VERSION = "0.3.4";
+var WEB_APP_VERSION = "0.3.5";
 
 // api/healthz.ts
 function handler(req, res) {

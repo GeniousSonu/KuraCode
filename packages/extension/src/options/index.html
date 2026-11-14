@@ -299,6 +299,30 @@
       </section>
 
       <section class="kura-section">
+        <h2 class="kura-section-title">Inline Code Capture</h2>
+        <div class="kura-setting-row">
+          <div class="kura-setting-info">
+            <span class="kura-setting-label">Inline Save Button</span>
+            <span class="kura-setting-desc">Display inline Save button on web code blocks (Claude, ChatGPT, GitHub, docs)</span>
+          </div>
+          <select id="setting-inline-mode">
+            <option value="hover">Hover only (default)</option>
+            <option value="always">Always visible</option>
+            <option value="off">Off (disabled)</option>
+          </select>
+        </div>
+
+        <div class="kura-setting-row">
+          <div class="kura-setting-info">
+            <span class="kura-setting-label">Disabled Websites</span>
+            <span class="kura-setting-desc" id="disabled-hosts-desc">Websites where inline buttons are suppressed</span>
+          </div>
+          <button type="button" class="kura-btn" id="btn-manage-disabled-hosts">Manage Sites</button>
+        </div>
+        <div id="disabled-hosts-list" style="display: none; padding: 10px 14px; background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); font-size: 12px; margin-bottom: 12px;"></div>
+      </section>
+
+      <section class="kura-section">
         <h2 class="kura-section-title">Privacy & Security</h2>
         <div class="kura-setting-row">
           <div class="kura-setting-info">

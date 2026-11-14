@@ -4,6 +4,20 @@ All notable changes to KuraCode will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.5] - 2026-11-14
+
+### Fixed
+
+- **Host UI Collision Guard & Safe Inline Save Integration (`FIX-HOSTUI-001`):**
+  - **Host Controls Always Win:** Eliminated collision and hit-testing interception between KuraCode's inline Save button and native host controls (including Claude's native Copy button on `claude.ai`, ChatGPT, GitHub, MDN, and documentation frameworks).
+  - **Structural Toolbar Awareness (Strategy A):** Detects code-block toolbars structurally and inserts the KuraCode host element as an unobtrusive sibling inside the toolbar next to native controls, preserving flex/grid flow without altering layout.
+  - **Safe Bottom-Right Edge Slot (Strategy B):** Anchors the floating Save control to the bottom-right corner of `<pre>`, far away from top-right host toolbars.
+  - **Collision Guard & Occlusion Safety:** Continuously checks bounding boxes with an 8px safety margin and verifies `document.elementsFromPoint` at 5 sample coordinates per host control; immediately suppresses injection if any occlusion is detected.
+  - **Zero Host Event Interception:** Wrapper has `pointer-events: none`; button has `pointer-events: auto`. Event listeners attach solely to KuraCode's button in the bubble phase, never intercepting host clicks or stealing keyboard focus. Real `<button>` in Shadow DOM with accessible name (`aria-label="Save to KuraCode"`).
+  - **Streaming & Re-render Stability:** Throttles and debounces DOM mutations during active streaming responses (e.g. Claude chat token generation); tracks attached blocks via `WeakMap` ensuring strictly one button per block without duplicates or memory leaks.
+  - **User Controls & Per-Site Toggle:** Added "Inline Save Button" setting (Hover only by default / Always / Off) in Options and Popup, a per-site disable toggle reachable from the popup and context menu, and a privacy-preserving content-free diagnostic generator.
+  - **Zero Permission Changes:** 100% manifest permission invariance verified across Chrome, Firefox, and Edge.
+
 ## [0.3.4] - 2026-11-11
 
 ### Changed

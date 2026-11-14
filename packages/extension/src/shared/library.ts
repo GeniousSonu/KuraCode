@@ -38,6 +38,14 @@ import {
   pollDeviceCodeStatus,
   purgeStaleMockAuth,
 } from "./auth";
+import {
+  getInlineSettings,
+  saveInlineSettings,
+  toggleHostDisabled,
+  isInlineEnabledForHost,
+  type InlineButtonMode,
+} from "./inline-settings";
+import { MSG_GET_PAGE_DIAGNOSTIC, MSG_INLINE_SETTINGS_CHANGED } from "./messages";
 
 export interface LibraryOptions {
   title?: string;
@@ -2636,6 +2644,31 @@ export async function renderLibrary(
             <option value="90" ${trashRetentionDays === 90 ? "selected" : ""}>90 days</option>
           </select>
         </div>
+        <div class="kura-setting-row">
+          <div>
+            <div class="kura-setting-label">Inline Save Button</div>
+            <div class="kura-setting-desc">Show Save on web code blocks</div>
+          </div>
+          <select id="select-popup-inline-mode" class="kura-setting-select">
+            <option value="hover">Hover only (default)</option>
+            <option value="always">Always visible</option>
+            <option value="off">Off (disabled)</option>
+          </select>
+        </div>
+        <div class="kura-setting-row" id="row-site-toggle">
+          <div>
+            <div class="kura-setting-label">Active Website</div>
+            <div class="kura-setting-desc" id="current-site-label">Checking active tab...</div>
+          </div>
+          <button type="button" id="btn-toggle-current-site" class="kura-btn" style="font-size: 11px;">Toggle Site</button>
+        </div>
+        <div class="kura-setting-row">
+          <div>
+            <div class="kura-setting-label">Page Diagnostics</div>
+            <div class="kura-setting-desc">Copy zero-content layout report</div>
+          </div>
+          <button type="button" id="btn-copy-diagnostic" class="kura-btn" style="font-size: 11px;">Copy Diagnostic</button>
+        </div>
         <div class="kura-usage-meter-wrap">
           <div style="display: flex; justify-content: space-between; font-size: 11px; color: var(--text-secondary);">
             <span>Synced snippets (Free tier)</span>
@@ -2680,6 +2713,94 @@ export async function renderLibrary(
         localStorage.setItem("kuracode_trash_retention_days", String(trashRetentionDays));
       }
     });
+
+    // Inline Capture UI wiring
+    void (async () => {
+      const inlineSettings = await getInlineSettings();
+      const inlineModeSelect = modal.querySelector("#select-popup-inline-mode") as HTMLSelectElement | null;
+      if (inlineModeSelect) {
+        inlineModeSelect.value = inlineSettings.mode;
+        inlineModeSelect.addEventListener("change", async () => {
+          await saveInlineSettings({ mode: inlineModeSelect.value as InlineButtonMode });
+          // Notify active tabs of settings change
+          if (typeof chrome !== "undefined" && chrome.tabs) {
+            const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
+            if (tabs[0]?.id) {
+              void chrome.tabs.sendMessage(tabs[0].id, { kind: MSG_INLINE_SETTINGS_CHANGED });
+            }
+          }
+        });
+      }
+
+      // Check active tab host
+      let currentHost = "";
+      if (typeof chrome !== "undefined" && chrome.tabs) {
+        const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
+        if (tabs[0]?.url) {
+          try {
+            currentHost = new URL(tabs[0].url).hostname;
+          } catch {
+            currentHost = "";
+          }
+        }
+      }
+
+      const siteLabel = modal.querySelector("#current-site-label") as HTMLDivElement | null;
+      const toggleSiteBtn = modal.querySelector("#btn-toggle-current-site") as HTMLButtonElement | null;
+      const copyDiagBtn = modal.querySelector("#btn-copy-diagnostic") as HTMLButtonElement | null;
+
+      if (currentHost && siteLabel && toggleSiteBtn) {
+        const isEnabled = isInlineEnabledForHost(inlineSettings, currentHost);
+        siteLabel.textContent = currentHost;
+        toggleSiteBtn.textContent = isEnabled ? "Disable on this site" : "Enable on this site";
+        if (!isEnabled) toggleSiteBtn.style.color = "var(--color-danger)";
+
+        toggleSiteBtn.addEventListener("click", async () => {
+          const nowDisabled = await toggleHostDisabled(currentHost);
+          toggleSiteBtn.textContent = nowDisabled ? "Enable on this site" : "Disable on this site";
+          toggleSiteBtn.style.color = nowDisabled ? "var(--color-danger)" : "";
+          // Notify active tab
+          if (typeof chrome !== "undefined" && chrome.tabs) {
+            const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
+            if (tabs[0]?.id) {
+              void chrome.tabs.sendMessage(tabs[0].id, { kind: MSG_INLINE_SETTINGS_CHANGED });
+            }
+          }
+        });
+      } else if (siteLabel && toggleSiteBtn) {
+        siteLabel.textContent = "No active web page";
+        toggleSiteBtn.disabled = true;
+      }
+
+      if (copyDiagBtn) {
+        copyDiagBtn.addEventListener("click", async () => {
+          if (typeof chrome !== "undefined" && chrome.tabs) {
+            const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
+            if (tabs[0]?.id) {
+              try {
+                const res = (await chrome.tabs.sendMessage(tabs[0].id, {
+                  kind: MSG_GET_PAGE_DIAGNOSTIC,
+                })) as { ok: boolean; diagnostic: unknown };
+                if (res?.ok && res.diagnostic) {
+                  await navigator.clipboard.writeText(JSON.stringify(res.diagnostic, null, 2));
+                  copyDiagBtn.textContent = "Copied!";
+                  setTimeout(() => {
+                    copyDiagBtn.textContent = "Copy Diagnostic";
+                  }, 2000);
+                  return;
+                }
+              } catch {
+                // fall through
+              }
+            }
+          }
+          copyDiagBtn.textContent = "Unavailable";
+          setTimeout(() => {
+            copyDiagBtn.textContent = "Copy Diagnostic";
+          }, 2000);
+        });
+      }
+    })();
 
     backdrop.append(modal);
     document.body.append(backdrop);

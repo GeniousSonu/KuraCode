@@ -1,19 +1,19 @@
 {
-  "updated": "2026-11-14T00:15:00Z",
-  "version": "0.3.4",
-  "milestone": "SYNC-WIN-001 & DESKTOP-EXEC-001 M0 (Windows 11 Full Sync & Audit, Multi-Machine Reconciliation, Native Companion Core & Conformance Suite)",
+  "updated": "2026-11-14T14:48:00Z",
+  "version": "0.3.5",
+  "milestone": "FIX-HOSTUI-001 (Host Controls Always Win, Collision-Free Inline Save, 3-Tier Placement, User Settings & v0.3.5 Patch Release)",
   "features": {
     "total": 96,
-    "verified": 74,
+    "verified": 76,
     "hardened": 8,
-    "not_started": 14
+    "not_started": 12
   },
   "lastGreenCommit": "HEAD",
   "gates": {
     "lint": "pass (0 errors, 0 warnings)",
     "types": "pass (5 packages + root)",
-    "unit": "pass (199/199 across core and desktop packages)",
-    "e2e": "pass (34/34)",
+    "unit": "pass (222/222 across core, extension, and desktop packages)",
+    "e2e": "pass (43/43 Playwright tests across multi-host fixtures)",
     "build_chrome": "pass",
     "build_firefox": "pass",
     "build_web": "pass",
@@ -25,7 +25,7 @@
     "prod_audit": "pass (0 vulnerabilities)",
     "doctor": "pass (13/13)",
     "defects_regression": "pass (all defects resolved)",
-    "version_consistency": "pass (all surfaces at v0.3.4)"
+    "version_consistency": "pass (all surfaces at v0.3.5)"
   },
   "packageManager": "pnpm@12.16.1",
   "nodeVersion": "22.23.2",

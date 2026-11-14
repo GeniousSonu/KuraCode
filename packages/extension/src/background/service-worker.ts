@@ -8,10 +8,12 @@
  */
 import {
   MSG_CAPTURE_SELECTION,
+  MSG_TOGGLE_SITE_INLINE,
   type CaptureSelectionMessage,
 } from '../shared/messages';
 
 const MENU_ID = 'kuracode-capture-selection';
+const MENU_TOGGLE_SITE = 'kuracode-toggle-site';
 const STORAGE_KEY_VERSION = 'kuracode.last_seen_version';
 const STORAGE_KEY_UPDATE_SEEN = 'kuracode.update_badge_dismissed';
 
@@ -33,6 +35,11 @@ chrome.runtime.onInstalled.addListener(async (details) => {
       id: MENU_ID,
       title: 'Save selection to KuraCode',
       contexts: ['selection'],
+    });
+    chrome.contextMenus.create({
+      id: MENU_TOGGLE_SITE,
+      title: 'Toggle KuraCode on this site',
+      contexts: ['page', 'action'],
     });
   } catch {
     // Menu may already exist
@@ -70,6 +77,22 @@ chrome.runtime.onInstalled.addListener(async (details) => {
 
 chrome.contextMenus.onClicked.addListener((info) => {
   if (info.menuItemId === MENU_ID) void sendCaptureToActiveTab();
+  if (info.menuItemId === MENU_TOGGLE_SITE) {
+    void (async () => {
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (tab?.id && tab.url) {
+        try {
+          const hostname = new URL(tab.url).hostname;
+          await chrome.tabs.sendMessage(tab.id, {
+            kind: MSG_TOGGLE_SITE_INLINE,
+            hostname,
+          });
+        } catch {
+          // ignore
+        }
+      }
+    })();
+  }
 });
 
 chrome.commands.onCommand.addListener((command) => {

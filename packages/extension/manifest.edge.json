@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "KuraCode — Snippet Capture & Collaboration",
-  "version": "0.3.4",
+  "version": "0.3.5",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqy64ckMlI6wUh0bM/NV3I/yhs3f7ICmp+1yQMzG81PwhlU1R9GUrBEntTMBvCSkz84gp/0l3q8c2qZlfd1PI0Zts5l2qm9VybbWM94nNZr9F0aDfLWxkWHUWaxs8rkRMhMSj7YIlrJpwMPL29viIE3EyEJWGzjyyAFLpLzUpkAfhMe0JJKkby1+tsKBBr570BrvF3RkBC7DyPG8acxwxMhkpudQnqk1rMN+Y/Wwezh2dIBjmrP22GIru8pIBBTHQzWrloW9BgptgxGOTscIT6d/0Y1uAFcKAlo15PVELFeSbqeban0AwCRZGjPE3iXZidBV+DVt/EY5vZVJLOA02nwIDAQAB",
   "homepage_url": "https://app.genioussonu.me/extensions/kuracode",
   "description": "Capture code from any page in one click, with its context intact — and turn it into shareable team knowledge.",

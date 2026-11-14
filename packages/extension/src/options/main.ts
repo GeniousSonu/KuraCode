@@ -4,6 +4,11 @@
 import { getAppUrls } from "@kuracode/config/urls";
 import { listAllSnippets } from "../shared/storage";
 import { checkAuthConnectivity } from "../shared/auth";
+import {
+  getInlineSettings,
+  saveInlineSettings,
+  type InlineButtonMode,
+} from "../shared/inline-settings";
 
 interface KuraSettings {
   wrapLines: boolean;
@@ -83,6 +88,67 @@ document.addEventListener("DOMContentLoaded", async () => {
     stripUrlsCheck.addEventListener("change", () => saveStoredSettings({ stripUrls: stripUrlsCheck.checked }));
   }
 
+  // Inline Capture Settings
+  const inlineSettings = await getInlineSettings();
+  const inlineModeSelect = document.getElementById("setting-inline-mode") as HTMLSelectElement | null;
+  const manageHostsBtn = document.getElementById("btn-manage-disabled-hosts") as HTMLButtonElement | null;
+  const hostsListDiv = document.getElementById("disabled-hosts-list") as HTMLDivElement | null;
+  const hostsDesc = document.getElementById("disabled-hosts-desc") as HTMLSpanElement | null;
+
+  if (inlineModeSelect) {
+    inlineModeSelect.value = inlineSettings.mode;
+    inlineModeSelect.addEventListener("change", async () => {
+      await saveInlineSettings({ mode: inlineModeSelect.value as InlineButtonMode });
+      showToast("Inline capture mode updated");
+    });
+  }
+
+  function renderHostsList(): void {
+    if (!hostsListDiv || !hostsDesc) return;
+    const count = inlineSettings.disabledHosts.length;
+    hostsDesc.textContent = count === 0 ? "No websites disabled (active everywhere)" : `${count} website(s) disabled`;
+
+    if (count === 0) {
+      hostsListDiv.innerHTML = '<span style="color: var(--text-muted);">No domains currently disabled.</span>';
+      return;
+    }
+
+    hostsListDiv.innerHTML = `
+      <div style="display: flex; flex-direction: column; gap: 6px;">
+        ${inlineSettings.disabledHosts
+          .map(
+            (host) => `
+          <div style="display: flex; justify-content: space-between; align-items: center; padding: 4px 8px; background: rgba(255,255,255,0.04); border-radius: 4px;">
+            <span>${host}</span>
+            <button type="button" data-remove-host="${host}" style="background: none; border: none; color: var(--color-danger); cursor: pointer; font-size: 11px;">Remove</button>
+          </div>
+        `
+          )
+          .join("")}
+      </div>
+    `;
+
+    hostsListDiv.querySelectorAll<HTMLButtonElement>("button[data-remove-host]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const hostToRemove = btn.getAttribute("data-remove-host");
+        if (!hostToRemove) return;
+        inlineSettings.disabledHosts = inlineSettings.disabledHosts.filter((h) => h !== hostToRemove);
+        await saveInlineSettings({ disabledHosts: inlineSettings.disabledHosts });
+        renderHostsList();
+        showToast(`Re-enabled inline capture for ${hostToRemove}`);
+      });
+    });
+  }
+
+  if (manageHostsBtn && hostsListDiv) {
+    renderHostsList();
+    manageHostsBtn.addEventListener("click", () => {
+      const isHidden = hostsListDiv.style.display === "none";
+      hostsListDiv.style.display = isHidden ? "block" : "none";
+      manageHostsBtn.textContent = isHidden ? "Hide List" : "Manage Sites";
+    });
+  }
+
   // Test API Server & CORS Connectivity
   const testBtn = document.getElementById("btn-test-connection") as HTMLButtonElement | null;
   const resultDiv = document.getElementById("connection-test-result") as HTMLDivElement | null;
@@ -145,7 +211,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   // Export Diagnostics (sanitized, 0 code)
   document.getElementById("btn-export-diagnostics")?.addEventListener("click", async () => {
     const snippets = await listAllSnippets();
-    const manifest = chrome.runtime?.getManifest ? chrome.runtime.getManifest() : { version: "0.3.4" };
+    const manifest = chrome.runtime?.getManifest ? chrome.runtime.getManifest() : { version: "0.3.5" };
     const bundle = {
       app: "KuraCode",
       version: manifest.version,

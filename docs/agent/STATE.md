@@ -1,33 +1,33 @@
-# KuraCode State (updated: 2026-11-14T00:10:00Z — SYNC-WIN-001)
+# KuraCode State (updated: 2026-11-14T14:45:00Z — FIX-HOSTUI-001)
 
 ## Snapshot
-- Product: **KuraCode** (version **v0.3.4**) | Fully synchronized Windows 11 + Ubuntu Office PC.
+- Product: **KuraCode** (version **v0.3.5**) | Collision-free Host UI & Release Patch.
 - Active Machine: Windows 11 PC (`nightshift`). Clean tree, up to date with `origin/main`.
-- Working Tree Status: Synchronized & verified. Pushed to remote. Branch: `main`.
-- Verified Artifacts (v0.3.4):
-  - `release/kuracode-chrome-0.3.4.zip` (SHA verified)
-  - `release/kuracode-edge-0.3.4.zip` (SHA verified)
-  - `release/kuracode-firefox-0.3.4.zip` (SHA verified)
-  - `release/kuracode-source-0.3.4.zip` (AMO source bundle verified)
+- Working Tree Status: Synchronized & verified. All gates green. Branch: `main`.
+- Verified Artifacts (v0.3.5):
+  - `release/kuracode-chrome-0.3.5.zip` (SHA verified)
+  - `release/kuracode-edge-0.3.5.zip` (SHA verified)
+  - `release/kuracode-firefox-0.3.5.zip` (SHA verified)
+  - `release/kuracode-source-0.3.5.zip` (AMO source bundle verified)
   - `release/SHA256SUMS.txt` (5 items)
-- Last Green Gate: Full verification gate PASSED (199 unit tests across 5 packages, 34/34 Playwright e2e, web-ext lint, client secret scans clean, target-correct manifests, zero fake health).
-- Node: **v24.14.1** | pnpm: **12.16.1** | Git Bash & PowerShell verification ready.
+- Last Green Gate: Full verification gate PASSED (222 unit tests, 43/43 Playwright e2e, web-ext lint, client secret scans clean, target-correct manifests, zero fake health).
+- Node: **v24.14.1** | pnpm: **12.16.1** | Cross-platform build & verification passing.
 
-## Tasks Synchronized in SYNC-WIN-001
-1. **Machine Synchronization & History Integration**:
-   - Rebased 17 office Ubuntu commits (`03e4482`..`d83dbe7` covering v0.3.1 through v0.3.4) cleanly onto local main.
-   - Preserved Windows desktop companion work (`packages/desktop/`, benchmark, sync conformance fixtures) on `wip/win-20261113-2341` and cherry-picked cleanly onto `main`.
-   - Reconciled `.private` cross-project hub with `Portfolio/.private` and re-executed bootstrap (`bootstrap.ps1` -Project kuracode-extension).
-2. **Hygiene & OS Parity Fixes**:
-   - Fixed Windows missing executable bits (`100755`) on `scripts/doctor.sh`, `scripts/resume.sh`, `scripts/verify.sh`, and `bootstrap.sh`.
-   - Updated `.gitattributes` with explicit text/eol rules (CRLF for `.ps1`/`.bat`, LF for source/scripts/JSON/SQL/Markdown).
-   - Replaced fragile shell python invocation in `scripts/verify.sh` with universal `node` assertion.
-   - Created native Windows `scripts/verify.ps1` fallback.
-3. **Safety Backups Outside Repositories**:
-   - Complete backups in `G:\backups\sync-win-001-20261113\`: verified git bundles (`KuraCode.bundle`, `Portfolio.bundle`, `KuraCode-private.bundle`), copies of all `.git` dirs, and tar.gz worktrees.
-4. **Desktop Native Core (DESKTOP-EXEC-001)**:
-   - Native companion (`packages/desktop`) with SQLite 3.51 FTS5, HLC sync client, single-instance lock, safeStorage tokens, and tray app passing all 20 desktop unit tests.
+## Milestones Shipped in FIX-HOSTUI-001
+1. **Collision Elimination (Host Controls Always Win)**:
+   - Structural toolbar detection (Tier A) integrates Save as an unobtrusive sibling next to native buttons.
+   - Safe bottom-right edge slot fallback (Tier B) keeps floating controls far away from top-right host controls.
+   - Continuous collision guard checking bounding boxes with 8px margin + 5-point elementsFromPoint tests.
+   - Zero pointer-events occlusion; zero host event interception; zero destructive host style mutations.
+2. **Streaming & Lifecycle Stability**:
+   - Throttled mutation processing during active streaming tokens (e.g. Claude chat responses).
+   - WeakMap block tracking guaranteeing strictly 1 button per block with clean observer disposal.
+3. **User Controls & Privacy**:
+   - Settings dropdown: Inline Save Button (Hover only / Always / Off).
+   - Per-site disable toggle reachable via Popup and Context Menu.
+   - Privacy-preserving content-free layout diagnostic generator.
+   - 0 manifest permission diff across all browser targets.
 
 ## Next Steps
-- Implement Desktop Packaging (M7: NSIS installer, AppImage, .deb, .rpm) and distribution manifests on `updates.genioussonu.me`.
-- Await owner Cloudflare CNAME record for `api` -> `cname.vercel-dns.com`.
+- Owner to execute `docs/agent/MANUAL_HOSTUI_CHECKLIST.md` on real `claude.ai` and upload `v0.3.5` store zips.
+- Continue `DESKTOP-EXEC-001` packaging pipeline for desktop installer builds.

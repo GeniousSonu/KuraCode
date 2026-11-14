@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Docs Framework Code Block Fixture</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        background: #0f172a;
+        color: #e2e8f0;
+        padding: 40px;
+      }
+      .code-wrapper {
+        position: relative;
+        margin: 20px 0;
+        border-radius: 8px;
+        background: #1e293b;
+        overflow: hidden;
+      }
+      .native-copy {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        z-index: 10;
+        background: rgba(255,255,255,0.1);
+        border: 1px solid rgba(255,255,255,0.2);
+        color: #fff;
+        border-radius: 4px;
+        padding: 4px 8px;
+        font-size: 11px;
+        cursor: pointer;
+      }
+      pre {
+        margin: 0;
+        padding: 20px;
+        overflow-x: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <h2>Docusaurus / VitePress Code Block</h2>
+    <div class="code-wrapper">
+      <button type="button" id="docs-copy-btn" class="native-copy" aria-label="Copy code to clipboard">Copy</button>
+      <pre id="docs-pre"><code>import { defineConfig } from 'vite';
+export default defineConfig({
+  plugins: [],
+});</code></pre>
+    </div>
+    <div id="docs-status">Idle</div>
+    <script>
+      document.getElementById('docs-copy-btn').addEventListener('click', () => {
+        document.getElementById('docs-status').textContent = 'Native button clicked!';
+      });
+    </script>
+  </body>
+</html>

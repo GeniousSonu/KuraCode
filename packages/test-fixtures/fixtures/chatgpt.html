@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>ChatGPT / Gemini / Perplexity Code Block Fixture</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        background: #212121;
+        color: #ECECEC;
+        padding: 40px;
+      }
+      .code-container {
+        border-radius: 8px;
+        background: #000;
+        margin: 20px 0;
+        overflow: hidden;
+      }
+      .toolbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: #2f2f2f;
+        padding: 6px 14px;
+        font-size: 12px;
+      }
+      .copy-btn {
+        background: none;
+        border: none;
+        color: #b4b4b4;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        cursor: pointer;
+        padding: 4px 8px;
+        border-radius: 4px;
+      }
+      .copy-btn:hover {
+        background: #3f3f3f;
+        color: #fff;
+      }
+      pre {
+        padding: 16px;
+        margin: 0;
+        color: #d1d5db;
+        font-family: monospace;
+      }
+    </style>
+  </head>
+  <body>
+    <h2>AI Chat Interface (ChatGPT / Gemini / Perplexity Pattern)</h2>
+    <div class="code-container">
+      <div class="toolbar" id="chat-toolbar">
+        <span>bash</span>
+        <button type="button" id="chat-copy-btn" class="copy-btn" aria-label="Copy code">
+          <span>Copy code</span>
+        </button>
+      </div>
+      <pre id="chat-pre"><code>npm install @kuracode/sdk --save-exact</code></pre>
+    </div>
+    <div id="click-feedback">Clicks: 0</div>
+    <script>
+      let clicks = 0;
+      document.getElementById('chat-copy-btn').addEventListener('click', () => {
+        clicks++;
+        document.getElementById('click-feedback').textContent = 'Clicks: ' + clicks;
+      });
+    </script>
+  </body>
+</html>

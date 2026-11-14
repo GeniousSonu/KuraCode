@@ -64,5 +64,6 @@
 | T-060 | M11       | SITE-TRUTH-001, ADDENDUM-HEALTH-001 | Eradicate static fake health, implement real dynamic /healthz & /readyz, standalone API deployment, truth register & 14 pre-rendered static routes | DONE | yes | docs/agent/SITE_AUDIT.md, docs/agent/TRUTH_TABLE.md, scripts/verify-no-static-healthz.ts, 34/34 e2e green |
 | T-061 | M1        | DESKTOP-EXEC-001           | Native desktop companion core (SQLite 3.51 FTS5, HLC sync client, safeStorage, tray, 50k benchmark) | DONE | yes | packages/desktop (20/20 unit tests), benchmark-desktop-m0.ts, sync-conformance fixtures |
 | T-062 | M11       | SYNC-WIN-001               | Full audit and sync of Windows 11 PC with remote, safety backups, line endings/chmod, verify suite | DONE | yes | docs/agent/SYNC_AUDIT.md, verified bundles G:\backups\, all gates green ✔, pushed to main |
+| T-063 | M7        | FIX-HOSTUI-001             | Eliminate inline Save button collision on Claude (`claude.ai`) and other hosts, safe placement engine, v0.3.5 patch release | DONE | yes | docs/agent/HOSTUI_ROOT_CAUSE.md, MANUAL_HOSTUI_CHECKLIST.md, 43/43 e2e green, release zips v0.3.5 |
 
 **Statuses:** TODO / IN_PROGRESS / DONE / DONE_WITH_GAPS / FAILED / BLOCKED / SKIPPED

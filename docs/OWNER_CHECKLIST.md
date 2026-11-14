@@ -23,6 +23,23 @@ TASK `SYNC-WIN-001` completed full synchronization across Windows 11 and Ubuntu 
 
 ---
 
+## 0.5 Live Host Verification & v0.3.5 Store Submission (FIX-HOSTUI-001)
+
+TASK `FIX-HOSTUI-001` completely eliminates inline button collisions with native host controls across Claude (`claude.ai`), ChatGPT, GitHub, MDN, and documentation frameworks.
+
+### Actions:
+1. **Execute Manual Host Checklist**:
+   - Follow [docs/agent/MANUAL_HOSTUI_CHECKLIST.md](docs/agent/MANUAL_HOSTUI_CHECKLIST.md) on real `claude.ai`, `chatgpt.com`, and `github.com`.
+   - Confirm Claude's native Copy button works 100% reliably on every click.
+2. **Upload Store Packages**:
+   - **Chrome Web Store**: Upload `release/kuracode-chrome-0.3.5.zip`
+   - **Microsoft Edge Add-ons**: Upload `release/kuracode-edge-0.3.5.zip`
+   - **Firefox AMO**: Upload `release/kuracode-firefox-0.3.5.zip` and attach source zip `release/kuracode-source-0.3.5.zip` for Mozilla reviewers.
+   - **Release & Reviewer Notes**:
+     > Fixes the Save button overlapping code-block buttons on some sites (including Claude); adds an Inline Save setting (Hover only, Always, Off) and a per-site disable switch.
+
+---
+
 ## 1. Cloudflare DNS (`genioussonu.me` Zone)
 
 Add DNS records in your Cloudflare dashboard to route the web application and status page while leaving root marketing untouched.

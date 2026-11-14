@@ -242,5 +242,22 @@
   4. *Packaging Architecture:* Packaged via `electron-builder` producing Windows per-user NSIS (`.exe`) and Linux `.deb`, `.rpm`, and `AppImage`. Auto-updates driven by `electron-updater` with signed manifests on `updates.genioussonu.me`.
 
 
+## #24 Collision-Free Host UI Integration & 3-Tier Placement Engine (TASK FIX-HOSTUI-001)
+
+- Date: 2026-11-14 | Status: accepted
+- Context: Injected inline Save button previously overlapped native Copy controls on Claude (`claude.ai`), ChatGPT, and documentation frameworks because it used hardcoded `top: 8px; right: 8px` coordinates with maximum z-index (`2147483647`), intercepting pointer events.
+- Decision:
+  1. *Host Controls Always Win*: KuraCode never covers, moves, restyles, or intercepts host controls. If no collision-free slot is available, KuraCode injects nothing inline (shortcuts, context menu, and popup paste remain available).
+  2. *3-Tier Structural Placement*:
+     - **Tier A (Toolbar Sibling)**: Structurally detects header toolbars (via flex row alignment, language labels, action buttons) and inserts Save as an unobtrusive sibling inside the actions container next to native controls without disrupting layout.
+     - **Tier B (Bottom-Right Edge Slot)**: Anchors floating button inside `<pre>` at `bottom: 8px; right: 8px` with modest z-index (`5`), well away from top-right native controls.
+     - **Tier C (None)**: Suppresses injection if geometry checks detect intersection.
+  3. *Active Collision Guard*: Validates bounding boxes with 8px margin and checks `document.elementsFromPoint` at 5 sample coordinates per native control. Suppresses injection if covered by modals or overlays.
+  4. *Zero Event Interception*: Wrapper has `pointer-events: none`; button has `pointer-events: auto`. Click handlers run solely in bubble phase on KuraCode's element. Real focusable `<button>` in Shadow DOM with `aria-label="Save to KuraCode"`. Focus is never stolen.
+  5. *Streaming & Re-render Stability*: Frame-aligned debouncing during streaming tokens; WeakMap block tracking prevents duplicate injections.
+  6. *User Controls*: Added global setting (Hover only / Always / Off) and per-site disable switch reachable via popup and context menu. Zero permission changes.
+
+
+
 
 

@@ -1,0 +1,78 @@
+{
+  "point": {
+    "x": 969.9921875,
+    "y": 546.5
+  },
+  "elements": [
+    {
+      "tagName": "DIV",
+      "id": "",
+      "className": "",
+      "hasUiAttr": false,
+      "shadowRoot": false
+    },
+    {
+      "tagName": "SPAN",
+      "id": "",
+      "className": "",
+      "hasUiAttr": false,
+      "shadowRoot": false
+    },
+    {
+      "tagName": "BUTTON",
+      "id": "copy-btn-2",
+      "className": "claude-copy-btn",
+      "hasUiAttr": false,
+      "shadowRoot": false
+    },
+    {
+      "tagName": "DIV",
+      "id": "",
+      "className": "actions",
+      "hasUiAttr": false,
+      "shadowRoot": false
+    },
+    {
+      "tagName": "DIV",
+      "id": "toolbar-2",
+      "className": "embedded-header",
+      "hasUiAttr": false,
+      "shadowRoot": false
+    },
+    {
+      "tagName": "PRE",
+      "id": "pre-2",
+      "className": "with-embedded-toolbar",
+      "hasUiAttr": true,
+      "shadowRoot": false
+    },
+    {
+      "tagName": "DIV",
+      "id": "claude-block-2",
+      "className": "claude-code-container",
+      "hasUiAttr": false,
+      "shadowRoot": false
+    },
+    {
+      "tagName": "DIV",
+      "id": "",
+      "className": "chat-message",
+      "hasUiAttr": false,
+      "shadowRoot": false
+    },
+    {
+      "tagName": "BODY",
+      "id": "",
+      "className": "",
+      "hasUiAttr": false,
+      "shadowRoot": false
+    },
+    {
+      "tagName": "HTML",
+      "id": "",
+      "className": "",
+      "hasUiAttr": false,
+      "shadowRoot": false
+    }
+  ]
+}
