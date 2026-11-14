@@ -4,6 +4,7 @@ import { MockMailCatcher, AltchaCaptchaAdapter } from "@kuracode/adapters";
 import { API_SERVER_VERSION } from "./version.ts";
 import { initSentry, triggerSentryTestVerification } from "./sentry.ts";
 import { DeviceAuthManager } from "./device-auth.ts";
+import { SyncManager } from "./sync.ts";
 
 const PORT = Number(process.env.PORT || 3000);
 const mailCatcher = new MockMailCatcher();
@@ -13,6 +14,7 @@ const altchaVerifier = new AltchaCaptchaAdapter({
   redisToken: process.env.UPSTASH_REDIS_REST_TOKEN,
 });
 const deviceAuth = new DeviceAuthManager();
+const syncManager = new SyncManager();
 const startTime = Date.now();
 
 export async function handleApiRequest(req: IncomingMessage, res: ServerResponse): Promise<void> {
@@ -32,6 +34,11 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
     url.pathname === "/readyz" ||
     url.pathname === "/heartbeat" ||
     url.pathname === "/api/capabilities" ||
+    url.pathname === "/api/auth/me" ||
+    url.pathname === "/api/auth/refresh" ||
+    url.pathname === "/api/auth/revoke" ||
+    url.pathname === "/api/sync/pull" ||
+    url.pathname === "/api/sync/push" ||
     url.pathname === "/api/auth/device/code" ||
     url.pathname === "/api/auth/device/token";
 
@@ -109,6 +116,15 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
         }
       });
     });
+  };
+
+  // Helper: Extract Bearer token from Authorization header
+  const getBearerToken = (): string => {
+    const authHeader = req.headers.authorization || "";
+    if (authHeader.startsWith("Bearer ")) {
+      return authHeader.slice(7).trim();
+    }
+    return "";
   };
 
   // --- 1. HEALTH & READINESS ENDPOINTS ---
@@ -243,9 +259,11 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
     // POST /api/auth/device/token: extension polls for tokens with code_verifier
     if (url.pathname === "/api/auth/device/token" && method === "POST") {
       const body = await parseBody();
+      const isRetry = Boolean(body.isRetry || body.retry || req.headers["x-kuracode-retry"]);
       const result = deviceAuth.exchangeToken(
         body.deviceSessionId,
-        body.codeVerifier
+        body.codeVerifier,
+        isRetry
       );
       if (result.status === "success") {
         return sendJson(200, result);
@@ -254,6 +272,70 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
         return sendJson(202, result);
       }
       return sendJson(400, result);
+    }
+
+    // GET /api/auth/me: user profile and entitlements from Bearer token
+    if (url.pathname === "/api/auth/me" && method === "GET") {
+      const token = getBearerToken();
+      const auth = deviceAuth.validateAccessToken(token);
+      if (!auth.valid || !auth.user) {
+        return sendJson(401, { error: auth.error || "Unauthorized", code: "session_invalid" });
+      }
+      return sendJson(200, {
+        user: auth.user,
+        deviceId: auth.deviceId,
+        entitlements: {
+          plan: "free",
+          maxSyncedSnippets: 500,
+          cloudSync: true,
+        },
+      });
+    }
+
+    // POST /api/auth/refresh: token rotation with 30s grace window
+    if (url.pathname === "/api/auth/refresh" && method === "POST") {
+      const body = await parseBody();
+      const result = deviceAuth.refreshToken(body.refreshToken || "");
+      if (result.success) {
+        return sendJson(200, result);
+      }
+      return sendJson(401, { error: result.error || "Invalid refresh token", code: "refresh_failed" });
+    }
+
+    // POST /api/auth/revoke: device revocation
+    if (url.pathname === "/api/auth/revoke" && method === "POST") {
+      const body = await parseBody();
+      if (body.deviceId) {
+        deviceAuth.revokeDevice(body.deviceId);
+      }
+      return sendJson(200, { success: true });
+    }
+
+    // GET /api/sync/pull: pull all user snippets and workspaces
+    if (url.pathname === "/api/sync/pull" && method === "GET") {
+      const token = getBearerToken();
+      const auth = deviceAuth.validateAccessToken(token);
+      if (!auth.valid || !auth.user) {
+        return sendJson(401, { error: auth.error || "Unauthorized", code: "session_invalid" });
+      }
+      const cursor = Number(url.searchParams.get("cursor") || 0);
+      const pullResult = syncManager.pull(auth.user.id, cursor);
+      return sendJson(200, pullResult);
+    }
+
+    // POST /api/sync/push: bidirectional sync upsert/delete mutations
+    if (url.pathname === "/api/sync/push" && method === "POST") {
+      const token = getBearerToken();
+      const auth = deviceAuth.validateAccessToken(token);
+      if (!auth.valid || !auth.user) {
+        return sendJson(401, { error: auth.error || "Unauthorized", code: "session_invalid" });
+      }
+      const body = await parseBody();
+      const items = Array.isArray(body.snippets)
+        ? body.snippets
+        : (Array.isArray(body.mutations) ? body.mutations.map((m: any) => m.data || m) : []);
+      const pushResult = syncManager.push(auth.user.id, items);
+      return sendJson(200, pushResult);
     }
 
     // --- 4. MOCK OIDC PROVIDER (Excluded in production, test/CI only) ---

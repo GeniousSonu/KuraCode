@@ -1,10 +1,11 @@
 UI Container Text:
 VERIFICATION CODE
-3ZVW-BCVG
+8J7T-J6ZR
 
-A browser tab has been opened. Confirm that this code matches the code shown on the page.
+Confirm that this code matches the code shown on the approval page in your browser.
 
 Waiting for browser approval...
+Open Approval Page
 Cancel
 
 Console logs:

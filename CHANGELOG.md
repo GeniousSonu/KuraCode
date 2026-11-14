@@ -4,6 +4,18 @@ All notable changes to KuraCode will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.1] - 2026-11-14
+
+### Fixed
+
+- **Unified Session & Real-Time Sync (`TASK FIX-SESSION-SYNC-001`):**
+  - **Background Auth Polling Lifecycle:** Moved device authorization polling into the background service worker (`kuracode.pending_login.v1`), ensuring focus switch or popup closing never disrupts login completion.
+  - **Single-Use & Bounded Retry Protection:** Enforced single-use token exchange on `/api/auth/device/token` while providing a 30-second idempotent redemption window for dropped network retries (`isRetry: true`).
+  - **Token Rotation & Device Revocation:** Added refresh token rotation with a 30-second grace window for concurrent requests (`POST /api/auth/refresh`), and instant device revocation (`POST /api/auth/revoke`).
+  - **Deterministic Personal Workspace Mapping:** Derived invariant Personal Workspace ID `ws_personal_${fnv1a(userId)}` across API, Web App, and Extension, resolving multi-device snippet segregation.
+  - **Bidirectional Real-Time Sync:** Implemented `GET /api/sync/pull` and `POST /api/sync/push` with reactive storage listeners (extension) and visibility-aware polling (web app) achieving cross-surface convergence under 2 seconds.
+  - **Strict Cross-User Isolation:** Scoped all sync data strictly by authenticated user ID; user A can never read or mutate user B's snippets.
+
 ## [0.6.0] - 2026-11-14
 
 ### Changed

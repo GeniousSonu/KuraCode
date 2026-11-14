@@ -366,5 +366,213 @@ describe("@kuracode/api (Liveness, Readiness, Mock OIDC, Mail Catcher)", () => {
     expect(capsRes.status).toBe(200);
     expect(capsRes.headers.get("access-control-allow-origin")).toBe(chromeOrigin);
   });
+
+  it("Auth & Token Lifecycle: /me, /refresh, retry, and /revoke", async () => {
+    // 1. Generate PKCE verifier and challenge
+    const verifier = "test_verifier_for_lifecycle_and_rotation_123456789";
+    const crypto = await import("node:crypto");
+    const challenge = crypto
+      .createHash("sha256")
+      .update(verifier)
+      .digest("base64")
+      .replace(/\+/g, "-")
+      .replace(/\//g, "_")
+      .replace(/=+$/, "");
+
+    // Initiate device code flow
+    const codeRes = await fetch(`${BASE}/api/auth/device/code`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        clientName: "KuraCode Extension Test",
+        codeChallenge: challenge,
+      }),
+    });
+    const codeData = (await codeRes.json()) as any;
+
+    // 2. Approve device
+    const approveRes = await fetch(`${BASE}/api/auth/device/approve`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        userCode: codeData.userCode,
+        approve: true,
+        user: {
+          id: "usr_alice_sync",
+          email: "alice@kuracode.test",
+          name: "Alice Tester",
+          provider: "google",
+        },
+      }),
+    });
+    expect(approveRes.status).toBe(200);
+
+    // 3. Exchange for tokens
+    const exchangeRes = await fetch(`${BASE}/api/auth/device/token`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        deviceSessionId: codeData.deviceSessionId,
+        codeVerifier: verifier,
+      }),
+    });
+    expect(exchangeRes.status).toBe(200);
+    const tokens = (await exchangeRes.json()) as any;
+    expect(tokens.session.accessToken).toMatch(/^kura_at_/);
+    expect(tokens.session.refreshToken).toMatch(/^kura_rt_/);
+    const { accessToken, refreshToken, deviceId } = tokens.session;
+
+    // 4. Test Idempotent Retry Window: with isRetry = true, returns 200
+    const retryRes = await fetch(`${BASE}/api/auth/device/token`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        deviceSessionId: codeData.deviceSessionId,
+        codeVerifier: verifier,
+        isRetry: true,
+      }),
+    });
+    expect(retryRes.status).toBe(200);
+
+    // 5. GET /api/auth/me with Bearer token
+    const meRes = await fetch(`${BASE}/api/auth/me`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    expect(meRes.status).toBe(200);
+    const meData = (await meRes.json()) as any;
+    expect(meData.user.id).toBe("usr_alice_sync");
+    expect(meData.user.email).toBe("alice@kuracode.test");
+    expect(meData.entitlements.cloudSync).toBe(true);
+
+    // 6. Token refresh with rotation
+    const refreshRes = await fetch(`${BASE}/api/auth/refresh`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refreshToken }),
+    });
+    expect(refreshRes.status).toBe(200);
+    const refreshData = (await refreshRes.json()) as any;
+    expect(refreshData.accessToken).toBeDefined();
+    expect(refreshData.accessToken).not.toBe(accessToken);
+    const newAccessToken = refreshData.accessToken;
+    const _newRefreshToken = refreshData.refreshToken;
+
+    // Grace window test: immediate second refresh with old refreshToken succeeds
+    const graceRes = await fetch(`${BASE}/api/auth/refresh`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refreshToken }),
+    });
+    expect(graceRes.status).toBe(200);
+
+    // 7. Revoke device
+    const revokeRes = await fetch(`${BASE}/api/auth/revoke`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${newAccessToken}`,
+      },
+      body: JSON.stringify({ deviceId }),
+    });
+    expect(revokeRes.status).toBe(200);
+
+    // Subsequent call with revoked token returns 401
+    const postRevokeMe = await fetch(`${BASE}/api/auth/me`, {
+      headers: { Authorization: `Bearer ${newAccessToken}` },
+    });
+    expect(postRevokeMe.status).toBe(401);
+  });
+
+  it("Sync Engine: deterministic workspace, bidirectional sync and cross-user isolation", async () => {
+    const user1Token = "mock_user1_token";
+    const user2Token = "mock_user2_token";
+
+    // 1. Initial pull for user1 starts empty
+    const pull1 = await fetch(`${BASE}/api/sync/pull`, {
+      headers: { Authorization: `Bearer ${user1Token}` },
+    });
+    expect(pull1.status).toBe(200);
+    const pull1Data = (await pull1.json()) as any;
+    expect(pull1Data.snippets.length).toBe(0);
+    expect(pull1Data.personalWorkspaceId).toMatch(/^ws_personal_/);
+
+    const personalWsId = pull1Data.personalWorkspaceId;
+
+    // 2. User 1 pushes a snippet
+    const snippet1 = {
+      id: "snip_test_001",
+      title: "React Quick Hook",
+      description: "A simple custom hook",
+      code: "export function useToggle(init = false) { ... }",
+      language: "typescript",
+      tags: ["react", "hooks"],
+      workspaceId: personalWsId,
+      visibility: "private",
+      isArchived: false,
+      isFavorite: true,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      version: 1,
+    };
+
+    const push1 = await fetch(`${BASE}/api/sync/push`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${user1Token}`,
+      },
+      body: JSON.stringify({
+        snippets: [snippet1],
+      }),
+    });
+    expect(push1.status).toBe(200);
+    const push1Data = (await push1.json()) as any;
+    expect(push1Data.success).toBe(true);
+    expect(push1Data.count).toBe(1);
+
+    // 3. User 1 pulls and sees their snippet
+    const pullAfterPush = await fetch(`${BASE}/api/sync/pull`, {
+      headers: { Authorization: `Bearer ${user1Token}` },
+    });
+    expect(pullAfterPush.status).toBe(200);
+    const pullAfterData = (await pullAfterPush.json()) as any;
+    expect(pullAfterData.snippets.length).toBe(1);
+    expect(pullAfterData.snippets[0].title).toBe("React Quick Hook");
+    expect(pullAfterData.snippets[0].workspaceId).toBe(personalWsId);
+
+    // 4. CROSS-USER ISOLATION: User 2 pulls and MUST NOT see user 1's snippet
+    const pull2 = await fetch(`${BASE}/api/sync/pull`, {
+      headers: { Authorization: `Bearer ${user2Token}` },
+    });
+    expect(pull2.status).toBe(200);
+    const pull2Data = (await pull2.json()) as any;
+    expect(pull2Data.snippets.length).toBe(0);
+    expect(pull2Data.personalWorkspaceId).not.toBe(personalWsId);
+
+    // 5. CROSS-USER ISOLATION: User 2 attempts to push same ID with tampered content
+    // Because user 2 has a separate store, it writes only to user 2's store
+    await fetch(`${BASE}/api/sync/push`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${user2Token}`,
+      },
+      body: JSON.stringify({
+        snippets: [
+          {
+            ...snippet1,
+            title: "Tampered by User 2",
+          },
+        ],
+      }),
+    });
+
+    // Verify user 1's snippet is still completely untampered
+    const verifyUser1 = await fetch(`${BASE}/api/sync/pull`, {
+      headers: { Authorization: `Bearer ${user1Token}` },
+    });
+    const verifyData = (await verifyUser1.json()) as any;
+    expect(verifyData.snippets[0].title).toBe("React Quick Hook");
+  });
 });
 

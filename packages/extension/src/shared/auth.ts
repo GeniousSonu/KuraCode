@@ -113,7 +113,7 @@ export async function checkAuthConnectivity(apiBase = getApiBaseUrl()): Promise<
 }> {
   try {
     const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
-    const timeoutId = controller ? setTimeout(() => controller.abort(), 3500) : null;
+    const timeoutId = controller ? setTimeout(() => controller.abort(), 2000) : null;
 
     let res: Response;
     try {
@@ -204,6 +204,8 @@ export async function checkAuthConnectivity(apiBase = getApiBaseUrl()): Promise<
 }
 
 export const AUTH_STORAGE_KEY = "kuracode.auth_session.v1";
+export const PENDING_LOGIN_KEY = "kuracode.pending_login.v1";
+export const SYNC_STATUS_KEY = "kuracode.sync_status.v1";
 
 /**
  * Base64-URL encoding without padding.
@@ -298,6 +300,51 @@ export function getApiBaseUrl(): string {
     return globalAny.process.env.PUBLIC_API_URL;
   }
   return getAppUrls().apiBaseUrl;
+}
+
+/**
+ * Retrieves pending device login in progress.
+ */
+export async function getPendingLogin(): Promise<DeviceLoginInit | null> {
+  try {
+    if (typeof chrome !== "undefined" && chrome.storage?.local) {
+      const data = (await chrome.storage.local.get(PENDING_LOGIN_KEY)) as Record<string, unknown>;
+      const raw = data[PENDING_LOGIN_KEY] as DeviceLoginInit | undefined;
+      return raw || null;
+    } else if (typeof localStorage !== "undefined") {
+      const raw = localStorage.getItem(PENDING_LOGIN_KEY);
+      return raw ? JSON.parse(raw) : null;
+    }
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
+/**
+ * Persists pending device login in progress.
+ */
+export async function savePendingLogin(login: DeviceLoginInit | null): Promise<void> {
+  if (!login) {
+    await clearPendingLogin();
+    return;
+  }
+  if (typeof chrome !== "undefined" && chrome.storage?.local) {
+    await chrome.storage.local.set({ [PENDING_LOGIN_KEY]: login });
+  } else if (typeof localStorage !== "undefined") {
+    localStorage.setItem(PENDING_LOGIN_KEY, JSON.stringify(login));
+  }
+}
+
+/**
+ * Clears pending device login.
+ */
+export async function clearPendingLogin(): Promise<void> {
+  if (typeof chrome !== "undefined" && chrome.storage?.local) {
+    await chrome.storage.local.remove(PENDING_LOGIN_KEY);
+  } else if (typeof localStorage !== "undefined") {
+    localStorage.removeItem(PENDING_LOGIN_KEY);
+  }
 }
 
 /**
@@ -407,6 +454,8 @@ export async function startDeviceCodeFlow(clientName?: string): Promise<DeviceLo
   let lastHttpStatus: number | null = null;
 
   for (const candidate of candidates) {
+    const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 2000) : null;
     try {
       const res = await fetch(`${candidate}/api/auth/device/code`, {
         method: "POST",
@@ -418,7 +467,9 @@ export async function startDeviceCodeFlow(clientName?: string): Promise<DeviceLo
           codeChallenge: pkce.codeChallenge,
           clientName: browser,
         }),
+        signal: ctrl?.signal,
       });
+      if (timer) clearTimeout(timer);
 
       if (!res.ok) {
         lastError = new Error(`Server returned HTTP ${res.status}`);
@@ -451,6 +502,7 @@ export async function startDeviceCodeFlow(clientName?: string): Promise<DeviceLo
         interval: data.interval || 3,
       };
     } catch (err: any) {
+      if (timer) clearTimeout(timer);
       lastError = err;
       continue;
     }
@@ -490,7 +542,8 @@ export async function startDeviceCodeFlow(clientName?: string): Promise<DeviceLo
 export async function pollDeviceCodeStatus(
   deviceSessionId: string,
   codeVerifier: string,
-  preferredBase?: string
+  preferredBase?: string,
+  isRetry = false
 ): Promise<{
   status: "success" | "pending" | "denied" | "expired" | "error";
   session?: AuthSession;
@@ -532,10 +585,12 @@ export async function pollDeviceCodeStatus(
         headers: {
           "Content-Type": "application/json",
           "X-KuraCode-Version": EXTENSION_VERSION,
+          ...(isRetry ? { "X-KuraCode-Retry": "true" } : {}),
         },
         body: JSON.stringify({
           deviceSessionId,
           codeVerifier,
+          isRetry,
         }),
       });
 
@@ -545,6 +600,7 @@ export async function pollDeviceCodeStatus(
 
       const data = await res.json();
       if (res.status === 200 && data.status === "success" && data.session) {
+        lastSuccessfulApiBase = candidate;
         return {
           status: "success",
           session: data.session,
@@ -581,4 +637,72 @@ export async function pollDeviceCodeStatus(
       actionableMessage: "Can't reach KuraCode servers during authentication poll.",
     },
   };
+}
+
+/**
+ * Validates session and fetches current user profile from /api/auth/me.
+ */
+export async function fetchUserProfile(accessToken: string): Promise<{
+  ok: boolean;
+  user?: UserProfile;
+  entitlements?: UserEntitlements;
+  error?: string;
+}> {
+  const urls = getAppUrls();
+  const host = lastSuccessfulApiBase || urls.apiBaseUrl;
+  try {
+    const res = await fetch(`${host}/api/auth/me`, {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "X-KuraCode-Version": EXTENSION_VERSION,
+      },
+    });
+    if (!res.ok) {
+      return { ok: false, error: `HTTP ${res.status}` };
+    }
+    const data = await res.json();
+    return {
+      ok: true,
+      user: data.user,
+      entitlements: data.entitlements,
+    };
+  } catch (err: any) {
+    return { ok: false, error: err.message };
+  }
+}
+
+/**
+ * Refreshes an access token using the refresh token.
+ */
+export async function refreshAuthSession(oldRefreshToken: string): Promise<{
+  ok: boolean;
+  accessToken?: string;
+  refreshToken?: string;
+  expiresAt?: number;
+  error?: string;
+}> {
+  const urls = getAppUrls();
+  const host = lastSuccessfulApiBase || urls.apiBaseUrl;
+  try {
+    const res = await fetch(`${host}/api/auth/refresh`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-KuraCode-Version": EXTENSION_VERSION,
+      },
+      body: JSON.stringify({ refreshToken: oldRefreshToken }),
+    });
+    if (!res.ok) {
+      return { ok: false, error: `HTTP ${res.status}` };
+    }
+    const data = await res.json();
+    return {
+      ok: true,
+      accessToken: data.accessToken,
+      refreshToken: data.refreshToken,
+      expiresAt: data.expiresAt,
+    };
+  } catch (err: any) {
+    return { ok: false, error: err.message };
+  }
 }

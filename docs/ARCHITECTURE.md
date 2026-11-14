@@ -180,3 +180,42 @@ Every snippet carries:
 | **Local Storage** | **IndexedDB (via idb-storage)** | LocalStorage / chrome.storage.local | IndexedDB handles 50,000+ snippets without memory bloat; supports blob attachments and transactions. |
 | **UI Components** | **Reusable Design System (`packages/ui`)** | Monolithic inline CSS | Token-driven CSS variables, WCAG AA contrast, shared across popup, side panel, web app, and PWA. |
 
+---
+
+## 9. Unified Session Architecture & Real-Time Sync Protocol (FIX-SESSION-SYNC-001)
+
+### 9.1 Device Code Flow & Token Lifecycle
+1. **Initiation (`POST /api/auth/device/code`):**
+   - Client generates PKCE S256 code challenge and code verifier.
+   - Server mints an unambiguous 8-character user code (`XXXX-XXXX`) and device session ID (expires in 10 minutes).
+   - Extension background worker persists `kuracode.pending_login.v1` in `chrome.storage.local` and drives polling.
+2. **Approval (`POST /api/auth/device/approve`):**
+   - Web app user verifies and approves the device code.
+   - Server attaches authenticated identity and generates an access token (`kura_at_...`, 1-hour lifetime) and refresh token (`kura_rt_...`, 30-day lifetime).
+3. **Redemption & Single-Use Safety (`POST /api/auth/device/token`):**
+   - RFC 8628 single-use enforcement: subsequent standard polls after redemption return HTTP 400.
+   - Network drop resilience: a 30-second bounded idempotent redemption window allows retrying with the same PKCE verifier (`isRetry: true`) if the initial response was lost in transit.
+4. **Token Rotation & Revocation:**
+   - Token refresh (`POST /api/auth/refresh`) rotates the refresh token with a 30-second grace window to handle concurrent requests without dropping sessions.
+   - Device revocation (`POST /api/auth/revoke`) immediately blacklists the device ID; subsequent access token checks reject with HTTP 401.
+5. **Storage Security:**
+   - Tokens are stored exclusively in `chrome.storage.local` in the extension and securely in memory / session cookies on the web app. Never stored in insecure `localStorage`.
+   - Zero tokens or secrets are logged in production or tests.
+
+### 9.2 Real-Time Bidirectional Sync Protocol
+1. **Deterministic Personal Workspace Mapping Invariant:**
+   - Every authenticated user's personal space is deterministically mapped across the API, web app, and extension:
+     `ws_personal_${fnv1a(userId)}`
+   - Eliminates workspace ID mismatch between local-only mode (`null`/`ws_personal`) and cloud workspaces.
+2. **Sync Endpoints:**
+   - `GET /api/sync/pull`: Returns scoped user snippets, workspaces, and server timestamp.
+   - `POST /api/sync/push`: Ingests snippet upserts and soft-delete tombstones (`deletedAt`).
+3. **Convergence & Latency (< 2s budget):**
+   - Field-level merge with Last-Write-Wins based on `updatedAt` timestamps.
+   - Tombstone precedence prevents deleted snippets from reviving.
+   - Extension triggers background sync via debounced `chrome.storage.onChanged` listener (1200ms) on snippet changes and upon login.
+   - Web app executes active sync pull on 1500ms visibility interval and window focus.
+4. **Tenant & Data Isolation:**
+   - Every sync query and mutation is strictly scoped to the authenticated `user.id`. User B cannot read, push to, or tamper with User A's snippets or workspace.
+
+

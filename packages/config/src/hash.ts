@@ -52,3 +52,24 @@ export function computeContentHash(text: string): string {
   const p2 = (h2 >>> 0).toString(16).padStart(8, "0");
   return `h_${p1}${p2}`;
 }
+
+/**
+ * Deterministically derives the personal workspace ID from a user ID.
+ * Produces an invariant 16-hex hash prefix 'ws_personal_' across all platforms
+ * (Node.js API, web app, extension background and popup).
+ */
+export function getPersonalWorkspaceId(userId: string): string {
+  if (!userId) return "ws_personal_default";
+  let h1 = 0x811c9dc5;
+  let h2 = 0x84222325;
+
+  for (let i = 0; i < userId.length; i++) {
+    const ch = userId.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 0x01000193);
+    h2 = Math.imul(h2 ^ (ch >> 8), 0x01000193);
+  }
+
+  const p1 = (h1 >>> 0).toString(16).padStart(8, "0");
+  const p2 = (h2 >>> 0).toString(16).padStart(8, "0");
+  return `ws_personal_${p1}${p2}`;
+}

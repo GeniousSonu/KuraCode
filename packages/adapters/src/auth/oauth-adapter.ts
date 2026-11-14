@@ -131,7 +131,7 @@ export class OAuthAdapter implements IAuthProvider {
 
     try {
       // Safe discovery / endpoint ping
-      const _res = await withTimeout(async (signal) => {
+      await withTimeout(async (signal) => {
         return fetch(this.config.authorizationEndpoint, { method: "HEAD", signal });
       }, 3000).catch(() => null);
 

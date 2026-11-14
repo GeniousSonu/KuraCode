@@ -11,7 +11,7 @@ export default defineConfig({
   webServer: {
     command: "node e2e/server.mjs",
     url: "http://localhost:8931/simple.html",
-    reuseExistingServer: false,
+    reuseExistingServer: true,
   },
   use: {
     trace: "on-first-retry",

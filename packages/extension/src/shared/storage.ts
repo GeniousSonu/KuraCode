@@ -6,6 +6,8 @@
 import type { Snippet, SnippetOrigin } from './types';
 import type { Workspace, WorkspaceInvite } from './workspaces';
 import { computeContentHash } from './hash';
+import { getPersonalWorkspaceId } from '@kuracode/config/hash';
+import { getAuthSession } from './auth';
 
 const KEY = 'kuracode.snippets.v1';
 const ACTIVE_WS_KEY = 'kuracode.active_workspace.v1';
@@ -87,20 +89,41 @@ export async function listSnippets(
   includeTrash: boolean = false,
 ): Promise<Snippet[]> {
   const all = await listAllSnippets();
+  const session = await getAuthSession();
+  const personalWsId = session?.user?.id ? getPersonalWorkspaceId(session.user.id) : null;
   const targetId = workspaceId === undefined ? undefined : (workspaceId ?? null);
+
   return all.filter((s) => {
     if (!includeTrash && s.deletedAt) return false;
-    if (targetId !== undefined && (s.workspaceId ?? null) !== targetId) return false;
+    if (targetId !== undefined) {
+      if (targetId === null) {
+        // Personal space: matches null, 'ws_personal', or user's deterministic personal workspace ID
+        const sWs = s.workspaceId ?? null;
+        if (sWs !== null && sWs !== 'ws_personal' && sWs !== personalWsId) return false;
+      } else if (s.workspaceId !== targetId) {
+        return false;
+      }
+    }
     return true;
   });
 }
 
 export async function listTrash(workspaceId?: string | null): Promise<Snippet[]> {
   const all = await listAllSnippets();
+  const session = await getAuthSession();
+  const personalWsId = session?.user?.id ? getPersonalWorkspaceId(session.user.id) : null;
   const targetId = workspaceId === undefined ? undefined : (workspaceId ?? null);
+
   return all.filter((s) => {
     if (!s.deletedAt) return false;
-    if (targetId !== undefined && (s.workspaceId ?? null) !== targetId) return false;
+    if (targetId !== undefined) {
+      if (targetId === null) {
+        const sWs = s.workspaceId ?? null;
+        if (sWs !== null && sWs !== 'ws_personal' && sWs !== personalWsId) return false;
+      } else if (s.workspaceId !== targetId) {
+        return false;
+      }
+    }
     return true;
   });
 }
@@ -153,10 +176,18 @@ export async function getSnippet(id: string): Promise<Snippet | undefined> {
 
 export async function saveSnippet(snippet: Snippet): Promise<void> {
   const all = await listAllSnippets();
+  const session = await getAuthSession();
+  const personalWsId = session?.user?.id ? getPersonalWorkspaceId(session.user.id) : null;
   const idx = all.findIndex((s) => s.id === snippet.id);
+
+  let targetWsId = snippet.workspaceId ?? null;
+  if ((targetWsId === null || targetWsId === 'ws_personal') && personalWsId) {
+    targetWsId = personalWsId;
+  }
+
   const normalized: Snippet = {
     ...snippet,
-    workspaceId: snippet.workspaceId ?? null,
+    workspaceId: targetWsId,
     contentHash: snippet.contentHash || computeContentHash(snippet.code || snippet.raw || ''),
   };
 

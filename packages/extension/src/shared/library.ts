@@ -32,11 +32,13 @@ import type { Snippet } from "./types";
 import { WorkspaceManager, type Workspace } from "./workspaces";
 import {
   getAuthSession,
-  saveAuthSession,
   clearAuthSession,
   startDeviceCodeFlow,
-  pollDeviceCodeStatus,
   purgeStaleMockAuth,
+  getPendingLogin,
+  savePendingLogin,
+  clearPendingLogin,
+  detectBrowserClientName,
 } from "./auth";
 import {
   getInlineSettings,
@@ -45,7 +47,14 @@ import {
   isInlineEnabledForHost,
   type InlineButtonMode,
 } from "./inline-settings";
-import { MSG_GET_PAGE_DIAGNOSTIC, MSG_INLINE_SETTINGS_CHANGED } from "./messages";
+import {
+  MSG_GET_PAGE_DIAGNOSTIC,
+  MSG_INLINE_SETTINGS_CHANGED,
+  MSG_START_DEVICE_LOGIN,
+  MSG_SIGN_OUT,
+  MSG_TRIGGER_SYNC,
+} from "./messages";
+import { getSyncStatus } from "./sync-client";
 
 export interface LibraryOptions {
   title?: string;
@@ -1115,6 +1124,23 @@ export async function renderLibrary(
     activeDetailSnippet = null;
     detailContainer.classList.add("hidden");
     detailContainer.replaceChildren();
+  }
+
+  // Reactive listener: automatically refresh snippet list when background sync pulls updates
+  if (typeof chrome !== "undefined" && chrome.storage?.onChanged) {
+    chrome.storage.onChanged.addListener((changes, areaName) => {
+      if (areaName !== "local") return;
+      if (changes["kuracode.snippets.v1"] || changes["kuracode.auth_session.v1"]) {
+        void (async () => {
+          try {
+            snippets = await listSnippets(activeWorkspaceId);
+            renderList();
+          } catch {
+            // ignore
+          }
+        })();
+      }
+    });
   }
 
   // --- LIST RENDERING ENGINE ---
@@ -2355,15 +2381,43 @@ export async function renderLibrary(
     document.body.append(backdrop);
   }
 
-  // --- ACCOUNT & DEVICES MODAL (RFC 8628 Fail-Closed Auth) ---
+  // --- ACCOUNT & DEVICES MODAL (RFC 8628 Fail-Closed Auth & Reactive Sync) ---
   async function openAccountModal(): Promise<void> {
     const backdrop = document.createElement("div");
     backdrop.className = "kura-modal-backdrop";
 
-    let pollInterval: any = null;
+    let currentSession = await getAuthSession();
+    let currentPending = await getPendingLogin();
+    let syncStatus = await getSyncStatus();
+
+    const onStorageChange = (changes: Record<string, chrome.storage.StorageChange>, areaName: string) => {
+      if (areaName !== "local") return;
+      let shouldRerender = false;
+      if (changes["kuracode.auth_session.v1"]) {
+        currentSession = (changes["kuracode.auth_session.v1"].newValue as any) || null;
+        shouldRerender = true;
+      }
+      if (changes["kuracode.pending_login.v1"]) {
+        currentPending = (changes["kuracode.pending_login.v1"].newValue as any) || null;
+        shouldRerender = true;
+      }
+      if (changes["kuracode.sync_status.v1"]) {
+        syncStatus = (changes["kuracode.sync_status.v1"].newValue as any) || syncStatus;
+        shouldRerender = true;
+      }
+      if (shouldRerender) {
+        renderContent();
+      }
+    };
+
+    if (typeof chrome !== "undefined" && chrome.storage?.onChanged) {
+      chrome.storage.onChanged.addListener(onStorageChange);
+    }
 
     const closeModal = () => {
-      if (pollInterval) clearInterval(pollInterval);
+      if (typeof chrome !== "undefined" && chrome.storage?.onChanged) {
+        chrome.storage.onChanged.removeListener(onStorageChange);
+      }
       backdrop.remove();
       document.removeEventListener("keydown", onKeyDown);
     };
@@ -2379,10 +2433,62 @@ export async function renderLibrary(
     modal.className = "kura-modal kura-account-modal";
     modal.setAttribute("data-view", "account");
 
-    const session = await getAuthSession();
-
     const renderContent = () => {
-      if (!session) {
+      if (!currentSession) {
+        if (currentPending && currentPending.userCode) {
+          // PENDING APPROVAL IN FLIGHT
+          modal.innerHTML = `
+            <div class="kura-modal-header">
+              <h3>Account & Sync</h3>
+              <button type="button" class="kura-modal-close">✕</button>
+            </div>
+            <div class="kura-modal-body" style="padding: 16px;">
+              <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+                <span style="font-weight: 600; font-size: 13px;">Status</span>
+                <span style="font-size: 11px; padding: 2px 8px; border-radius: 999px; background: rgba(14, 165, 233, 0.15); color: var(--brand-primary); font-weight: 500;">Approval Pending</span>
+              </div>
+              <div id="device-auth-container" style="text-align: center; padding: 12px 0 8px;">
+                <div style="font-size: 11px; color: var(--text-secondary); margin-bottom: 6px;">VERIFICATION CODE</div>
+                <div style="font-family: monospace; font-size: 24px; font-weight: 700; letter-spacing: 0.12em; color: var(--brand-primary); margin-bottom: 8px;">
+                  ${escapeHtml(currentPending.userCode)}
+                </div>
+                <p style="font-size: 12px; color: var(--text-secondary); line-height: 1.4; margin: 0 0 14px;">
+                  Confirm that this code matches the code shown on the approval page in your browser.
+                </p>
+                <div style="display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 12px; color: var(--brand-primary); margin-bottom: 14px;">
+                  <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--brand-primary); animation: pulse 1.5s infinite;"></span>
+                  Waiting for browser approval...
+                </div>
+                <div style="display: flex; gap: 8px;">
+                  <button type="button" id="btn-reopen-approval" class="kura-btn kura-btn-primary" style="flex: 1; padding: 8px; font-size: 11px; border-radius: 6px; cursor: pointer;">
+                    Open Approval Page
+                  </button>
+                  <button type="button" id="btn-cancel-poll" class="kura-btn" style="padding: 8px 12px; font-size: 11px; background: transparent; color: var(--text-secondary); border: 1px solid var(--border-subtle); border-radius: 6px; cursor: pointer;">
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+
+          modal.querySelector(".kura-modal-close")?.addEventListener("click", closeModal);
+          modal.querySelector("#btn-reopen-approval")?.addEventListener("click", () => {
+            if (currentPending?.verificationUrl) {
+              if (typeof chrome !== "undefined" && chrome.tabs?.create) {
+                chrome.tabs.create({ url: currentPending.verificationUrl });
+              } else {
+                window.open(currentPending.verificationUrl, "_blank");
+              }
+            }
+          });
+          modal.querySelector("#btn-cancel-poll")?.addEventListener("click", async () => {
+            await clearPendingLogin();
+            currentPending = null;
+            renderContent();
+          });
+          return;
+        }
+
         // SIGNED OUT / LOCAL-ONLY
         modal.innerHTML = `
           <div class="kura-modal-header">
@@ -2425,55 +2531,36 @@ export async function renderLibrary(
           `;
 
           try {
-            const loginInit = await startDeviceCodeFlow();
-            if (typeof chrome !== "undefined" && chrome.tabs?.create) {
-              chrome.tabs.create({ url: loginInit.verificationUrl });
-            } else {
-              window.open(loginInit.verificationUrl, "_blank");
-            }
-
-            authContainer.innerHTML = `
-              <div style="text-align: center; padding: 8px 0;">
-                <div style="font-size: 11px; color: var(--text-secondary); margin-bottom: 6px;">VERIFICATION CODE</div>
-                <div style="font-family: monospace; font-size: 22px; font-weight: 700; letter-spacing: 0.12em; color: var(--brand-primary); margin-bottom: 8px;">
-                  ${loginInit.userCode}
-                </div>
-                <p style="font-size: 11px; color: var(--text-secondary); line-height: 1.4; margin: 0 0 12px;">
-                  A browser tab has been opened. Confirm that this code matches the code shown on the page.
-                </p>
-                <div style="display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 11px; color: var(--brand-primary); margin-bottom: 12px;">
-                  <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--brand-primary);"></span>
-                  Waiting for browser approval...
-                </div>
-                <button type="button" id="btn-cancel-poll" class="kura-btn" style="width: 100%; padding: 6px; font-size: 11px; background: transparent; color: var(--text-secondary); border: 1px solid var(--border-subtle); border-radius: 6px; cursor: pointer;">
-                  Cancel
-                </button>
-              </div>
-            `;
-
-            authContainer.querySelector("#btn-cancel-poll")?.addEventListener("click", () => {
-              if (pollInterval) clearInterval(pollInterval);
-              renderContent();
-            });
-
-            pollInterval = setInterval(async () => {
-              const res = await pollDeviceCodeStatus(loginInit.deviceSessionId, loginInit.codeVerifier);
-              if (res.status === "success" && res.session) {
-                clearInterval(pollInterval);
-                await saveAuthSession(res.session);
-                showToast(`Signed in as ${res.session.user.email}`, "success");
-                closeModal();
-                renderList();
-              } else if (res.status === "denied") {
-                clearInterval(pollInterval);
-                showToast("Device authorization was denied.", "warning");
+            if (typeof chrome !== "undefined" && chrome.runtime?.sendMessage) {
+              const resp: any = await new Promise((resolve) => {
+                try {
+                  chrome.runtime.sendMessage(
+                    { kind: MSG_START_DEVICE_LOGIN, clientName: detectBrowserClientName() },
+                    (r) => resolve(r)
+                  );
+                } catch (e) {
+                  resolve({ ok: false, error: (e as any)?.message || String(e) });
+                }
+              });
+              if (resp && resp.ok && resp.login) {
+                currentPending = resp.login;
                 renderContent();
-              } else if (res.status === "expired") {
-                clearInterval(pollInterval);
-                showToast("Device authorization code expired.", "warning");
-                renderContent();
+              } else {
+                const errMsg = resp?.error || "Failed to start login";
+                const errObj: any = new Error(errMsg);
+                if (resp?.diagnostics) errObj.diagnostics = resp.diagnostics;
+                if (resp?.isConnErr || errMsg.includes("reach") || errMsg.includes("NetworkError") || errMsg.includes("fetch")) {
+                  errObj.name = "AuthConnectivityError";
+                }
+                throw errObj;
               }
-            }, 2500);
+            } else {
+              const loginInit = await startDeviceCodeFlow();
+              await savePendingLogin(loginInit);
+              currentPending = loginInit;
+              window.open(loginInit.verificationUrl, "_blank");
+              renderContent();
+            }
           } catch (err: any) {
             const isConnErr = err.name === "AuthConnectivityError" || err.message?.includes("NetworkError") || err.message?.includes("fetch");
             const heading = isConnErr ? "Can't reach KuraCode servers" : "Sign-in error";
@@ -2531,6 +2618,7 @@ export async function renderLibrary(
         });
       } else {
         // SIGNED IN
+        const session = currentSession;
         const planName = session.entitlements?.plan ? session.entitlements.plan.toUpperCase() : "FREE";
         const maxSynced = session.entitlements?.maxSyncedSnippets || 50;
 
@@ -2565,9 +2653,17 @@ export async function renderLibrary(
               <div class="kura-usage-bar-fill" style="width: ${Math.min(100, Math.round((snippets.length / maxSynced) * 100))}%;"></div>
             </div>
 
-            <div style="font-size: 11px; color: var(--text-secondary); margin-bottom: 16px;">
-              <div style="margin-bottom: 4px;"><strong>Connected Device:</strong> ${escapeHtml(session.deviceId)}</div>
-              <div><strong>Sync Status:</strong> <span style="color: #10b981;">● Real-time sync active</span></div>
+            <div style="font-size: 11px; color: var(--text-secondary); margin-bottom: 16px; padding: 10px; background: var(--bg-secondary); border-radius: 6px; border: 1px solid var(--border-subtle);">
+              <div style="margin-bottom: 6px;"><strong>Device:</strong> ${escapeHtml(session.deviceId)}</div>
+              <div style="display: flex; align-items: center; justify-content: space-between;">
+                <div>
+                  <strong>Sync Status:</strong>
+                  <span style="color: #10b981; font-weight: 500;">● Connected</span>
+                </div>
+                <button type="button" id="btn-sync-now" class="kura-btn" style="padding: 3px 8px; font-size: 10px; background: var(--bg-tertiary); border: 1px solid var(--border-subtle); border-radius: 4px; cursor: pointer;">
+                  Sync Now
+                </button>
+              </div>
             </div>
 
             <button type="button" id="btn-sign-out" class="kura-btn" style="width: 100%; padding: 8px; font-size: 12px; background: transparent; color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 6px; cursor: pointer;">
@@ -2577,8 +2673,25 @@ export async function renderLibrary(
         `;
 
         modal.querySelector(".kura-modal-close")?.addEventListener("click", closeModal);
+        modal.querySelector("#btn-sync-now")?.addEventListener("click", async () => {
+          showToast("Syncing with KuraCode Cloud...", "info");
+          if (typeof chrome !== "undefined" && chrome.runtime?.sendMessage) {
+            chrome.runtime.sendMessage({ kind: MSG_TRIGGER_SYNC }, (res) => {
+              if (res?.success) {
+                showToast("Synced successfully", "success");
+                renderList();
+              } else {
+                showToast(res?.error || "Sync completed with warnings", "warning");
+              }
+            });
+          }
+        });
         modal.querySelector("#btn-sign-out")?.addEventListener("click", async () => {
+          if (typeof chrome !== "undefined" && chrome.runtime?.sendMessage) {
+            chrome.runtime.sendMessage({ kind: MSG_SIGN_OUT }, () => {});
+          }
           await clearAuthSession();
+          currentSession = null;
           showToast("Signed out. Switched to local-only mode.", "info");
           closeModal();
           renderList();

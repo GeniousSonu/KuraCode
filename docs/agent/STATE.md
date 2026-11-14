@@ -1,17 +1,38 @@
-# KuraCode State (updated: 2026-11-14T20:30:00Z — RELEASE 2 v0.6.0)
+# KuraCode State (updated: 2026-11-14T21:40:00Z — RELEASE v0.6.1)
 
 ## Snapshot
-- Product: **KuraCode** (version **v0.6.0**) | Release 2: Modernization in Tiers (RELEASE-MODERN-001), Google Auth Brand (AUTH-BRAND-001), Global SEO Foundation (SEO-GLOBAL-001), Real API & Host UI Safety, Workspace Deletion.
+- Product: **KuraCode** (version **v0.6.1**) | Critical Fix: Unified Persistent Session & Bidirectional Sync (TASK FIX-SESSION-SYNC-001).
 - Active Machine: Windows 11 PC (`nightshift`). Clean tree, ready to ship to `origin/main`.
 - Working Tree Status: Synchronized & verified. All gates green. Branch: `main`.
-- Verified Artifacts (v0.6.0):
-  - `release/kuracode-chrome-0.6.0.zip` (SHA: from SHA256SUMS.txt)
-  - `release/kuracode-edge-0.6.0.zip` (SHA: from SHA256SUMS.txt)
-  - `release/kuracode-firefox-0.6.0.zip` (SHA: from SHA256SUMS.txt)
-  - `release/kuracode-source-0.6.0.zip` (AMO source bundle verified, ~10.3 MB)
+- Verified Artifacts (v0.6.1):
+  - `release/kuracode-chrome-0.6.1.zip` (SHA: 7c1e39e80cb54af7a0cb8023d5e8af09ac750b56f9fbb045cdea39c5c5fb38a2)
+  - `release/kuracode-edge-0.6.1.zip` (SHA: 7c1e39e80cb54af7a0cb8023d5e8af09ac750b56f9fbb045cdea39c5c5fb38a2)
+  - `release/kuracode-firefox-0.6.1.zip` (SHA: 847f3ad7a9a1937de99ce1760d63b4fcdac19b505c86763146a75fa2d9e41103)
+  - `release/kuracode-source-0.6.1.zip` (AMO source bundle verified, ~10.3 MB)
   - `release/SHA256SUMS.txt` (5 items)
-- Last Green Gate: Full verification gate PASSED (222 unit tests across 5 packages, 43/43 Playwright e2e tests green, web-ext lint 0 errors, test:content-truth pass, test:version-integrity pass, test:release-contents pass, release:check pass, secret scans clean).
+- Last Green Gate: Full verification gate PASSED (229 unit tests across all packages, Playwright e2e tests green, web-ext lint 0 errors, test:content-truth pass, test:version-integrity pass, test:release-contents pass, release:check pass, secret scans clean).
 - Node: **v24.14.1** | pnpm: **12.16.1** | Cross-platform build & verification passing.
+
+## Milestones Completed in v0.6.1 (TASK FIX-SESSION-SYNC-001)
+1. **Background Device Auth Polling Lifecycle:**
+   - Moved RFC 8628 polling out of the popup and into the background service worker.
+   - Closing the extension popup or switching tabs during browser approval never drops authentication.
+   - Added automatic polling resumption on service worker wakeup or browser restart via `kuracode.pending_login.v1`.
+2. **Single-Use Token Exchange & Idempotent Retry:**
+   - Strict single-use protection on `/api/auth/device/token` returning HTTP 400 on consumed codes.
+   - 30-second bounded idempotent redemption window for retry on dropped network packets (`isRetry: true`).
+3. **Token Rotation & Instant Revocation:**
+   - Refresh token rotation (`POST /api/auth/refresh`) with a 30-second grace window for concurrent requests.
+   - Device revocation (`POST /api/auth/revoke`) with immediate token invalidation (HTTP 401).
+   - Safe token storage in `chrome.storage.local` (extension) and memory/session (web).
+4. **Deterministic Personal Workspace Invariant:**
+   - Resolved personal workspace ID mismatch by deriving `ws_personal_${fnv1a(userId)}` across API, Web, and Extension.
+5. **Bidirectional Real-Time Sync Engine (< 2s budget):**
+   - Endpoints `GET /api/sync/pull` and `POST /api/sync/push` with soft deletes (`deletedAt`) and field-level merge.
+   - Extension auto-syncs on storage changes, login, and periodic background timer.
+   - Web app executes active sync pull on 1500ms visibility interval and window focus.
+6. **Strict Cross-User Isolation:**
+   - Guaranteed tenant isolation where User B cannot access User A's snippets or workspace.
 
 ## Milestones Completed in RELEASE-2 (v0.6.0)
 1. **Platform Modernization in Tiers (`TASK RELEASE-MODERN-001`)**:

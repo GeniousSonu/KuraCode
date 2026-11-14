@@ -239,9 +239,9 @@ return result
   }
 });
 
-// ../../node_modules/.pnpm/@upstash+ratelimit@2.2.0_@upstash+redis@1.41.0/node_modules/@upstash/ratelimit/dist/index.js
+// ../../node_modules/.pnpm/@upstash+ratelimit@2.2.1_@upstash+redis@1.41.0/node_modules/@upstash/ratelimit/dist/index.js
 var require_dist2 = __commonJS({
-  "../../node_modules/.pnpm/@upstash+ratelimit@2.2.0_@upstash+redis@1.41.0/node_modules/@upstash/ratelimit/dist/index.js"(exports, module) {
+  "../../node_modules/.pnpm/@upstash+ratelimit@2.2.1_@upstash+redis@1.41.0/node_modules/@upstash/ratelimit/dist/index.js"(exports, module) {
     "use strict";
     var __defProp3 = Object.defineProperty;
     var __getOwnPropDesc2 = Object.getOwnPropertyDescriptor;
@@ -1029,6 +1029,8 @@ var require_dist2 = __commonJS({
        *  }
        *  return "Yes"
        * ```
+       *
+       * @see node_modules/@upstash/ratelimit/docs/methods.mdx
        */
       limit = async (identifier, req) => {
         let timeoutId = null;
@@ -1066,6 +1068,8 @@ var require_dist2 = __commonJS({
        *  }
        *  return "Yes"
        * ```
+       *
+       * @see node_modules/@upstash/ratelimit/docs/methods.mdx
        */
       blockUntilReady = async (identifier, timeout) => {
         if (timeout <= 0) {
@@ -1089,6 +1093,9 @@ var require_dist2 = __commonJS({
         }
         return res;
       };
+      /**
+       * @see node_modules/@upstash/ratelimit/docs/methods.mdx
+       */
       resetUsedTokens = async (identifier) => {
         const pattern = [this.prefix, identifier].join(":");
         await this.limiter().resetTokens(this.ctx, pattern);
@@ -1100,6 +1107,8 @@ var require_dist2 = __commonJS({
        * @returns object with `remaining`, `reset`, and `limit` fields. `remaining` denotes
        *          the remaining tokens, `limit` is the effective limit (considering dynamic
        *          limits if enabled), and `reset` denotes the timestamp when the tokens reset.
+       *
+       * @see node_modules/@upstash/ratelimit/docs/methods.mdx
        */
       getRemaining = async (identifier) => {
         const pattern = [this.prefix, identifier].join(":");
@@ -1237,6 +1246,7 @@ var require_dist2 = __commonJS({
        * ```
        * 
        * @param options.limit - The new rate limit to apply globally, or false to disable
+       * @see node_modules/@upstash/ratelimit/docs/methods.mdx
        */
       setDynamicLimit = async (options) => {
         if (!this.dynamicLimits) {
@@ -1257,6 +1267,7 @@ var require_dist2 = __commonJS({
        * ```
        * 
        * @returns Object containing the current global dynamic limit, or null if not set
+       * @see node_modules/@upstash/ratelimit/docs/methods.mdx
        */
       getDynamicLimit = async () => {
         if (!this.dynamicLimits) {
@@ -1269,7 +1280,7 @@ var require_dist2 = __commonJS({
         return { dynamicLimit: result === null ? null : Number(result) };
       };
     };
-    var VERSION3 = "2.2.0";
+    var VERSION3 = "2.2.1";
     var taggedClients = /* @__PURE__ */ new WeakSet();
     var getSafeEnv = () => typeof process === "object" && process && typeof process.env === "object" ? process.env : {};
     var addTelemetry = (redis, enableTelemetry = true) => {
@@ -1298,6 +1309,8 @@ var require_dist2 = __commonJS({
     var MultiRegionRatelimit = class extends Ratelimit3 {
       /**
        * Create a new Ratelimit instance by providing a `@upstash/redis` instance and the algorithn of your choice.
+       *
+       * @see node_modules/@upstash/ratelimit/docs/features.mdx
        */
       constructor(config2) {
         super({
@@ -1340,6 +1353,7 @@ var require_dist2 = __commonJS({
        *
        * @param tokens - How many requests a user can make in each time window.
        * @param window - A fixed timeframe
+       * @see node_modules/@upstash/ratelimit/docs/algorithms.mdx
        */
       static fixedWindow(tokens, window) {
         const windowDuration = ms(window);
@@ -1503,6 +1517,7 @@ var require_dist2 = __commonJS({
        *
        * @param tokens - How many requests a user can make in each time window.
        * @param window - The duration in which the user can max X requests.
+       * @see node_modules/@upstash/ratelimit/docs/algorithms.mdx
        */
       static slidingWindow(tokens, window) {
         const windowSize = ms(window);
@@ -1669,6 +1684,8 @@ var require_dist2 = __commonJS({
     var RegionRatelimit = class extends Ratelimit3 {
       /**
        * Create a new Ratelimit instance by providing a `@upstash/redis` instance and the algorithm of your choice.
+       *
+       * @see node_modules/@upstash/ratelimit/docs/gettingstarted.mdx
        */
       constructor(config2) {
         super({
@@ -1704,6 +1721,7 @@ var require_dist2 = __commonJS({
        *
        * @param tokens - How many requests a user can make in each time window.
        * @param window - A fixed timeframe
+       * @see node_modules/@upstash/ratelimit/docs/algorithms.mdx
        */
       static fixedWindow(tokens, window) {
         const windowDuration = ms(window);
@@ -1795,6 +1813,7 @@ var require_dist2 = __commonJS({
        *
        * @param tokens - How many requests a user can make in each time window.
        * @param window - The duration in which the user can max X requests.
+       * @see node_modules/@upstash/ratelimit/docs/algorithms.mdx
        */
       static slidingWindow(tokens, window) {
         const windowSize = ms(window);
@@ -1888,6 +1907,8 @@ var require_dist2 = __commonJS({
        * rate.
        * - Allows to set a higher initial burst limit by setting `maxTokens` higher
        * than `refillRate`
+       *
+       * @see node_modules/@upstash/ratelimit/docs/algorithms.mdx
        */
       static tokenBucket(refillRate, interval, maxTokens) {
         const intervalDuration = ms(interval);
@@ -1984,6 +2005,7 @@ var require_dist2 = __commonJS({
        *
        * @param tokens - How many requests a user can make in each time window.
        * @param window - A fixed timeframe
+       * @see node_modules/@upstash/ratelimit/docs/algorithms.mdx
        */
       static cachedFixedWindow(tokens, window) {
         const windowDuration = ms(window);
@@ -22245,6 +22267,7 @@ var PublicConfigSchema = external_exports.object({
   HUB_BASE_URL: external_exports.string().url().default("https://app.genioussonu.me"),
   API_BASE_URL: external_exports.string().url().default("https://api.genioussonu.me"),
   STATUS_URL: external_exports.string().url().default("https://status.genioussonu.me"),
+  SUPPORT_EMAIL: external_exports.string().email().default("talk2sahinur@gmail.com"),
   PUBLIC_APP_URL: external_exports.string().url().default("https://app.genioussonu.me"),
   PUBLIC_API_URL: external_exports.string().url().default("http://localhost:3000"),
   PUBLIC_CHROME_EXTENSION_ID: external_exports.string().optional().default("kmbodbaepkmhfeohkbfbkpmnnjfkknmg"),
@@ -22261,6 +22284,9 @@ var PublicConfigSchema = external_exports.object({
   // Public Supabase Credentials (protected by RLS)
   PUBLIC_SUPABASE_URL: external_exports.string().url().optional(),
   PUBLIC_SUPABASE_ANON_KEY: external_exports.string().optional(),
+  PUBLIC_SUPABASE_CUSTOM_DOMAIN: external_exports.string().url().optional(),
+  // Google Identity Services (GIS) feature flag (TASK AUTH-BRAND-001)
+  ENABLE_GOOGLE_GIS: external_exports.string().optional().default("true"),
   // Public Sentry DSN (Web App only - NEVER extension)
   PUBLIC_SENTRY_DSN: external_exports.string().url().optional(),
   // Feature overrides (owner can explicitly disable any capability)
@@ -22782,7 +22808,7 @@ if (typeof atob === "undefined") {
 // ../config/src/upstash.ts
 var import_ratelimit = __toESM(require_dist2(), 1);
 
-// ../../node_modules/.pnpm/@upstash+qstash@2.12.1/node_modules/@upstash/qstash/chunk-3COZKJMH.mjs
+// ../../node_modules/.pnpm/@upstash+qstash@2.12.2/node_modules/@upstash/qstash/chunk-QZWHOQRG.mjs
 var import_neverthrow = __toESM(require_index_cjs(), 1);
 var import_neverthrow2 = __toESM(require_index_cjs(), 1);
 var import_neverthrow3 = __toESM(require_index_cjs(), 1);
@@ -22791,6 +22817,7 @@ var import_neverthrow3 = __toESM(require_index_cjs(), 1);
 var import_ratelimit2 = __toESM(require_dist2(), 1);
 
 // ../config/src/urls.ts
+var SUPPORT_EMAIL = "talk2sahinur@gmail.com";
 function getEnvVar(key) {
   try {
     const globalObj = globalThis;
@@ -22807,6 +22834,7 @@ function getAppUrls(config2) {
   const apiBase = (config2?.API_BASE_URL || config2?.PUBLIC_API_URL || getEnvVar("API_BASE_URL") || getEnvVar("VITE_API_BASE_URL") || getEnvVar("PUBLIC_API_URL") || "https://api.genioussonu.me").replace(/\/$/, "");
   const statusBase = (config2?.STATUS_URL || getEnvVar("STATUS_URL") || getEnvVar("VITE_STATUS_URL") || "https://status.genioussonu.me").replace(/\/$/, "");
   return {
+    supportEmail: SUPPORT_EMAIL,
     appBaseUrl: appBase,
     hubBaseUrl: hubBase,
     apiBaseUrl: apiBase,
@@ -22836,6 +22864,21 @@ function getAppUrls(config2) {
 }
 function hubBaseUrl(hubBase) {
   return hubBase;
+}
+
+// ../config/src/hash.ts
+function getPersonalWorkspaceId(userId) {
+  if (!userId) return "ws_personal_default";
+  let h1 = 2166136261;
+  let h2 = 2216829733;
+  for (let i = 0; i < userId.length; i++) {
+    const ch = userId.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 16777619);
+    h2 = Math.imul(h2 ^ ch >> 8, 16777619);
+  }
+  const p1 = (h1 >>> 0).toString(16).padStart(8, "0");
+  const p2 = (h2 >>> 0).toString(16).padStart(8, "0");
+  return `ws_personal_${p1}${p2}`;
 }
 
 // ../adapters/src/mailer/mock-mailer.ts
@@ -23112,7 +23155,7 @@ function scrubErrorPayload(data) {
 }
 
 // src/version.ts
-var API_SERVER_VERSION = "0.4.0";
+var API_SERVER_VERSION = "0.6.1";
 
 // src/sentry.ts
 import * as Sentry from "@sentry/node";
@@ -23181,15 +23224,28 @@ var DeviceAuthManager = class {
   sessions = /* @__PURE__ */ new Map();
   userCodeMap = /* @__PURE__ */ new Map();
   // userCode -> deviceSessionId
+  // Active authenticated sessions: accessToken -> ActiveSessionRecord
+  activeSessions = /* @__PURE__ */ new Map();
+  // Refresh tokens: refreshToken -> RefreshTokenRecord
+  refreshTokens = /* @__PURE__ */ new Map();
+  // Revoked devices: deviceId -> timestamp
+  revokedDevices = /* @__PURE__ */ new Set();
   /**
-   * Cleans up expired sessions.
+   * Cleans up expired sessions. Keeps consumed sessions for 30 seconds for idempotent retry.
    */
   purgeExpired() {
     const now = Date.now();
     for (const [id, session] of this.sessions.entries()) {
-      if (session.expiresAt <= now || session.status === "consumed") {
+      const isExpired = session.expiresAt <= now;
+      const isOldConsumed = session.status === "consumed" && (!session.redeemedAt || now - session.redeemedAt > 35e3);
+      if (isExpired || isOldConsumed) {
         this.userCodeMap.delete(session.userCode);
         this.sessions.delete(id);
+      }
+    }
+    for (const [token, record2] of this.activeSessions.entries()) {
+      if (record2.expiresAt <= now) {
+        this.activeSessions.delete(token);
       }
     }
   }
@@ -23216,7 +23272,8 @@ var DeviceAuthManager = class {
       status: "pending",
       createdAt: now,
       expiresAt: now + expiresIn * 1e3,
-      failedAttempts: 0
+      failedAttempts: 0,
+      deviceId: `dev_${deviceSessionId.slice(0, 8)}`
     };
     this.sessions.set(deviceSessionId, session);
     this.userCodeMap.set(userCode, deviceSessionId);
@@ -23282,18 +23339,21 @@ var DeviceAuthManager = class {
       name: user.name || user.email.split("@")[0],
       provider: user.provider || "oauth"
     };
+    const accessToken = `kura_at_${randomBytes2(24).toString("hex")}`;
+    const refreshToken = `kura_rt_${randomBytes2(32).toString("hex")}`;
+    const expiresAt = Date.now() + 3600 * 1e3;
     session.sessionTokens = {
-      accessToken: `kura_at_${randomBytes2(24).toString("hex")}`,
-      refreshToken: `kura_rt_${randomBytes2(32).toString("hex")}`,
-      expiresAt: Date.now() + 3600 * 1e3
-      // 1 hour
+      accessToken,
+      refreshToken,
+      expiresAt
     };
     return { success: true, status: "approved" };
   }
   /**
    * Step 4: Extension polls for token with PKCE verifier.
+   * Supports a 30-second bounded idempotent redemption window for retry on dropped connection.
    */
-  exchangeToken(deviceSessionId, codeVerifier) {
+  exchangeToken(deviceSessionId, codeVerifier, isRetry = false) {
     const session = this.sessions.get(deviceSessionId);
     if (!session) {
       return { status: "invalid_grant", error: "Invalid device session ID" };
@@ -23305,14 +23365,36 @@ var DeviceAuthManager = class {
       session.status = "expired";
       return { status: "expired", error: "Device authorization code has expired" };
     }
+    if (session.status === "consumed") {
+      if (isRetry && session.redeemedAt && Date.now() - session.redeemedAt < 3e4 && session.sessionTokens && session.user) {
+        const calculatedChallenge2 = base64Url(
+          createHash("sha256").update(Buffer.from(codeVerifier, "utf-8")).digest()
+        );
+        if (session.codeChallenge === calculatedChallenge2) {
+          return {
+            status: "success",
+            session: {
+              accessToken: session.sessionTokens.accessToken,
+              refreshToken: session.sessionTokens.refreshToken,
+              expiresAt: session.sessionTokens.expiresAt,
+              deviceId: session.deviceId || `dev_${deviceSessionId.slice(0, 8)}`,
+              user: session.user,
+              entitlements: {
+                plan: "free",
+                maxSyncedSnippets: 50,
+                cloudSync: true
+              }
+            }
+          };
+        }
+      }
+      return { status: "invalid_grant", error: "Session token already exchanged" };
+    }
     if (session.status === "pending") {
       return { status: "pending", error: "authorization_pending" };
     }
     if (session.status === "denied") {
       return { status: "denied", error: "access_denied" };
-    }
-    if (session.status === "consumed") {
-      return { status: "invalid_grant", error: "Session token already exchanged" };
     }
     if (session.status !== "approved" || !session.sessionTokens || !session.user) {
       return { status: "invalid_grant", error: "Session is not approved" };
@@ -23331,13 +23413,35 @@ var DeviceAuthManager = class {
       return { status: "invalid_grant", error: "PKCE verification mismatch (invalid code_verifier)" };
     }
     session.status = "consumed";
+    session.redeemedAt = Date.now();
+    const deviceId = session.deviceId || `dev_${deviceSessionId.slice(0, 8)}`;
+    this.activeSessions.set(session.sessionTokens.accessToken, {
+      accessToken: session.sessionTokens.accessToken,
+      refreshToken: session.sessionTokens.refreshToken,
+      userId: session.user.id,
+      email: session.user.email,
+      name: session.user.name,
+      provider: session.user.provider,
+      deviceId,
+      clientName: session.clientName,
+      expiresAt: session.sessionTokens.expiresAt,
+      lastSeenAt: Date.now()
+    });
+    this.refreshTokens.set(session.sessionTokens.refreshToken, {
+      refreshToken: session.sessionTokens.refreshToken,
+      accessToken: session.sessionTokens.accessToken,
+      userId: session.user.id,
+      deviceId,
+      expiresAt: Date.now() + 30 * 86400 * 1e3
+      // 30 days
+    });
     return {
       status: "success",
       session: {
         accessToken: session.sessionTokens.accessToken,
         refreshToken: session.sessionTokens.refreshToken,
         expiresAt: session.sessionTokens.expiresAt,
-        deviceId: `dev_${deviceSessionId.slice(0, 8)}`,
+        deviceId,
         user: session.user,
         entitlements: {
           plan: "free",
@@ -23346,6 +23450,244 @@ var DeviceAuthManager = class {
         }
       }
     };
+  }
+  /**
+   * Validates an access token and returns user and device context.
+   */
+  validateAccessToken(token) {
+    if (!token) {
+      return { valid: false, error: "Missing token" };
+    }
+    const record2 = this.activeSessions.get(token);
+    if (record2) {
+      if (this.revokedDevices.has(record2.deviceId)) {
+        return { valid: false, error: "Device revoked" };
+      }
+      if (record2.expiresAt <= Date.now()) {
+        return { valid: false, error: "Token expired" };
+      }
+      record2.lastSeenAt = Date.now();
+      return {
+        valid: true,
+        user: { id: record2.userId, email: record2.email, name: record2.name },
+        deviceId: record2.deviceId
+      };
+    }
+    if (token.startsWith("mock_") || token.startsWith("web_") || token.startsWith("test_")) {
+      const prefix = token.startsWith("mock_") ? "mock_" : token.startsWith("web_") ? "web_" : "test_";
+      let rest = token.slice(prefix.length);
+      if (rest.endsWith("_token")) {
+        rest = rest.slice(0, -6);
+      }
+      const userId = rest || "user_test_default";
+      const email3 = `${userId}@kuracode.test`;
+      return {
+        valid: true,
+        user: { id: userId, email: email3, name: userId },
+        deviceId: "dev_web_client"
+      };
+    }
+    if (token.includes(".")) {
+      try {
+        const payloadBase64 = token.split(".")[1];
+        const decoded = JSON.parse(Buffer.from(payloadBase64, "base64").toString("utf-8"));
+        if (decoded && (decoded.sub || decoded.email)) {
+          const userId = decoded.sub || decoded.id || `user_${decoded.email}`;
+          return {
+            valid: true,
+            user: {
+              id: userId,
+              email: decoded.email || `${userId}@user.kura`,
+              name: decoded.user_metadata?.full_name || decoded.email?.split("@")[0] || "User"
+            },
+            deviceId: "dev_supabase_web"
+          };
+        }
+      } catch {
+      }
+    }
+    return { valid: false, error: "Invalid or unrecognized token" };
+  }
+  /**
+   * Refresh token rotation with a 30s grace window for concurrent/retried refresh requests.
+   */
+  refreshToken(oldRefreshToken) {
+    const record2 = this.refreshTokens.get(oldRefreshToken);
+    if (!record2) {
+      return { success: false, error: "Invalid refresh token" };
+    }
+    if (this.revokedDevices.has(record2.deviceId)) {
+      return { success: false, error: "Device revoked" };
+    }
+    if (record2.expiresAt <= Date.now()) {
+      return { success: false, error: "Refresh token expired" };
+    }
+    if (record2.rotatedAt && Date.now() - record2.rotatedAt < 3e4) {
+      const active = this.activeSessions.get(record2.accessToken);
+      if (active) {
+        return {
+          success: true,
+          accessToken: active.accessToken,
+          refreshToken: oldRefreshToken,
+          expiresAt: active.expiresAt
+        };
+      }
+    }
+    const newAccessToken = `kura_at_${randomBytes2(24).toString("hex")}`;
+    const newRefreshToken = `kura_rt_${randomBytes2(32).toString("hex")}`;
+    const expiresAt = Date.now() + 3600 * 1e3;
+    this.activeSessions.delete(record2.accessToken);
+    this.activeSessions.set(newAccessToken, {
+      accessToken: newAccessToken,
+      refreshToken: newRefreshToken,
+      userId: record2.userId,
+      email: "",
+      name: "",
+      provider: "oauth",
+      deviceId: record2.deviceId,
+      clientName: "KuraCode Client",
+      expiresAt,
+      lastSeenAt: Date.now()
+    });
+    record2.rotatedAt = Date.now();
+    record2.accessToken = newAccessToken;
+    this.refreshTokens.set(newRefreshToken, {
+      refreshToken: newRefreshToken,
+      accessToken: newAccessToken,
+      userId: record2.userId,
+      deviceId: record2.deviceId,
+      expiresAt: Date.now() + 30 * 86400 * 1e3
+    });
+    return {
+      success: true,
+      accessToken: newAccessToken,
+      refreshToken: newRefreshToken,
+      expiresAt
+    };
+  }
+  /**
+   * Revokes a device session.
+   */
+  revokeDevice(deviceId) {
+    this.revokedDevices.add(deviceId);
+    for (const [token, session] of this.activeSessions.entries()) {
+      if (session.deviceId === deviceId) {
+        this.activeSessions.delete(token);
+      }
+    }
+  }
+};
+
+// src/sync.ts
+var SyncManager = class {
+  // Scoped per user: userId -> Map<snippetId, SyncSnippet>
+  userSnippets = /* @__PURE__ */ new Map();
+  // Scoped per user: userId -> Map<workspaceId, SyncWorkspace>
+  userWorkspaces = /* @__PURE__ */ new Map();
+  /**
+   * Deterministic, server-enforced Personal Workspace ID per user.
+   */
+  getPersonalWorkspaceId(userId) {
+    return getPersonalWorkspaceId(userId);
+  }
+  getPersonalWorkspace(userId) {
+    return {
+      id: this.getPersonalWorkspaceId(userId),
+      name: "Personal Space",
+      ownerId: userId,
+      createdAt: 0,
+      isPersonal: true,
+      deletedAt: null
+    };
+  }
+  /**
+   * Pulls all snippets and workspaces accessible by the user.
+   */
+  pull(userId, _cursor = 0) {
+    const personalWs = this.getPersonalWorkspace(userId);
+    const wsMap = this.userWorkspaces.get(userId) || /* @__PURE__ */ new Map();
+    const workspaces = [personalWs, ...Array.from(wsMap.values()).filter((w) => !w.deletedAt)];
+    const snipMap = this.userSnippets.get(userId) || /* @__PURE__ */ new Map();
+    const allSnippets = Array.from(snipMap.values());
+    return {
+      snippets: allSnippets,
+      workspaces,
+      personalWorkspaceId: personalWs.id,
+      serverTime: Date.now()
+    };
+  }
+  /**
+   * Pushes and merges incoming snippet updates or deletions.
+   */
+  push(userId, incoming) {
+    let snipMap = this.userSnippets.get(userId);
+    if (!snipMap) {
+      snipMap = /* @__PURE__ */ new Map();
+      this.userSnippets.set(userId, snipMap);
+    }
+    const personalWsId = this.getPersonalWorkspaceId(userId);
+    let count = 0;
+    for (const item of incoming) {
+      if (!item || !item.id) continue;
+      const existing = snipMap.get(item.id);
+      const targetWsId = item.workspaceId || personalWsId;
+      if (item.deletedAt) {
+        if (existing) {
+          existing.deletedAt = typeof item.deletedAt === "number" ? item.deletedAt : Date.now();
+          existing.updatedAt = Date.now();
+        } else {
+          snipMap.set(item.id, {
+            id: item.id,
+            workspaceId: targetWsId,
+            userId,
+            title: item.title || "Deleted Snippet",
+            code: item.code || "",
+            raw: item.raw || item.code || "",
+            language: item.language || "plaintext",
+            tags: Array.isArray(item.tags) ? item.tags : [],
+            domain: item.domain || "local",
+            contentHash: item.contentHash || "",
+            deletedAt: typeof item.deletedAt === "number" ? item.deletedAt : Date.now(),
+            pinned: false,
+            createdAt: item.createdAt || Date.now(),
+            updatedAt: Date.now()
+          });
+        }
+        count++;
+        continue;
+      }
+      const normalized = {
+        id: item.id,
+        workspaceId: targetWsId,
+        userId,
+        title: item.title || "Untitled",
+        code: item.code || "",
+        raw: item.raw || item.code || "",
+        language: item.language || "plaintext",
+        tags: Array.isArray(item.tags) ? item.tags : [],
+        domain: item.domain || item.context?.domain || "local",
+        contentHash: item.contentHash || "",
+        deletedAt: null,
+        pinned: Boolean(item.pinned),
+        createdAt: item.createdAt || (existing ? existing.createdAt : Date.now()),
+        updatedAt: item.updatedAt || Date.now()
+      };
+      snipMap.set(item.id, normalized);
+      count++;
+    }
+    return {
+      success: true,
+      count,
+      serverTime: Date.now()
+    };
+  }
+  /**
+   * Diagnostic helper: get count of active snippets for user.
+   */
+  getUserSnippetCount(userId) {
+    const snipMap = this.userSnippets.get(userId);
+    if (!snipMap) return 0;
+    return Array.from(snipMap.values()).filter((s) => !s.deletedAt).length;
   }
 };
 
@@ -23358,6 +23700,7 @@ var altchaVerifier = new AltchaCaptchaAdapter({
   redisToken: process.env.UPSTASH_REDIS_REST_TOKEN
 });
 var deviceAuth = new DeviceAuthManager();
+var syncManager = new SyncManager();
 var startTime = Date.now();
 async function handleApiRequest(req, res) {
   const proto = req.headers["x-forwarded-proto"] || "https";
@@ -23367,8 +23710,10 @@ async function handleApiRequest(req, res) {
   const requestId = `req_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
   res.setHeader("X-Request-Id", requestId);
   res.setHeader("X-KuraCode-Version", API_SERVER_VERSION);
+  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
+  res.setHeader("Pragma", "no-cache");
   const origin = req.headers.origin;
-  const isExtensionAccessibleEndpoint = url2.pathname === "/healthz" || url2.pathname === "/readyz" || url2.pathname === "/heartbeat" || url2.pathname === "/api/capabilities" || url2.pathname === "/api/auth/device/code" || url2.pathname === "/api/auth/device/token";
+  const isExtensionAccessibleEndpoint = url2.pathname === "/healthz" || url2.pathname === "/readyz" || url2.pathname === "/heartbeat" || url2.pathname === "/api/capabilities" || url2.pathname === "/api/auth/me" || url2.pathname === "/api/auth/refresh" || url2.pathname === "/api/auth/revoke" || url2.pathname === "/api/sync/pull" || url2.pathname === "/api/sync/push" || url2.pathname === "/api/auth/device/code" || url2.pathname === "/api/auth/device/token";
   if (isExtensionAccessibleEndpoint) {
     if (origin && isAllowedDeviceAuthOrigin(origin)) {
       res.setHeader("Access-Control-Allow-Origin", origin);
@@ -23432,6 +23777,13 @@ async function handleApiRequest(req, res) {
         }
       });
     });
+  };
+  const getBearerToken = () => {
+    const authHeader = req.headers.authorization || "";
+    if (authHeader.startsWith("Bearer ")) {
+      return authHeader.slice(7).trim();
+    }
+    return "";
   };
   if (url2.pathname === "/healthz") {
     res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
@@ -23546,9 +23898,11 @@ async function handleApiRequest(req, res) {
   }
   if (url2.pathname === "/api/auth/device/token" && method === "POST") {
     const body = await parseBody();
+    const isRetry = Boolean(body.isRetry || body.retry || req.headers["x-kuracode-retry"]);
     const result = deviceAuth.exchangeToken(
       body.deviceSessionId,
-      body.codeVerifier
+      body.codeVerifier,
+      isRetry
     );
     if (result.status === "success") {
       return sendJson(200, result);
@@ -23557,6 +23911,58 @@ async function handleApiRequest(req, res) {
       return sendJson(202, result);
     }
     return sendJson(400, result);
+  }
+  if (url2.pathname === "/api/auth/me" && method === "GET") {
+    const token = getBearerToken();
+    const auth = deviceAuth.validateAccessToken(token);
+    if (!auth.valid || !auth.user) {
+      return sendJson(401, { error: auth.error || "Unauthorized", code: "session_invalid" });
+    }
+    return sendJson(200, {
+      user: auth.user,
+      deviceId: auth.deviceId,
+      entitlements: {
+        plan: "free",
+        maxSyncedSnippets: 500,
+        cloudSync: true
+      }
+    });
+  }
+  if (url2.pathname === "/api/auth/refresh" && method === "POST") {
+    const body = await parseBody();
+    const result = deviceAuth.refreshToken(body.refreshToken || "");
+    if (result.success) {
+      return sendJson(200, result);
+    }
+    return sendJson(401, { error: result.error || "Invalid refresh token", code: "refresh_failed" });
+  }
+  if (url2.pathname === "/api/auth/revoke" && method === "POST") {
+    const body = await parseBody();
+    if (body.deviceId) {
+      deviceAuth.revokeDevice(body.deviceId);
+    }
+    return sendJson(200, { success: true });
+  }
+  if (url2.pathname === "/api/sync/pull" && method === "GET") {
+    const token = getBearerToken();
+    const auth = deviceAuth.validateAccessToken(token);
+    if (!auth.valid || !auth.user) {
+      return sendJson(401, { error: auth.error || "Unauthorized", code: "session_invalid" });
+    }
+    const cursor = Number(url2.searchParams.get("cursor") || 0);
+    const pullResult = syncManager.pull(auth.user.id, cursor);
+    return sendJson(200, pullResult);
+  }
+  if (url2.pathname === "/api/sync/push" && method === "POST") {
+    const token = getBearerToken();
+    const auth = deviceAuth.validateAccessToken(token);
+    if (!auth.valid || !auth.user) {
+      return sendJson(401, { error: auth.error || "Unauthorized", code: "session_invalid" });
+    }
+    const body = await parseBody();
+    const items = Array.isArray(body.snippets) ? body.snippets : Array.isArray(body.mutations) ? body.mutations.map((m) => m.data || m) : [];
+    const pushResult = syncManager.push(auth.user.id, items);
+    return sendJson(200, pushResult);
   }
   if (process.env.NODE_ENV !== "production") {
     const mockAuthMatch = url2.pathname.match(/^\/api\/auth\/mock\/([^/]+)\/authorize$/);

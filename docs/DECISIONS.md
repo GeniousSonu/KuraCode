@@ -246,6 +246,21 @@ Reconciles the owner's domain plan for extensions and plugin download marketplac
   3. *Zero Pre-Loaded State*: Fresh sessions start with 0 snippets, 0 tags, 0 mock members, and a single empty Personal Space. Removed seeded Team Workspace from `App.tsx`.
   4. *Cryptographic Verification*: `DownloadPage.tsx` directly renders real SHA256 checksums from `checksums.json`, eliminating hardcoded hashes. Store rows displaying unverified listings are removed until live with 200 HTTP status. Stale archive zips in `public/downloads/` purged.
 
+---
+
+### Decision D-024: Unified Persistent Session Architecture & Real-Time Sync Engine (TASK FIX-SESSION-SYNC-001)
+
+- **Date**: 2026-11-14T21:40:00Z
+- **Context**: Extension previously dropped login state when opening approval tab in browser because popup closed on focus loss, destroying the in-memory polling timer. Web app and extension also disagreed on personal workspace IDs and had no live bidirectional sync.
+- **Architectural Solutions**:
+  1. *Background Worker Polling Ownership*: Device code authorization is driven entirely by the background service worker. Closing the popup or tab switching does not disrupt polling. Pending state (`kuracode.pending_login.v1`) automatically resumes if the worker suspends or browser restarts.
+  2. *Single-Use Protection with Idempotent Retry Window*: Adheres strictly to RFC 8628 single-use code exchange. Provides a 30-second idempotent redemption window with the same PKCE verifier (`isRetry: true`) to recover gracefully if a network drop interrupts token receipt.
+  3. *Token Lifecycle & Revocation*: Access tokens (`kura_at_...`, 1h) and refresh tokens (`kura_rt_...`, 30d). Refresh token rotation features a 30-second grace window to absorb concurrent requests without session drops. Instant device revocation rejects tokens with HTTP 401.
+  4. *Deterministic Personal Workspace Invariant*: Personal Workspace ID is derived deterministically as `ws_personal_${fnv1a(userId)}` across API, Web App, and Extension, guaranteeing multi-surface convergence without ID collisions.
+  5. *Sub-2s Bidirectional Sync*: `GET /api/sync/pull` and `POST /api/sync/push` with soft-delete tombstones. Extension pushes on debounced storage changes and pulls periodically / upon login. Web app pulls on visibility intervals and window focus.
+  6. *Strict Data Isolation*: Every sync mutation and query is scoped strictly to authenticated `user.id`. User A can never read or mutate User B's snippets.
+
+
 
 
 

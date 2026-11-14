@@ -47,6 +47,9 @@ import {
   UserIcon,
 } from './components/Icons';
 
+import { getAppUrls } from '@kuracode/config/urls';
+import { getPersonalWorkspaceId } from '@kuracode/config/hash';
+
 interface Snippet {
   id: string;
   title: string;
@@ -58,6 +61,7 @@ interface Snippet {
   origin?: string;
   deletedAt?: string | null;
   contentHash?: string;
+  workspaceId?: string;
 }
 
 const INITIAL_SNIPPETS: Snippet[] = [];
@@ -98,6 +102,8 @@ export default function App() {
   const [authLoading, setAuthLoading] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [activeWorkspace, setActiveWorkspace] = useState('Personal Space');
+
+  const personalWsId = user ? getPersonalWorkspaceId(user.id) : 'ws_personal';
   const [workspaces, setWorkspaces] = useState<
     Array<{ id: string; name: string; isPersonal: boolean; ownerId: string; deletedAt?: number | null }>
   >(() => {
@@ -253,11 +259,129 @@ export default function App() {
     }
   };
 
+  // --- REAL-TIME BIDIRECTIONAL SYNC (TASK FIX-SESSION-SYNC-001) ---
+  const syncPush = async (items: Snippet[]) => {
+    if (!user) return;
+    try {
+      const sessionData = supabase ? await supabase.auth.getSession() : null;
+      const token = sessionData?.data?.session?.access_token || `web_${user.id}_token`;
+      const apiUrl = getAppUrls().apiBaseUrl;
+      const payload = items.map((s) => ({
+        id: s.id,
+        title: s.title,
+        language: s.language,
+        code: s.code,
+        tags: s.tags || [],
+        domain: s.domain || 'web',
+        workspaceId: s.workspaceId || personalWsId,
+        deletedAt: s.deletedAt ? new Date(s.deletedAt).getTime() : null,
+        updatedAt: Date.now(),
+      }));
+
+      await fetch(`${apiUrl}/api/sync/push`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ snippets: payload }),
+      });
+    } catch {
+      // Sync errors should not block local UI
+    }
+  };
+
+  const syncPull = async () => {
+    if (!user) return;
+    try {
+      const sessionData = supabase ? await supabase.auth.getSession() : null;
+      const token = sessionData?.data?.session?.access_token || `web_${user.id}_token`;
+      const apiUrl = getAppUrls().apiBaseUrl;
+
+      const res = await fetch(`${apiUrl}/api/sync/pull`, {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      if (!res.ok) return;
+      const data = await res.json();
+      if (!Array.isArray(data.snippets)) return;
+
+      setSnippets((prev) => {
+        const localMap = new Map<string, Snippet>();
+        for (const s of prev) {
+          localMap.set(s.id, s);
+        }
+
+        let changed = false;
+        for (const r of data.snippets) {
+          const existing = localMap.get(r.id);
+          const rUpdated = typeof r.updatedAt === 'number' ? r.updatedAt : Date.now();
+          const rDeleted = r.deletedAt ? new Date(r.deletedAt).toISOString() : null;
+
+          if (!existing) {
+            localMap.set(r.id, {
+              id: r.id,
+              title: r.title || 'Untitled',
+              language: r.language || 'plaintext',
+              code: r.code || '',
+              tags: Array.isArray(r.tags) ? r.tags : [],
+              domain: r.domain || 'cloud',
+              updatedAt: new Date(rUpdated).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+              workspaceId: r.workspaceId || personalWsId,
+              deletedAt: rDeleted,
+              origin: r.origin || 'paste',
+            });
+            changed = true;
+          } else if (rDeleted && !existing.deletedAt) {
+            existing.deletedAt = rDeleted;
+            changed = true;
+          } else if (!rDeleted && existing.deletedAt) {
+            existing.deletedAt = null;
+            changed = true;
+          } else if (r.title !== existing.title || r.code !== existing.code) {
+            existing.title = r.title || existing.title;
+            existing.code = r.code || existing.code;
+            existing.language = r.language || existing.language;
+            existing.tags = Array.isArray(r.tags) ? r.tags : existing.tags;
+            changed = true;
+          }
+        }
+
+        return changed ? Array.from(localMap.values()) : prev;
+      });
+    } catch {
+      // ignore network errors
+    }
+  };
+
+  useEffect(() => {
+    if (!user) return;
+    void syncPull();
+
+    const interval = setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+        void syncPull();
+      }
+    }, 1500);
+
+    const onFocus = () => void syncPull();
+    window.addEventListener('focus', onFocus);
+
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('focus', onFocus);
+    };
+  }, [user]);
+
   const handleLogout = async () => {
     setAuthLoading(true);
     try {
       await signOut();
       setUser(null);
+      setSnippets([]);
     } finally {
       setAuthLoading(false);
     }
@@ -299,10 +423,17 @@ export default function App() {
       .trim();
 
   const handleSoftDelete = (id: string) => {
+    const target = snippets.find((s) => s.id === id);
+    if (target) {
+      void syncPush([{ ...target, deletedAt: new Date().toISOString() }]);
+    }
     setSnippets((prev) =>
       prev.map((s) => (s.id === id ? { ...s, deletedAt: new Date().toISOString() } : s))
     );
     showToast('Moved to Trash', 'info', () => {
+      if (target) {
+        void syncPush([{ ...target, deletedAt: null }]);
+      }
       setSnippets((prev) =>
         prev.map((s) => (s.id === id ? { ...s, deletedAt: undefined } : s))
       );
@@ -310,6 +441,10 @@ export default function App() {
   };
 
   const handleRestore = (id: string) => {
+    const target = snippets.find((s) => s.id === id);
+    if (target) {
+      void syncPush([{ ...target, deletedAt: null }]);
+    }
     setSnippets((prev) =>
       prev.map((s) => (s.id === id ? { ...s, deletedAt: undefined } : s))
     );
@@ -317,12 +452,20 @@ export default function App() {
   };
 
   const handlePermanentDelete = (id: string) => {
+    const target = snippets.find((s) => s.id === id);
+    if (target) {
+      void syncPush([{ ...target, deletedAt: new Date().toISOString() }]);
+    }
     setSnippets((prev) => prev.filter((s) => s.id !== id));
     showToast('Permanently deleted snippet', 'info');
   };
 
   const handleEmptyTrash = () => {
     if (confirm('Permanently delete all items in Trash? This cannot be undone.')) {
+      const trashed = snippets.filter((s) => Boolean(s.deletedAt));
+      if (trashed.length > 0) {
+        void syncPush(trashed.map((t) => ({ ...t, deletedAt: new Date().toISOString() })));
+      }
       setSnippets((prev) => prev.filter((s) => !s.deletedAt));
       showToast('Trash emptied', 'info');
     }
@@ -358,9 +501,11 @@ export default function App() {
       domain: newDomain.trim() || 'local',
       updatedAt: 'Just now',
       origin: 'code_block',
+      workspaceId: personalWsId,
     };
 
     setSnippets([newSnippet, ...snippets]);
+    void syncPush([newSnippet]);
 
     if (analyticsPromise) {
       analyticsPromise.then((analytics) => {

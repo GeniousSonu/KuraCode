@@ -1,6 +1,6 @@
 {
   "name": "@kuracode/config",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "private": true,
   "type": "module",
   "description": "KuraCode single typed configuration layer, capability registry, and secret scanner",
