@@ -15,7 +15,6 @@ export default tseslint.config(
       "**/.agents/**",
       "**/.private*",
       "packages/api/api/**",
-      "packages/web/api/**/*.js",
     ],
   },
   js.configs.recommended,

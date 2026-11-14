@@ -1,0 +1,13 @@
+node_modules
+.git
+.turbo
+dist
+release
+target
+coverage
+.cache
+.agents
+.private*
+*.zip
+*.tar.gz
+*.crx

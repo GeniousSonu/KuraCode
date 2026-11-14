@@ -257,6 +257,18 @@
   5. *Streaming & Re-render Stability*: Frame-aligned debouncing during streaming tokens; WeakMap block tracking prevents duplicate injections.
   6. *User Controls*: Added global setting (Hover only / Always / Off) and per-site disable switch reachable via popup and context menu. Zero permission changes.
 
+## #25 Standalone API Service Separation & Domain Disentanglement (TASK FIX-API-REACH-001 UPDATE)
+
+- Date: 2026-11-14 | Status: accepted
+- Context: Owner audit revealed `api.genioussonu.me` was attached as a custom domain to Vercel project `kuracode-web` (the static web app) rather than the standalone backend service (`packages/api`). Requests to `https://api.genioussonu.me/healthz` hit a stale static cache returning `0.3.3`, non-existent routes returned the SPA `index.html`, and serverless device auth routes failed with HTTP 500.
+- Decision:
+  1. *Clean Host Separation*: `app.genioussonu.me` serves exclusively the frontend Vite React SPA (`kuracode-web`). `api.genioussonu.me` routes exclusively to the standalone Node.js service (`kuracode-api`).
+  2. *Eradication of Co-located API in Web*: Removed temporary serverless functions (`packages/web/api/`) and eliminated `/healthz`, `/readyz`, `/heartbeat`, and `/api/(.*)` rewrites from `packages/web/vercel.json`. `packages/web` is now a pure static SPA without serverless execution failures.
+  3. *Standalone Vercel API Service (`kuracode-api`)*: Created and configured Vercel project `kuracode-api` (`prj_k2dPYUn6XIvHATUcWYuIMBC3Gcq1`) connected to GitHub repository `GeniousSonu/KuraCode` with root directory `packages/api`, Node 22 runtime, and synchronized all 15 production environment variables.
+  4. *Domain Reassignment*: Deleted `api.genioussonu.me` from `kuracode-web` (confirming `DEPLOYMENT_NOT_FOUND` on unmapping) and assigned it to `kuracode-api`. Documented the exact Cloudflare TXT verification record (`_vercel.genioussonu.me` = `vc-domain-verify=api.genioussonu.me,18d307a9c6b48c054f7a`) in `docs/OWNER_CHECKLIST.md`.
+  5. *Continuous Monitoring*: Provisioned HTTP monitor `api.genioussonu.me/healthz` (ID `804671016`) on UptimeRobot alongside `app.genioussonu.me` and published status page `https://stats.uptimerobot.com/6JOvAAAGlR`.
+
+
 
 
 

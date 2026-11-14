@@ -194,5 +194,45 @@ During investigation of the live production curl outputs from `app.genioussonu.m
      - Confirms `Cache-Control: no-store` and absence of `ETag`.
      - Confirms `/readyz` returns `HTTP 503` upon database failure.
 
+---
+
+## 7. Status Update (November 14, 2026): Domain Disentanglement & Standalone API Deployment
+
+### A. Live Outside Probe Evidence of Misrouted Domain
+Probed on November 14, 2026 at 09:29:24 GMT from local environment and recorded in `docs/agent/evidence/apireach/`:
+1. `GET https://api.genioussonu.me/healthz`:
+   - Returned `HTTP/1.1 200 OK`
+   - Headers: `X-Vercel-Cache: HIT`, `Age: 736`, `Content-Disposition: inline; filename="healthz"`, `Etag: "63bd9d249492c5b172a57409d7c1820e"`.
+   - Body: `{"status":"ok","service":"kuracode-api","version":"0.3.3","timestamp":"2026-11-11T00:00:00.000Z"}`.
+   - **Verdict:** Proven static edge cache hit served by `kuracode-web` (the web app project).
+2. `GET https://api.genioussonu.me/api/nonexistent-route-check`:
+   - Returned `HTTP/1.1 200 OK` with `Content-Type: text/html; charset=utf-8` and body containing the SPA `index.html`.
+   - **Verdict:** Proven SPA fallback routing in `kuracode-web`.
+3. `OPTIONS https://api.genioussonu.me/api/auth/device/code` & `POST`:
+   - Returned `HTTP/1.1 500 Internal Server Error` with `X-Vercel-Error: FUNCTION_INVOCATION_FAILED`.
+   - **Verdict:** `kuracode-web` lacks serverless runtime dependencies for standalone API handlers.
+
+### B. Execution & Remediation Completed
+1. **Domain Removal from `kuracode-web`:**
+   - Executed `vercel api /v9/projects/prj_Y2R2JCtWuXW716zyFMI04SXGCHkq/domains/api.genioussonu.me -X DELETE`.
+   - Probed `https://api.genioussonu.me/healthz`: returned `HTTP/1.1 404 Not Found (DEPLOYMENT_NOT_FOUND)`. Static fake response permanently eradicated from edge CDN.
+2. **Web App Clean-up:**
+   - Removed `/healthz`, `/readyz`, `/heartbeat`, and `/api/(.*)` rewrites and CORS headers from `packages/web/vercel.json`.
+   - Deleted temporary `packages/web/api/` folder. `packages/web` is now purely a static Vite SPA.
+3. **Standalone API Project Deployment (`kuracode-api`):**
+   - Created Vercel project `kuracode-api` (`prj_k2dPYUn6XIvHATUcWYuIMBC3Gcq1`).
+   - Configured root directory `packages/api`, framework `Other`, Node.js `22.x`, build command `pnpm run build`.
+   - Connected `kuracode-api` to Git repository `GeniousSonu/KuraCode`.
+   - Synchronized all 15 environment secrets to `kuracode-api` (Supabase, Upstash Redis, Altcha, Sentry, OAuth).
+4. **Domain Attachment to `kuracode-api`:**
+   - Added `api.genioussonu.me` to `kuracode-api`.
+   - Identified required Vercel verification TXT record:
+     - Name: `_vercel.genioussonu.me`
+     - Value: `vc-domain-verify=api.genioussonu.me,18d307a9c6b48c054f7a`
+5. **Monitoring & Status Page:**
+   - Provisioned HTTP monitor on UptimeRobot: `api.genioussonu.me/healthz` (Monitor ID `804671016`, 300s interval).
+   - Created Public Status Page: `https://stats.uptimerobot.com/6JOvAAAGlR` covering `app.genioussonu.me` and `api.genioussonu.me/healthz`.
+
+
 
 

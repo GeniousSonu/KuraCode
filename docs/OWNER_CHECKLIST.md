@@ -51,8 +51,9 @@ Add DNS records in your Cloudflare dashboard to route the web application and st
 | Record Type | Name | Target / Content | Proxy Status | TTL | Purpose |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **CNAME** | `app` | `cname.vercel-dns.com` | **DNS only (Gray Cloud)** | Auto | Routes `app.genioussonu.me` to Vercel `kuracode-web` |
-| **TXT** | `_vercel` | `vc-domain-verify=app.genioussonu.me,d85e2cf9dac4c65b0868` | N/A | Auto | Domain ownership verification for Vercel |
-| **CNAME** | `api` | `cname.vercel-dns.com` | **DNS only (Gray Cloud)** | Auto | Routes `api.genioussonu.me` to API service / Vercel (FIX-NETFAIL-001) |
+| **TXT** | `_vercel` | `vc-domain-verify=app.genioussonu.me,d85e2cf9dac4c65b0868` | N/A | Auto | Domain ownership verification for `app.genioussonu.me` on Vercel |
+| **CNAME** | `api` | `cname.vercel-dns.com` | **DNS only (Gray Cloud)** | Auto | Routes `api.genioussonu.me` to standalone API project `kuracode-api` on Vercel |
+| **TXT** | `_vercel` | `vc-domain-verify=api.genioussonu.me,18d307a9c6b48c054f7a` | N/A | Auto | Domain ownership verification for `api.genioussonu.me` on `kuracode-api` (UPDATE: replace old dda8550e5841464ba4a7) |
 | **CNAME** | `auth` | `iirewsgozaaznncczqba.supabase.co` | **DNS only (Gray Cloud)** | Auto | Optional: Custom auth domain for Supabase (or use direct .supabase.co) |
 | **CNAME** | `status` | `stats.uptimerobot.com` | **DNS only (Gray Cloud)** | Auto | Custom domain for UptimeRobot status page |
 
@@ -64,24 +65,18 @@ bash scripts/post-deploy-smoke.sh
 ```
 *Expected:* Resolves to `cname.vercel-dns.com` and your verification token.
 
-### Vercel Deployment & Custom Domain Action (FIX-API-REACH-001):
-To make `api.genioussonu.me` answer live requests, choose either option in your Vercel Dashboard:
-- **Option A (Dedicated API Project - Recommended):**
-  1. In [Vercel Dashboard](https://vercel.com/dashboard), click **Add New... > Project**.
-  2. Select repository `GeniousSonu/KuraCode`.
-  3. In Project Settings:
-     - **Project Name:** `kuracode-api`
-     - **Framework Preset:** `Other` (or None)
-     - **Root Directory:** Edit -> select `packages/api`
-     - **Build Command:** `pnpm run build`
-     - **Install Command:** `pnpm install --frozen-lockfile`
-     - **Node.js Version:** `22.x`
-  4. Click **Deploy**.
-  5. Once deployed, go to **Settings > Domains**, enter `api.genioussonu.me`, and click **Add**.
-- **Option B (Direct Routing via `kuracode-web`):**
-  1. In Vercel dashboard: Project `kuracode-web` -> **Settings > Domains**.
-  2. Enter `api.genioussonu.me` and click **Add**.
-  3. Both projects now contain pre-bundled serverless API handlers with identical full CORS and RFC 8628 device authorization routes.
+### Vercel Standalone API Project (`kuracode-api`) Status:
+- **Project Name:** `kuracode-api` (Project ID: `prj_k2dPYUn6XIvHATUcWYuIMBC3Gcq1`)
+- **Status:** Provisioned, connected to GitHub `GeniousSonu/KuraCode`, all 15 environment secrets synchronized.
+- **Root Directory:** `packages/api`
+- **Node.js Version:** `22.x`
+- **Build Command:** `pnpm run build` (outputs pre-bundled `api/index.js`)
+- **Assigned Domain:** `api.genioussonu.me`
+- **Action Required by Owner in Cloudflare**:
+  In Cloudflare DNS for `genioussonu.me`:
+  Edit the TXT record for `_vercel` that currently has value `vc-domain-verify=api.genioussonu.me,dda8550e5841464ba4a7` and update it to:
+  `vc-domain-verify=api.genioussonu.me,18d307a9c6b48c054f7a`
+  Once saved in Cloudflare, Vercel will immediately verify the domain and issue SSL.
 
 ### Cloudflare DNS Configuration for `api.genioussonu.me`:
 In Cloudflare Dashboard (**DNS > Records**):

@@ -23112,7 +23112,7 @@ function scrubErrorPayload(data) {
 }
 
 // src/version.ts
-var API_SERVER_VERSION = "0.3.4";
+var API_SERVER_VERSION = "0.3.5";
 
 // src/sentry.ts
 import * as Sentry from "@sentry/node";
@@ -23434,6 +23434,10 @@ async function handleApiRequest(req, res) {
     });
   };
   if (url2.pathname === "/healthz") {
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+    res.removeHeader("ETag");
+    res.removeHeader("Last-Modified");
+    res.removeHeader("Age");
     return sendJson(200, {
       status: "ok",
       version: API_SERVER_VERSION,
@@ -23442,13 +23446,57 @@ async function handleApiRequest(req, res) {
     });
   }
   if (url2.pathname === "/readyz") {
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+    res.removeHeader("ETag");
+    res.removeHeader("Last-Modified");
+    res.removeHeader("Age");
     const caps = evaluateCapabilities();
-    const isReady = true;
-    return sendJson(200, {
-      status: isReady ? "ready" : "degraded",
+    const supabaseUrl = process.env.PUBLIC_SUPABASE_URL || "https://iirewsgozaaznncczqba.supabase.co";
+    const supabaseKey = process.env.PUBLIC_SUPABASE_ANON_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+    let dbStatus = "unconfigured";
+    let dbLatencyMs = 0;
+    let dbError = void 0;
+    if (supabaseUrl && !process.env.DISABLE_DB_CLOUD) {
+      const start = Date.now();
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 3e3);
+        const headers = { "Content-Type": "application/json" };
+        if (supabaseKey) {
+          headers["apikey"] = supabaseKey;
+          headers["Authorization"] = `Bearer ${supabaseKey}`;
+        }
+        const checkRes = await fetch(`${supabaseUrl}/auth/v1/health`, {
+          method: "GET",
+          headers,
+          signal: controller.signal
+        });
+        clearTimeout(timer);
+        dbLatencyMs = Date.now() - start;
+        if (checkRes.ok) {
+          dbStatus = "healthy";
+        } else {
+          dbStatus = "degraded";
+          dbError = `HTTP ${checkRes.status}`;
+        }
+      } catch (err4) {
+        dbLatencyMs = Date.now() - start;
+        dbStatus = "unhealthy";
+        dbError = err4.message || "Connection failed";
+      }
+    }
+    const isServiceReady = dbStatus !== "unhealthy";
+    const statusCode = isServiceReady ? 200 : 503;
+    return sendJson(statusCode, {
+      status: isServiceReady ? "ready" : "unhealthy",
       version: API_SERVER_VERSION,
       uptimeSeconds: Math.floor((Date.now() - startTime) / 1e3),
       timestamp: (/* @__PURE__ */ new Date()).toISOString(),
+      database: {
+        status: dbStatus,
+        latencyMs: dbLatencyMs,
+        ...dbError ? { error: dbError } : {}
+      },
       capabilities: Object.fromEntries(Object.entries(caps).map(([k, v]) => [k, v.status]))
     });
   }

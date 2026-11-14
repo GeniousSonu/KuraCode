@@ -1,18 +1,18 @@
 {
-  "updated": "2026-11-14T14:48:00Z",
+  "updated": "2026-11-14T15:18:00Z",
   "version": "0.3.5",
-  "milestone": "FIX-HOSTUI-001 (Host Controls Always Win, Collision-Free Inline Save, 3-Tier Placement, User Settings & v0.3.5 Patch Release)",
+  "milestone": "FIX-API-REACH-001 (Standalone API Deployment, Domain Disentanglement, Purged Web Rewrites, UptimeRobot Provisioning)",
   "features": {
     "total": 96,
-    "verified": 76,
+    "verified": 77,
     "hardened": 8,
-    "not_started": 12
+    "not_started": 11
   },
   "lastGreenCommit": "HEAD",
   "gates": {
     "lint": "pass (0 errors, 0 warnings)",
     "types": "pass (5 packages + root)",
-    "unit": "pass (222/222 across core, extension, and desktop packages)",
+    "unit": "pass (242/242 across core, extension, desktop, and api packages)",
     "e2e": "pass (43/43 Playwright tests across multi-host fixtures)",
     "build_chrome": "pass",
     "build_firefox": "pass",

@@ -26,7 +26,7 @@
     "verify": "bash scripts/verify.sh",
     "verify:fast": "bash scripts/verify-fast.sh",
     "recover": "bash scripts/recover.sh",
-    "ship": "bash scripts/ship.sh",
+    "ship": "node scripts/ship.mjs",
     "setup:status": "node --experimental-strip-types scripts/setup-status.ts",
     "setup:test": "node --experimental-strip-types scripts/setup-test.ts",
     "setup:env": "node --experimental-strip-types scripts/setup-env.ts",
