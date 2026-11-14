@@ -389,6 +389,12 @@ export async function startDeviceCodeFlow(clientName?: string): Promise<DeviceLo
 
   const candidates: string[] = [];
   if (urls.apiBaseUrl) candidates.push(urls.apiBaseUrl.replace(/\/$/, ""));
+  const fallbackHosts = ["https://kuracode-api.vercel.app"];
+  for (const fallback of fallbackHosts) {
+    if (!candidates.includes(fallback)) {
+      candidates.push(fallback);
+    }
+  }
   if (urls.appBaseUrl && !candidates.includes(urls.appBaseUrl.replace(/\/$/, ""))) {
     candidates.push(urls.appBaseUrl.replace(/\/$/, ""));
   }
@@ -498,6 +504,12 @@ export async function pollDeviceCodeStatus(
   }
   if (urls.apiBaseUrl && !candidates.includes(urls.apiBaseUrl.replace(/\/$/, ""))) {
     candidates.push(urls.apiBaseUrl.replace(/\/$/, ""));
+  }
+  const fallbackHosts = ["https://kuracode-api.vercel.app"];
+  for (const fallback of fallbackHosts) {
+    if (!candidates.includes(fallback)) {
+      candidates.push(fallback);
+    }
   }
   if (urls.appBaseUrl && !candidates.includes(urls.appBaseUrl.replace(/\/$/, ""))) {
     candidates.push(urls.appBaseUrl.replace(/\/$/, ""));
