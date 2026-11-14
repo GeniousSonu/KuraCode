@@ -4,6 +4,17 @@ All notable changes to KuraCode will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.0] - 2026-11-14
+
+### Changed
+
+- **Platform Modernization & Web Standards Alignment (`TASK RELEASE-MODERN-001`):**
+  - **Tier 1 (Dependencies):** Updated Upstash serverless packages (`@upstash/qstash`, `@upstash/ratelimit`, `@upstash/vector`, `@upstash/workflow`) and `@typescript-eslint` across the monorepo.
+  - **Tier 2 (Web Platform):** Added CSS `content-visibility: auto` and `contain-intrinsic-size` to snippet cards and extension list rows for smoother 60fps scrolling on large snippet datasets. Added responsive `@container` queries on the snippet grid container.
+  - **Tier 3 (Extension MV3 Best Practices):** Validated top-level listener registrations in service worker and aligned extension badge color with canonical brand emerald green (`#00B96C`).
+  - **Tier 4 (Backend Runtime Hygiene):** Enforced universal `Cache-Control: no-store, no-cache, must-revalidate, max-age=0` and `Pragma: no-cache` across all API server responses.
+  - **Tier 5 (Dead Code & Polyfills):** Audited zero unnecessary polyfills, preserving lean zero-bloat runtime bundles.
+
 ## [0.5.0] - 2026-11-14
 
 ### Added

@@ -23,6 +23,8 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
   const requestId = `req_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
   res.setHeader("X-Request-Id", requestId);
   res.setHeader("X-KuraCode-Version", API_SERVER_VERSION);
+  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
+  res.setHeader("Pragma", "no-cache");
 
   const origin = req.headers.origin;
   const isExtensionAccessibleEndpoint =

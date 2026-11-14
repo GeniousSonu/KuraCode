@@ -68,7 +68,7 @@ chrome.runtime.onInstalled.addListener(async (details) => {
       // Set non-intrusive badge text "NEW" or "UPD"
       if (chrome.action?.setBadgeText) {
         chrome.action.setBadgeText({ text: 'NEW' });
-        chrome.action.setBadgeBackgroundColor({ color: '#E6B55C' }); // Brand gold
+        chrome.action.setBadgeBackgroundColor({ color: '#00b96c' }); // Brand green
       }
       console.info(`[KuraCode] Updated from ${previousVersion} to ${currentVersion}`);
     }

@@ -614,6 +614,7 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
   gap: 16px;
+  container-type: inline-size;
 }
 
 .card {
@@ -626,6 +627,15 @@
   flex-direction: column;
   gap: 12px;
   transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+  content-visibility: auto;
+  contain-intrinsic-size: 0 160px;
+}
+
+@container (max-width: 420px) {
+  .card {
+    padding: 12px;
+    gap: 8px;
+  }
 }
 
 .card:hover {
