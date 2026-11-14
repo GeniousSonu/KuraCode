@@ -1,17 +1,23 @@
-# KuraCode State (updated: 2026-11-14T21:40:00Z — RELEASE v0.6.1)
+# KuraCode State (updated: 2026-11-14T22:15:00Z — RELEASE v0.6.2)
 
 ## Snapshot
-- Product: **KuraCode** (version **v0.6.1**) | Critical Fix: Unified Persistent Session & Bidirectional Sync (TASK FIX-SESSION-SYNC-001).
+- Product: **KuraCode** (version **v0.6.2**) | Profile Dropdown UI/UX Refinement & Navigation Cleanup.
 - Active Machine: Windows 11 PC (`nightshift`). Clean tree, ready to ship to `origin/main`.
 - Working Tree Status: Synchronized & verified. All gates green. Branch: `main`.
-- Verified Artifacts (v0.6.1):
-  - `release/kuracode-chrome-0.6.1.zip` (SHA: 7c1e39e80cb54af7a0cb8023d5e8af09ac750b56f9fbb045cdea39c5c5fb38a2)
-  - `release/kuracode-edge-0.6.1.zip` (SHA: 7c1e39e80cb54af7a0cb8023d5e8af09ac750b56f9fbb045cdea39c5c5fb38a2)
-  - `release/kuracode-firefox-0.6.1.zip` (SHA: 847f3ad7a9a1937de99ce1760d63b4fcdac19b505c86763146a75fa2d9e41103)
-  - `release/kuracode-source-0.6.1.zip` (AMO source bundle verified, ~10.3 MB)
-  - `release/SHA256SUMS.txt` (5 items)
 - Last Green Gate: Full verification gate PASSED (229 unit tests across all packages, Playwright e2e tests green, web-ext lint 0 errors, test:content-truth pass, test:version-integrity pass, test:release-contents pass, release:check pass, secret scans clean).
 - Node: **v24.14.1** | pnpm: **12.16.1** | Cross-platform build & verification passing.
+
+## Milestones Completed in v0.6.2
+1. **Contextual Workspace Iconography:**
+   - Replaced generic settings icon on "Workspace Settings" with `WorkspaceIcon` (`PanelsTopLeft`).
+   - Aligned workspace icon across topbar trigger and profile dropdown.
+2. **Navigation Cleanup & Redundancy Removal:**
+   - Removed redundant "Service & Cloud Setup", "Browser Extension", "Documentation", and "Help & Support" entries from profile dropdown.
+   - Retained header "Get Extension" button and footer "Documentation" and "Support" links.
+3. **Minimal Account Menu Structure:**
+   - Streamlined dropdown structure to: Account Identity, Workspace Settings, and Sign Out.
+   - Preserved all underlying authentication, sync, and settings functionalities.
+   - Added keyboard accessible `:focus-visible` ring indicators.
 
 ## Milestones Completed in v0.6.1 (TASK FIX-SESSION-SYNC-001)
 1. **Background Device Auth Polling Lifecycle:**

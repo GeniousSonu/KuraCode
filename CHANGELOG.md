@@ -4,6 +4,17 @@ All notable changes to KuraCode will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.2] - 2026-11-14
+
+### Changed
+
+- **Profile Dropdown UI/UX Refinement & Navigation Cleanup:**
+  - **Contextual Workspace Icon:** Replaced generic settings/gear icon with `WorkspaceIcon` (`PanelsTopLeft`) to visually reflect workspace management.
+  - **Streamlined Navigation Hierarchy:** Removed redundant "Service & Cloud Setup", "Browser Extension", "Documentation", and "Help & Support" entries from the profile dropdown.
+  - **Dedicated Action Locations:** "Get Extension" remains exclusively in the top navigation header; "Documentation" and "Support" remain accessible in the application footer.
+  - **Minimal Account Structure:** Refined account dropdown to strictly show Account Identity (user email + connection status), Workspace Settings, and Sign Out.
+  - **Keyboard Accessibility:** Added accessible `:focus-visible` ring indicators adhering to KuraCode design tokens.
+
 ## [0.6.1] - 2026-11-14
 
 ### Fixed

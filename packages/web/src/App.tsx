@@ -34,13 +34,11 @@ import {
   PlusIcon,
   ClipboardIcon,
   ExtensionIcon,
-  SettingsIcon,
+  WorkspaceIcon,
   TrashIcon,
   CheckIcon,
   CopyIcon,
   ChevronDownIcon,
-  CodeIcon,
-  CloudIcon,
   CloseIcon,
   RestoreIcon,
   EmptyBoxIcon,
@@ -83,7 +81,12 @@ export default function App() {
   const [query, setQuery] = useState('');
   const [language, setLanguage] = useState('all');
   const [activeFilterTab, setActiveFilterTab] = useState<'all' | 'unsorted' | 'trash'>('all');
-  const [showSetup, setShowSetup] = useState(false);
+  const [showSetup] = useState(() => {
+    if (typeof window !== 'undefined') {
+      return new URLSearchParams(window.location.search).has('setup');
+    }
+    return false;
+  });
   const [showNewModal, setShowNewModal] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [dupModal, setDupModal] = useState<{
@@ -98,7 +101,20 @@ export default function App() {
     undo?: () => void;
     action?: { label: string; onClick: () => void };
   } | null>(null);
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<User | null>(() => {
+    if (typeof localStorage !== 'undefined') {
+      try {
+        const localUser = localStorage.getItem('kuracode.auth_user');
+        if (localUser) {
+          const parsed = JSON.parse(localUser);
+          if (parsed && parsed.email) return parsed;
+        }
+      } catch {
+        // ignore
+      }
+    }
+    return null;
+  });
   const [authLoading, setAuthLoading] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [activeWorkspace, setActiveWorkspace] = useState('Personal Space');
@@ -208,6 +224,19 @@ export default function App() {
           });
         }
       });
+    }
+
+    const localUser = typeof localStorage !== 'undefined' ? localStorage.getItem('kuracode.auth_user') : null;
+    if (localUser) {
+      try {
+        const parsed = JSON.parse(localUser);
+        if (parsed && parsed.email) {
+          setUser(parsed);
+          return;
+        }
+      } catch {
+        // ignore
+      }
     }
 
     if (!supabase) return;
@@ -379,6 +408,9 @@ export default function App() {
   const handleLogout = async () => {
     setAuthLoading(true);
     try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.removeItem('kuracode.auth_user');
+      }
       await signOut();
       setUser(null);
       setSnippets([]);
@@ -692,7 +724,7 @@ export default function App() {
               title="Workspace Settings & Danger Zone"
               aria-label="Workspace Settings"
             >
-              <SettingsIcon size={14} />
+              <WorkspaceIcon size={14} />
             </button>
           </div>
 
@@ -761,56 +793,8 @@ export default function App() {
                       setShowWorkspaceModal(true);
                     }}
                   >
-                    <SettingsIcon size={14} />
+                    <WorkspaceIcon size={14} />
                     <span>Workspace Settings</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    className="dropdown-item"
-                    onClick={() => {
-                      setShowUserMenu(false);
-                      setShowSetup(!showSetup);
-                    }}
-                  >
-                    <CloudIcon size={14} />
-                    <span>{showSetup ? 'Hide Cloud Setup' : 'Service & Cloud Setup'}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    className="dropdown-item"
-                    onClick={() => {
-                      setShowUserMenu(false);
-                      navigateTo('/download');
-                    }}
-                  >
-                    <ExtensionIcon size={14} />
-                    <span>Browser Extension</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    className="dropdown-item"
-                    onClick={() => {
-                      setShowUserMenu(false);
-                      navigateTo('/docs');
-                    }}
-                  >
-                    <CodeIcon size={14} />
-                    <span>Documentation</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    className="dropdown-item"
-                    onClick={() => {
-                      setShowUserMenu(false);
-                      navigateTo('/support');
-                    }}
-                  >
-                    <SettingsIcon size={14} />
-                    <span>Help & Support</span>
                   </button>
 
                   <div className="dropdown-divider" />

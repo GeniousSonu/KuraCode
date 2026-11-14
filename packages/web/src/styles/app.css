@@ -414,18 +414,30 @@
   transition: all var(--dur-fast) var(--ease-out);
 }
 
-.dropdown-item:hover {
+.dropdown-item:hover,
+.dropdown-item:focus-visible {
   background: var(--kura-bg-subtle);
   color: var(--kura-text-primary);
+  outline: none;
+}
+
+.dropdown-item:focus-visible {
+  box-shadow: 0 0 0 1px var(--kura-border), 0 0 0 3px rgba(0, 185, 108, 0.35);
 }
 
 .dropdown-item.danger {
   color: var(--kura-danger);
 }
 
-.dropdown-item.danger:hover {
+.dropdown-item.danger:hover,
+.dropdown-item.danger:focus-visible {
   background: var(--kura-danger-subtle);
   color: var(--kura-danger-hover);
+  outline: none;
+}
+
+.dropdown-item.danger:focus-visible {
+  box-shadow: 0 0 0 1px var(--kura-border), 0 0 0 3px rgba(248, 81, 73, 0.35);
 }
 
 .dropdown-divider {

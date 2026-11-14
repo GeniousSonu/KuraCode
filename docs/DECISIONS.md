@@ -260,6 +260,19 @@ Reconciles the owner's domain plan for extensions and plugin download marketplac
   5. *Sub-2s Bidirectional Sync*: `GET /api/sync/pull` and `POST /api/sync/push` with soft-delete tombstones. Extension pushes on debounced storage changes and pulls periodically / upon login. Web app pulls on visibility intervals and window focus.
   6. *Strict Data Isolation*: Every sync mutation and query is scoped strictly to authenticated `user.id`. User A can never read or mutate User B's snippets.
 
+---
+
+### Decision D-025: Account Profile Dropdown Streamlining & Icon Semantics
+
+- **Date**: 2026-11-14T22:15:00Z
+- **Context**: The account profile dropdown previously contained redundant secondary navigation entries ("Service & Cloud Setup", "Browser Extension", "Documentation", "Help & Support") and used a generic gear icon for Workspace Settings.
+- **Architectural Solutions**:
+  1. *Contextual Iconography*: Replaced generic gear settings icon on "Workspace Settings" with `WorkspaceIcon` (`PanelsTopLeft`), unifying workspace iconography across the topbar and profile menu.
+  2. *Single Responsibility Navigation*: Removed redundant destinations. "Get Extension" is anchored exclusively in the top navigation bar; "Documentation" and "Support" remain accessible in the global footer.
+  3. *Focused Menu Structure*: Profile dropdown menu reduced strictly to: Account Identity (email + connection state), Workspace Settings, and Sign Out.
+  4. *Accessibility*: Added `:focus-visible` styling with design token compliant focus rings.
+
+
 
 
 
