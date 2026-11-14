@@ -23112,7 +23112,7 @@ function scrubErrorPayload(data) {
 }
 
 // src/version.ts
-var API_SERVER_VERSION = "0.3.5";
+var API_SERVER_VERSION = "0.4.0";
 
 // src/sentry.ts
 import * as Sentry from "@sentry/node";

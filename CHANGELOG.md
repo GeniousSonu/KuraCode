@@ -4,6 +4,31 @@ All notable changes to KuraCode will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] - 2026-11-14
+
+### Added
+
+- **Server-Enforced Workspace Deletion with Personal Space Protection (`TASK RELEASE-MASTER-001 / PART 4`):**
+  - **Permanent Personal Space Protection:** The Personal Workspace is immutable and permanently protected from deletion at all layers (database CHECK constraint `check_personal_workspace_not_deleted`, database trigger `trg_prevent_personal_workspace_deletion`, stored procedures, API layer, and UI locks).
+  - **Owner-Only Workspace Deletion & Danger Zone:** Only the workspace owner can initiate deletion. Settings modal features a dedicated Danger Zone displaying real-time snippet and member counts, an "Export first" backup action (JSON and Markdown), and required type-the-name confirmation.
+  - **14-Day Soft-Delete Grace Period & Restore:** Deleting moves the workspace into a 14-day Trash window (`deleted_at`), automatically cascaded to contained snippets, invalidating active invitations and expiring ephemeral share codes while recording an immutable audit log entry.
+  - **One-Click Restore & Tombstone Sync:** Workspace owners can inspect Trash and restore workspaces and their snippets within the 14-day window. If the currently active workspace is deleted, the active space gracefully reverts to Personal Space across all synced devices without data resurrection.
+  - **Member Leave Workspace:** Non-owner workspace members are provided a safe "Leave Workspace" flow without deletion privileges.
+
+### Changed
+
+- **Standalone Production API & Real Dynamic Health (`TASK RELEASE-MASTER-001 / PART 1 & 2`):**
+  - Deployed standalone Node 22 API service (`kuracode-api`) replacing static edge-cached health endpoints.
+  - `/healthz` emits dynamic server-clock timestamps with strict `Cache-Control: no-store, no-cache, must-revalidate` and stripped ETag/Age headers.
+  - Centralized, validated CORS for extension origins (`^moz-extension://[0-9a-f-]{36}$` and `^chrome-extension://[a-p]{32}$`) and primary web hosts.
+  - RFC 8628 Device-Code Flow with PKCE S256 verification and fail-closed authentication.
+
+### Fixed
+
+- **Host UI Collision Guard & Safe Inline Save Integration (`FIX-HOSTUI-001`):**
+  - Structural toolbar detection and collision guards eliminate overlap with native host controls (e.g. Claude Copy button on `claude.ai`).
+  - User-configurable inline Save button (Hover only, Always, Off) with per-site toggle.
+
 ## [0.3.5] - 2026-11-14
 
 ### Fixed

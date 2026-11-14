@@ -1,7 +1,7 @@
 {
-  "updated": "2026-11-14T15:18:00Z",
-  "version": "0.3.5",
-  "milestone": "FIX-API-REACH-001 (Standalone API Deployment, Domain Disentanglement, Purged Web Rewrites, UptimeRobot Provisioning)",
+  "updated": "2026-11-14T15:45:00Z",
+  "version": "0.4.0",
+  "milestone": "RELEASE-MASTER-001 (Real API, E2E Auth, Host UI Safety, Workspace Deletion, Security Audit, Release v0.4.0)",
   "features": {
     "total": 96,
     "verified": 77,

@@ -66,5 +66,6 @@
 | T-062 | M11       | SYNC-WIN-001               | Full audit and sync of Windows 11 PC with remote, safety backups, line endings/chmod, verify suite | DONE | yes | docs/agent/SYNC_AUDIT.md, verified bundles G:\backups\, all gates green ✔, pushed to main |
 | T-063 | M7        | FIX-HOSTUI-001             | Eliminate inline Save button collision on Claude (`claude.ai`) and other hosts, safe placement engine, v0.3.5 patch release | DONE | yes | docs/agent/HOSTUI_ROOT_CAUSE.md, MANUAL_HOSTUI_CHECKLIST.md, 43/43 e2e green, release zips v0.3.5 |
 | T-064 | M7        | FIX-API-REACH-001          | Disentangle api domain from kuracode-web, deploy standalone kuracode-api, purge web API rewrites, provision UptimeRobot | DONE | yes | docs/agent/APIREACH_ROOT_CAUSE.md §7, OWNER_CHECKLIST.md, UptimeRobot monitor 804671016, 242/242 unit green |
+| T-065 | M11       | RELEASE-MASTER-001         | Consolidate and complete real API, end-to-end auth, host UI safety, server-enforced workspace deletion, security audit, release v0.4.0 | DONE | yes | docs/agent/TRUTH_TABLE.md, 5 clean release artifacts in release/ (v0.4.0), 242/242 unit, clean git |
 
 **Statuses:** TODO / IN_PROGRESS / DONE / DONE_WITH_GAPS / FAILED / BLOCKED / SKIPPED

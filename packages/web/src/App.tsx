@@ -1431,6 +1431,27 @@ export default function App() {
                       <p style={{ fontSize: '12px', color: 'var(--kura-text-secondary)', margin: '0 0 10px 0' }}>
                         Deleting this workspace removes access for all members and places it into a 14-day Trash grace period.
                       </p>
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          padding: '8px 10px',
+                          background: 'var(--kura-bg-elevated)',
+                          borderRadius: '6px',
+                          marginBottom: '10px',
+                          fontSize: '12px',
+                        }}
+                      >
+                        <span>Contains <strong>{wsSnippets.length}</strong> {wsSnippets.length === 1 ? 'snippet' : 'snippets'}</span>
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          onClick={handleExportJson}
+                        >
+                          Export first (JSON)
+                        </button>
+                      </div>
                       <label style={{ display: 'block', fontSize: '12px', color: 'var(--kura-text-primary)', marginBottom: '6px' }}>
                         To confirm, please type <strong>{currentWs.name}</strong> below:
                       </label>

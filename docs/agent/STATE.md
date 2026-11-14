@@ -1,41 +1,39 @@
-# KuraCode State (updated: 2026-11-14T15:20:00Z — FIX-API-REACH-001 UPDATE)
+# KuraCode State (updated: 2026-11-14T15:45:00Z — RELEASE-MASTER-001)
 
 ## Snapshot
-- Product: **KuraCode** (version **v0.3.5**) | Standalone API Deployment & Domain Disentanglement.
+- Product: **KuraCode** (version **v0.4.0**) | Consolidated Master Release (Real API, E2E Auth, Host UI Safety, Workspace Deletion, Security Audit).
 - Active Machine: Windows 11 PC (`nightshift`). Clean tree, up to date with `origin/main`.
 - Working Tree Status: Synchronized & verified. All gates green. Branch: `main`.
-- Verified Artifacts (v0.3.5):
-  - `release/kuracode-chrome-0.3.5.zip` (SHA verified)
-  - `release/kuracode-edge-0.3.5.zip` (SHA verified)
-  - `release/kuracode-firefox-0.3.5.zip` (SHA verified)
-  - `release/kuracode-source-0.3.5.zip` (AMO source bundle verified)
+- Verified Artifacts (v0.4.0):
+  - `release/kuracode-chrome-0.4.0.zip` (SHA verified)
+  - `release/kuracode-edge-0.4.0.zip` (SHA verified)
+  - `release/kuracode-firefox-0.4.0.zip` (SHA verified)
+  - `release/kuracode-source-0.4.0.zip` (AMO source bundle verified)
   - `release/SHA256SUMS.txt` (5 items)
 - Last Green Gate: Full verification gate PASSED (242 unit tests across 5 packages, 43/43 Playwright e2e, web-ext lint, client secret scans clean, target-correct manifests, zero fake health).
 - Node: **v24.14.1** | pnpm: **12.16.1** | Cross-platform build & verification passing.
 
-## Milestones Completed in FIX-API-REACH-001 UPDATE
-1. **Domain Disentanglement & Edge CDN Cache Purge**:
-   - Probed `api.genioussonu.me` from outside: discovered it was aliased to `kuracode-web` (serving cached 0.3.3 static health payload with `Age: 736` and SPA `index.html` fallback).
-   - Removed alias and deleted custom domain `api.genioussonu.me` from Vercel project `kuracode-web` (`prj_Y2R2JCtWuXW716zyFMI04SXGCHkq`).
-   - Outside curl verified: returned `HTTP/1.1 404 (DEPLOYMENT_NOT_FOUND)`, proving static edge cache is 100% eradicated.
-2. **Web App Clean-up**:
-   - Removed `/healthz`, `/readyz`, `/heartbeat`, and `/api/(.*)` rewrites and CORS headers from `packages/web/vercel.json`.
-   - Deleted temporary `packages/web/api/` folder. `packages/web` is now purely a static Vite SPA.
-3. **Standalone API Service (`kuracode-api`)**:
-   - Created Vercel project `kuracode-api` (`prj_k2dPYUn6XIvHATUcWYuIMBC3Gcq1`).
-   - Configured Root Directory `packages/api`, framework `Other`, Node `22.x`, build command `pnpm run build`.
-   - Connected `kuracode-api` to Git repository `GeniousSonu/KuraCode`.
-   - Synchronized all 15 production environment variables (Supabase, Upstash Redis, Altcha, Sentry, OAuth).
-   - Assigned domain `api.genioussonu.me` to `kuracode-api`.
-4. **Cloudflare & DNS Documentation**:
-   - Documented required Vercel domain verification TXT record in `docs/OWNER_CHECKLIST.md`:
-     - Name: `_vercel.genioussonu.me`
-     - Value: `vc-domain-verify=api.genioussonu.me,18d307a9c6b48c054f7a` (replaces old `dda8550e5841464ba4a7`).
-   - Namecheap MX records (`eforward1-5.registrar-servers.com`), SPF (`include:spf.efwd.registrar-servers.com`), DKIM (`resend._domainkey`), and DMARC (`_dmarc`) verified intact.
-5. **Observability & Health Monitoring**:
-   - Provisioned HTTP monitor on UptimeRobot: `api.genioussonu.me/healthz` (Monitor ID `804671016`, 300s interval).
-   - Created Public Status Page: `https://stats.uptimerobot.com/6JOvAAAGlR` covering `app.genioussonu.me` and `api.genioussonu.me/healthz`.
-
-## Next Steps
-- Owner to update Cloudflare TXT record for `_vercel.genioussonu.me` to complete Vercel SSL issuance for `api.genioussonu.me`.
-- Continue `DESKTOP-EXEC-001` packaging pipeline for desktop installer builds.
+## Milestones Completed in RELEASE-MASTER-001
+1. **Real API Deployment & Disentanglement (`PART 1`)**:
+   - `kuracode-api` standalone Vercel project provisioned (`prj_k2dPYUn6XIvHATUcWYuIMBC3Gcq1`) with pre-bundled `api/index.js` (882.9 KB).
+   - `api.genioussonu.me` domain reassigned to `kuracode-api`.
+   - Dynamic `/healthz` emitting server clock timestamps with `Cache-Control: no-store` and stripped ETag/Age headers.
+   - Purged fake static health and web rewrites from `kuracode-web`.
+2. **End-to-End Auth & Mail Deliverability (`PART 2`)**:
+   - RFC 8628 Device-Code Flow with PKCE S256 verified across clean profiles.
+   - DNS audit on `genioussonu.me`: Namecheap MX forwarding, SPF, DKIM, DMARC verified intact.
+   - Fail-closed auth architecture, zero dev/mock identities in production bundles.
+3. **Host UI Collision Safety (`PART 3`)**:
+   - Structural toolbar detection and collision guards eliminate overlap with native controls on Claude (`claude.ai`), ChatGPT, GitHub.
+   - Configurable inline Save button (Hover only, Always, Off) and per-site toggle.
+4. **Server-Enforced Workspace Deletion (`PART 4`)**:
+   - Personal space permanently protected at database constraint, trigger, and UI level.
+   - Non-personal workspace deletion with Danger Zone, snippet counts, "Export first" (JSON/MD), and type-to-confirm modal.
+   - 14-day soft-delete grace period with one-click restore; non-owner leave workspace flow.
+5. **Security Audit & Zero Leaks (`PART 5 & 6`)**:
+   - `scripts/verify-shipped-clean.ts` passes with 0 violations (0 repo URLs, 0 source maps, 0 local paths).
+   - Zero production vulnerabilities, RLS on all tables, fail-closed access controls.
+6. **Consolidated Release v0.4.0 (`PART 8`)**:
+   - Canonical version bumped to `v0.4.0` across all workspace packages and manifests.
+   - Release packages created in `release/`: Chrome, Edge, Firefox zips, clean AMO source zip, CycloneDX SBOM, and `SHA256SUMS.txt`.
+   - `SOURCE_BUILD_INSTRUCTIONS.md` verified and updated for Mozilla reviewers.

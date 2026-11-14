@@ -2067,6 +2067,10 @@ export async function renderLibrary(
                 <p style="font-size: 12px; color: var(--text-secondary); margin-bottom: 8px;">
                   Deleting this workspace will move it to the 14-day Trash. Snippets and invitations will be temporarily hidden.
                 </p>
+                <div style="display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; background: rgba(0,0,0,0.04); border-radius: 4px; margin-bottom: 8px; font-size: 12px;">
+                  <span>Contains <strong>${wsSnippets.length}</strong> ${wsSnippets.length === 1 ? "snippet" : "snippets"}</span>
+                  <button type="button" id="kura-btn-export-first" class="kura-btn" style="padding: 2px 8px; font-size: 11px;">Export first</button>
+                </div>
                 <label style="display: block; font-size: 12px; margin-bottom: 4px;">
                   To confirm, please type <strong>${escapeHtml(workspace.name)}</strong> below:
                 </label>
@@ -2080,7 +2084,7 @@ export async function renderLibrary(
 
     modal.querySelector(".kura-modal-close")?.addEventListener("click", closeModal);
 
-    modal.querySelector("#kura-btn-export-json")?.addEventListener("click", () => {
+    const exportJsonHandler = () => {
       const data = {
         workspace: workspace.name,
         exportedAt: new Date().toISOString(),
@@ -2089,7 +2093,10 @@ export async function renderLibrary(
       };
       downloadWorkspaceFile(JSON.stringify(data, null, 2), `${workspace.slug || "workspace"}-snippets.json`, "application/json");
       showToast("Workspace exported as JSON", "success");
-    });
+    };
+
+    modal.querySelector("#kura-btn-export-json")?.addEventListener("click", exportJsonHandler);
+    modal.querySelector("#kura-btn-export-first")?.addEventListener("click", exportJsonHandler);
 
     modal.querySelector("#kura-btn-export-md")?.addEventListener("click", () => {
       let md = `# Workspace: ${workspace.name}\n\nExported: ${new Date().toISOString()}\nTotal Snippets: ${wsSnippets.length}\n\n---\n\n`;

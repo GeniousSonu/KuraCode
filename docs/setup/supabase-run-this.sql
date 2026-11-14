@@ -20,9 +20,15 @@ CREATE TABLE IF NOT EXISTS public.workspaces (
     id TEXT PRIMARY KEY DEFAULT ('ws_' || substr(md5(random()::text), 1, 12)),
     name TEXT NOT NULL,
     owner_id TEXT NOT NULL,
+    is_personal BOOLEAN NOT NULL DEFAULT FALSE,
+    deleted_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- Ensure columns exist if table was already created
+ALTER TABLE public.workspaces ADD COLUMN IF NOT EXISTS is_personal BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE public.workspaces ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
 
 -- Workspace Members (RBAC: owner, admin, editor, viewer)
 CREATE TABLE IF NOT EXISTS public.workspace_members (
@@ -280,8 +286,8 @@ DECLARE
 BEGIN
     v_ws_id := 'ws_' || substr(md5(random()::text), 1, 12);
     
-    INSERT INTO public.workspaces (id, name, owner_id)
-    VALUES (v_ws_id, 'Personal Space', NEW.id::text)
+    INSERT INTO public.workspaces (id, name, owner_id, is_personal)
+    VALUES (v_ws_id, 'Personal Space', NEW.id::text, TRUE)
     ON CONFLICT DO NOTHING;
 
     INSERT INTO public.workspace_members (workspace_id, user_id, role)
@@ -331,10 +337,201 @@ ALTER TABLE public.clipboard_items ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.audit_log ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.altcha_used_challenges ENABLE ROW LEVEL SECURITY;
 
+-- ------------------------------------------------------------------------------
+-- 3.5 Personal Workspace Protection & Deletion Management (WSDELETE-001)
+-- ------------------------------------------------------------------------------
+
+-- Trigger: Prevent Any Deletion / Soft-Deletion of Personal Space (Fail-Closed)
+CREATE OR REPLACE FUNCTION public.prevent_personal_workspace_deletion()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF (TG_OP = 'DELETE' AND OLD.is_personal = TRUE) THEN
+        RAISE EXCEPTION 'Personal workspace cannot be deleted' USING ERRCODE = 'P0001';
+    END IF;
+
+    IF (TG_OP = 'UPDATE' AND OLD.is_personal = TRUE AND NEW.deleted_at IS NOT NULL) THEN
+        RAISE EXCEPTION 'Personal workspace cannot be deleted' USING ERRCODE = 'P0001';
+    END IF;
+
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+DROP TRIGGER IF EXISTS trg_prevent_personal_workspace_deletion ON public.workspaces;
+CREATE TRIGGER trg_prevent_personal_workspace_deletion
+    BEFORE DELETE OR UPDATE ON public.workspaces
+    FOR EACH ROW
+    EXECUTE FUNCTION public.prevent_personal_workspace_deletion();
+
+-- Stored Procedure: delete_workspace
+CREATE OR REPLACE FUNCTION public.delete_workspace(p_ws_id TEXT)
+RETURNS JSONB AS $$
+DECLARE
+    v_ws public.workspaces%ROWTYPE;
+    v_actor_id TEXT;
+    v_snippet_count INT := 0;
+BEGIN
+    v_actor_id := auth.uid()::text;
+    IF v_actor_id IS NULL THEN
+        RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
+    END IF;
+
+    SELECT * INTO v_ws FROM public.workspaces WHERE id = p_ws_id;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Workspace not found' USING ERRCODE = 'P0002';
+    END IF;
+
+    -- Rule: Personal space cannot be deleted
+    IF v_ws.is_personal = TRUE THEN
+        RAISE EXCEPTION 'Personal workspace cannot be deleted' USING ERRCODE = 'P0001';
+    END IF;
+
+    -- Rule: Only the owner can delete
+    IF v_ws.owner_id <> v_actor_id THEN
+        RAISE EXCEPTION 'Insufficient permissions: only the workspace owner can delete this workspace' USING ERRCODE = '42501';
+    END IF;
+
+    -- Count active snippets
+    SELECT COUNT(*) INTO v_snippet_count FROM public.snippets WHERE workspace_id = p_ws_id AND deleted_at IS NULL;
+
+    -- Mark workspace deleted
+    UPDATE public.workspaces
+    SET deleted_at = NOW(), updated_at = NOW()
+    WHERE id = p_ws_id;
+
+    -- Cascade soft-delete to snippets
+    UPDATE public.snippets
+    SET deleted_at = NOW()
+    WHERE workspace_id = p_ws_id AND deleted_at IS NULL;
+
+    -- Revoke pending invitations
+    UPDATE public.invitations
+    SET claimed_at = NOW()
+    WHERE workspace_id = p_ws_id AND claimed_at IS NULL;
+
+    -- Invalidate active share codes
+    UPDATE public.share_codes
+    SET expires_at = NOW()
+    WHERE workspace_id = p_ws_id AND expires_at > NOW();
+
+    -- Audit log
+    INSERT INTO public.audit_log (workspace_id, user_id, action, resource_type, resource_id, details)
+    VALUES (
+        p_ws_id,
+        v_actor_id,
+        'workspace_deleted',
+        'workspace',
+        p_ws_id,
+        jsonb_build_object(
+            'workspace_name', v_ws.name,
+            'snippets_affected', v_snippet_count,
+            'grace_period_days', 14,
+            'purge_at', NOW() + INTERVAL '14 days'
+        )
+    );
+
+    RETURN jsonb_build_object(
+        'status', 'deleted',
+        'workspace_id', p_ws_id,
+        'snippets_affected', v_snippet_count,
+        'purge_at', NOW() + INTERVAL '14 days'
+    );
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+-- Stored Procedure: restore_workspace
+CREATE OR REPLACE FUNCTION public.restore_workspace(p_ws_id TEXT)
+RETURNS JSONB AS $$
+DECLARE
+    v_ws public.workspaces%ROWTYPE;
+    v_actor_id TEXT;
+    v_deleted_at TIMESTAMPTZ;
+BEGIN
+    v_actor_id := auth.uid()::text;
+    IF v_actor_id IS NULL THEN
+        RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
+    END IF;
+
+    SELECT * INTO v_ws FROM public.workspaces WHERE id = p_ws_id;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Workspace not found' USING ERRCODE = 'P0002';
+    END IF;
+
+    IF v_ws.deleted_at IS NULL THEN
+        RETURN jsonb_build_object('status', 'active', 'workspace_id', p_ws_id);
+    END IF;
+
+    -- Rule: Only the owner can restore
+    IF v_ws.owner_id <> v_actor_id THEN
+        RAISE EXCEPTION 'Insufficient permissions: only the workspace owner can restore this workspace' USING ERRCODE = '42501';
+    END IF;
+
+    -- Rule: Must be within 14-day grace period
+    IF v_ws.deleted_at < NOW() - INTERVAL '14 days' THEN
+        RAISE EXCEPTION 'Workspace deletion grace period has expired (exceeded 14 days)' USING ERRCODE = 'P0003';
+    END IF;
+
+    v_deleted_at := v_ws.deleted_at;
+
+    -- Restore workspace
+    UPDATE public.workspaces
+    SET deleted_at = NULL, updated_at = NOW()
+    WHERE id = p_ws_id;
+
+    -- Restore snippets soft-deleted around the same time
+    UPDATE public.snippets
+    SET deleted_at = NULL
+    WHERE workspace_id = p_ws_id AND deleted_at >= v_deleted_at - INTERVAL '1 minute';
+
+    -- Audit log
+    INSERT INTO public.audit_log (workspace_id, user_id, action, resource_type, resource_id, details)
+    VALUES (
+        p_ws_id,
+        v_actor_id,
+        'workspace_restored',
+        'workspace',
+        p_ws_id,
+        jsonb_build_object('workspace_name', v_ws.name, 'restored_at', NOW())
+    );
+
+    RETURN jsonb_build_object('status', 'restored', 'workspace_id', p_ws_id);
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+-- Stored Procedure: purge_expired_deleted_workspaces
+CREATE OR REPLACE FUNCTION public.purge_expired_deleted_workspaces()
+RETURNS INT AS $$
+DECLARE
+    v_count INT := 0;
+BEGIN
+    WITH purged AS (
+        DELETE FROM public.workspaces
+        WHERE deleted_at IS NOT NULL 
+          AND deleted_at < NOW() - INTERVAL '14 days'
+          AND is_personal = FALSE
+        RETURNING id
+    )
+    SELECT COUNT(*) INTO v_count FROM purged;
+
+    RETURN v_count;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
 -- Workspaces RLS
 DROP POLICY IF EXISTS workspaces_select ON public.workspaces;
 CREATE POLICY workspaces_select ON public.workspaces
-    FOR SELECT USING (owner_id = auth.uid()::text OR is_workspace_member(id));
+    FOR SELECT USING (
+        (owner_id = auth.uid()::text OR is_workspace_member(id))
+        AND deleted_at IS NULL
+    );
+
+DROP POLICY IF EXISTS workspaces_trash_select ON public.workspaces;
+CREATE POLICY workspaces_trash_select ON public.workspaces
+    FOR SELECT USING (
+        owner_id = auth.uid()::text 
+        AND deleted_at IS NOT NULL
+        AND deleted_at >= NOW() - INTERVAL '14 days'
+    );
 
 DROP POLICY IF EXISTS workspaces_insert ON public.workspaces;
 CREATE POLICY workspaces_insert ON public.workspaces
@@ -351,7 +548,10 @@ CREATE POLICY workspaces_update ON public.workspaces
 
 DROP POLICY IF EXISTS workspaces_delete ON public.workspaces;
 CREATE POLICY workspaces_delete ON public.workspaces
-    FOR DELETE USING (owner_id = auth.uid()::text);
+    FOR DELETE USING (
+        owner_id = auth.uid()::text 
+        AND is_personal = FALSE
+    );
 
 -- Workspace Members RLS
 DROP POLICY IF EXISTS members_select ON public.workspace_members;
