@@ -1,4 +1,4 @@
-﻿# scripts/ship.ps1
+# scripts/ship.ps1
 # The single master pipeline command executed on Windows after every task.
 # Workflow: Pre-flight secret scan -> Clean -> Install -> Full Gate -> Package -> Verify Archive -> State sync -> Commit -> Push
 param(
@@ -52,6 +52,7 @@ Write-Host "`n==> Step 5: Packaging & Release Contents Allow-List Audit" -Foregr
 pnpm package
 node --experimental-strip-types scripts/verify-release-contents.ts
 node --experimental-strip-types scripts/version-integrity.ts
+node --experimental-strip-types scripts/scan-content-truth.ts
 
 # --- STEP 6: FEATURE REGISTRY & METRICS REPORT ---
 Write-Host "`n==> Step 6: Feature Health & State Report" -ForegroundColor Cyan

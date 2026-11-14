@@ -47,6 +47,7 @@ printf "\n\033[1;36m==> Step 5: Packaging & Release Contents Allow-List Audit\03
 pnpm package
 node --experimental-strip-types scripts/verify-release-contents.ts
 node --experimental-strip-types scripts/version-integrity.ts
+node --experimental-strip-types scripts/scan-content-truth.ts
 
 # --- STEP 6: FEATURE REGISTRY & METRICS REPORT ---
 printf "\n\033[1;36m==> Step 6: Feature Health & State Report\033[0m\n"

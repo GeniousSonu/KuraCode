@@ -39,6 +39,7 @@
     "test:version-integrity": "node --experimental-strip-types scripts/version-integrity.ts",
     "test:release-contents": "node --experimental-strip-types scripts/verify-release-contents.ts",
     "test:docs-freshness": "node --experimental-strip-types scripts/docs-freshness.ts",
+    "test:content-truth": "node --experimental-strip-types scripts/scan-content-truth.ts",
     "test:upgrade": "pnpm --filter @kuracode/extension test upgrade.test.ts",
     "test:smoke-release": "bash scripts/post-release-smoke.sh",
     "features:report": "node --experimental-strip-types scripts/features-report.ts",

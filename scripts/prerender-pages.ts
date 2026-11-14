@@ -131,7 +131,7 @@ const pages: PageConfig[] = [
       <section style="background: var(--bg-surface, #14171c); border: 1px solid var(--border-subtle, rgba(255,255,255,0.08)); border-radius: 8px; padding: 24px;">
         <h2 style="font-size: 16px; margin: 0 0 12px 0;">Local-First & Explicit Actions Only</h2>
         <p style="margin: 0 0 12px 0; font-size: 14px; color: var(--text-secondary, #94a3b8);">All snippets, tags, and settings remain on your local device. We never listen to or log your clipboard in the background. Zero analytics or advertising scripts are loaded.</p>
-        <p style="margin: 0; font-size: 14px; color: var(--text-secondary, #94a3b8);">Questions? Contact <a href="mailto:support@genioussonu.me" style="color: #00b96c;">support@genioussonu.me</a>.</p>
+        <p style="margin: 0; font-size: 14px; color: var(--text-secondary, #94a3b8);">Questions? Contact <a href="mailto:talk2sahinur@gmail.com" style="color: #00b96c;">talk2sahinur@gmail.com</a>.</p>
       </section>
     `,
   },
@@ -157,7 +157,7 @@ const pages: PageConfig[] = [
     body: `
       <section style="background: var(--bg-surface, #14171c); border: 1px solid var(--border-subtle, rgba(255,255,255,0.08)); border-radius: 8px; padding: 24px;">
         <h2 style="font-size: 16px; margin: 0 0 12px 0;">Contact Support</h2>
-        <p style="margin: 0 0 16px 0; font-size: 14px; color: var(--text-secondary, #94a3b8);">Encountered an issue or have a feature suggestion? Email our engineering team directly at <a href="mailto:support@genioussonu.me" style="color: #00b96c;">support@genioussonu.me</a>.</p>
+        <p style="margin: 0 0 16px 0; font-size: 14px; color: var(--text-secondary, #94a3b8);">Encountered an issue or have a question? Email support directly at <a href="mailto:talk2sahinur@gmail.com" style="color: #00b96c;">talk2sahinur@gmail.com</a>.</p>
       </section>
     `,
   },
@@ -182,7 +182,7 @@ const pages: PageConfig[] = [
     body: `
       <section style="background: var(--bg-surface, #14171c); border: 1px solid var(--border-subtle, rgba(255,255,255,0.08)); border-radius: 8px; padding: 24px;">
         <h2 style="font-size: 16px; margin: 0 0 12px 0;">Reporting Vulnerabilities</h2>
-        <p style="margin: 0; font-size: 14px; color: var(--text-secondary, #94a3b8);">To report a vulnerability responsibly, email <a href="mailto:kuracode-security@proton.me" style="color: #00b96c;">kuracode-security@proton.me</a>. Initial triage within 48 hours.</p>
+        <p style="margin: 0; font-size: 14px; color: var(--text-secondary, #94a3b8);">To report a vulnerability responsibly, email <a href="mailto:talk2sahinur@gmail.com" style="color: #00b96c;">talk2sahinur@gmail.com</a>.</p>
       </section>
     `,
   },

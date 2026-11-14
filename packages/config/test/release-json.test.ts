@@ -24,13 +24,13 @@ describe("Release Feed Integrity (shared/contracts/release-json.md)", () => {
     expect(release.changelogUrl).toBe("https://app.genioussonu.me/changelog");
   });
 
-  it("enforces honest store status: only 'available' when url is populated, otherwise 'coming-soon'", () => {
+  it("enforces honest store status: only 'available' when url is populated, otherwise 'unlisted'", () => {
     const feed = buildReleaseFeed();
     for (const [_store, statusObj] of Object.entries(feed.stores)) {
       if (statusObj.status === "available") {
         expect(statusObj.url).toMatch(/^https:\/\//);
       } else {
-        expect(statusObj.status).toBe("coming-soon");
+        expect(statusObj.status).toBe("unlisted");
         expect(statusObj.url).toBeNull();
       }
     }

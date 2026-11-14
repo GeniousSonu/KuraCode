@@ -111,7 +111,6 @@ export default function App() {
     }
     return [
       { id: 'ws_personal', name: 'Personal Space', isPersonal: true, ownerId: 'current' },
-      { id: 'ws_team', name: 'Team Workspace', isPersonal: false, ownerId: 'current' },
     ];
   });
   const [showWorkspaceModal, setShowWorkspaceModal] = useState(false);

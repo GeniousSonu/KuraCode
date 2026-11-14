@@ -5,8 +5,9 @@
 - **Short Description (max 100 chars):**
   Capture, clean, and organize code from any website with source context intact.
 - **Category:** Developer tools
-- **Support Contact URL:** https://www.genioussonu.me/extensions/kuracode
-- **Privacy Policy URL:** https://www.genioussonu.me/extensions/kuracode/privacy
+- **Support Contact URL:** https://app.genioussonu.me/support
+- **Support Email:** talk2sahinur@gmail.com
+- **Privacy Policy URL:** https://app.genioussonu.me/privacy
 
 ---
 

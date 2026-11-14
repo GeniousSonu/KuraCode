@@ -13,9 +13,9 @@ Before contacting support, check the official documentation:
 ---
 
 ## 2. Technical Support & Inquiries
-- **Bug Reports & Site Adapter Failures:** If a code block on a website fails to clean or capture properly, email our engineering team detailing your browser, OS, and URL.
+- **Bug Reports & Site Adapter Failures:** If a code block on a website fails to clean or capture properly, email support detailing your browser, OS, and URL.
 - **Feature Requests:** Suggest improvements or workflow integrations directly to our team.
-- **Direct Email:** Contact `support@genioussonu.me` or `sahinur.islam@outlook.com`. Response timeline is typically within 48 hours.
+- **Direct Email:** Contact `talk2sahinur@gmail.com`. Include browser name, extension version, and steps to reproduce.
 
 ---
 

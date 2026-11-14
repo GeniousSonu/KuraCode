@@ -33,7 +33,7 @@ FEATURES
 Dear Mozilla Add-on Reviewer:
 
 Build and Source Verification:
-- All source code is completely open and build instructions are provided in SOURCE_BUILD_INSTRUCTIONS.md inside the attached source zip file (kuracode-source-0.1.0.zip).
+- All source code is open and reproducible build instructions are provided in SOURCE_BUILD_INSTRUCTIONS.md inside the attached source zip file (kuracode-source-0.4.0.zip).
 - The package is bundled with standard esbuild into IIFE format to comply with WebExtension standards.
 - No obfuscated or encrypted code is present.
 - Zero remote scripts are executed.

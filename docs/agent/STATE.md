@@ -37,3 +37,9 @@
    - Canonical version bumped to `v0.4.0` across all workspace packages and manifests.
    - Release packages created in `release/`: Chrome, Edge, Firefox zips, clean AMO source zip, CycloneDX SBOM, and `SHA256SUMS.txt`.
    - `SOURCE_BUILD_INSTRUCTIONS.md` verified and updated for Mozilla reviewers.
+7. **Content Truth & Support Unification (`TASK CONTENT-TRUTH-001`)**:
+   - Unified ONE support/security/privacy contact: `talk2sahinur@gmail.com` across all site pages, emails, docs, `.well-known/security.txt`, and store listings.
+   - Removed all banned placeholder text, "coming soon" states, "Safari: Planned", and hype adjectives.
+   - Removed pre-seeded team workspaces and local dummy emails (`me@device.local`); fresh installs start 100% empty.
+   - Built and integrated automated scanner `scripts/scan-content-truth.ts` (`pnpm test:content-truth`).
+   - Purged stale zip archives from `packages/web/public/downloads/`; updated `DownloadPage.tsx` with dynamic SHA256 hashes.

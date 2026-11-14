@@ -53,7 +53,7 @@ linux:
         - x64
   category: Development;Utility;
   icon: ../../brand/generated/web/pwa-512.png
-  maintainer: KuraCode Team <support@genioussonu.me>
+  maintainer: KuraCode Team <talk2sahinur@gmail.com>
   synopsis: Offline-first code snippet manager and workspace companion
   description: Capture code from any page, format cleanly, search instantly across 50k+ snippets, and sync securely across devices.
 

@@ -6,6 +6,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { execSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { getAppUrls } from "../packages/config/src/index.ts";
 
@@ -28,18 +29,28 @@ export interface ReleaseFeed {
     firefox: string;
   };
   stores: {
-    chrome: { status: "available" | "coming-soon" | "planned"; url: string | null };
-    edge: { status: "available" | "coming-soon" | "planned"; url: string | null };
-    firefox: { status: "available" | "coming-soon" | "planned"; url: string | null };
+    chrome: { status: "available" | "unlisted"; url: string | null };
+    edge: { status: "available" | "unlisted"; url: string | null };
+    firefox: { status: "available" | "unlisted"; url: string | null };
   };
   changelogUrl: string;
+}
+
+function getReleasedAt(): string {
+  try {
+    const out = execSync("git log -1 --format=%cI", { encoding: "utf8" }).trim();
+    if (out) return new Date(out).toISOString();
+  } catch {
+    // fallback
+  }
+  return new Date().toISOString();
 }
 
 export function buildReleaseFeed(): ReleaseFeed {
   return {
     product: "KuraCode",
-    version: pkg.version || "0.3.0",
-    releasedAt: "2026-11-09T00:00:00Z",
+    version: pkg.version || "0.4.0",
+    releasedAt: getReleasedAt(),
     minBrowser: {
       chrome: manifest.minimum_chrome_version || "114",
       edge: "114",
@@ -47,15 +58,15 @@ export function buildReleaseFeed(): ReleaseFeed {
     },
     stores: {
       chrome: {
-        status: "coming-soon",
+        status: "unlisted",
         url: null,
       },
       edge: {
-        status: "coming-soon",
+        status: "unlisted",
         url: null,
       },
       firefox: {
-        status: "coming-soon",
+        status: "unlisted",
         url: null,
       },
     },
@@ -81,4 +92,3 @@ function main() {
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   main();
 }
-

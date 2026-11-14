@@ -1,7 +1,7 @@
 {
   "product": "KuraCode",
   "version": "0.4.0",
-  "releasedAt": "2026-11-09T00:00:00Z",
+  "releasedAt": "2026-11-14T12:52:59.000Z",
   "minBrowser": {
     "chrome": "114",
     "edge": "114",
@@ -9,15 +9,15 @@
   },
   "stores": {
     "chrome": {
-      "status": "coming-soon",
+      "status": "unlisted",
       "url": null
     },
     "edge": {
-      "status": "coming-soon",
+      "status": "unlisted",
       "url": null
     },
     "firefox": {
-      "status": "coming-soon",
+      "status": "unlisted",
       "url": null
     }
   },

@@ -234,6 +234,19 @@ Reconciles the owner's domain plan for extensions and plugin download marketplac
   5. *Streaming & Re-render Stability*: Frame-aligned debouncing during streaming tokens; WeakMap block tracking prevents duplicate injections.
   6. *User Controls*: Added global setting (Hover only / Always / Off) and per-site disable switch reachable via popup and context menu. Zero permission changes.
 
+---
+
+### Decision D-023: Content Truth, Support Email Unification & Clean State Enforcement (TASK CONTENT-TRUTH-001)
+
+- **Date**: 2026-11-14T19:25:00Z
+- **Context**: In accordance with TASK CONTENT-TRUTH-001, any placeholder text, unverified roadmap promises ("Coming soon", "Safari: Planned"), hype language, non-canonical support emails, and pre-seeded client state were completely eliminated.
+- **Principles & Invariants**:
+  1. *Unified Support Contact*: `talk2sahinur@gmail.com` is established as the ONE and only support, security, privacy, and abuse email address across the web app, extension, documentation, security disclosures, and store listings.
+  2. *Zero Placeholders & Hype*: Strict automated CI gate (`scripts/scan-content-truth.ts`) bans `lorem`, `ipsum`, `coming soon`, `stay tuned`, `TBD`, `TBC`, `supercharge`, `game-changing`, `cutting-edge`, and unverified response time promises ("within 48 hours").
+  3. *Zero Pre-Loaded State*: Fresh sessions start with 0 snippets, 0 tags, 0 mock members, and a single empty Personal Space. Removed seeded Team Workspace from `App.tsx`.
+  4. *Cryptographic Verification*: `DownloadPage.tsx` directly renders real SHA256 checksums from `checksums.json`, eliminating hardcoded hashes. Store rows displaying unverified listings are removed until live with 200 HTTP status. Stale archive zips in `public/downloads/` purged.
+
+
 
 
 

@@ -1,6 +1,9 @@
 import type { PublicConfig } from "./schema.ts";
 
+export const SUPPORT_EMAIL = "talk2sahinur@gmail.com";
+
 export interface AppUrls {
+  supportEmail: string;
   appBaseUrl: string;
   hubBaseUrl: string;
   apiBaseUrl: string;
@@ -85,6 +88,7 @@ export function getAppUrls(config?: Partial<PublicConfig>): AppUrls {
   ).replace(/\/$/, "");
 
   return {
+    supportEmail: SUPPORT_EMAIL,
     appBaseUrl: appBase,
     hubBaseUrl: hubBase,
     apiBaseUrl: apiBase,

@@ -151,15 +151,38 @@ console.info(`  ✓ Checksums:     SHA256SUMS.txt (${checksumLines.length} files
 // 7. Sync tester downloads to packages/web/public/downloads/
 const webPublicDownloads = path.join(root, "packages/web/public/downloads");
 await mkdir(webPublicDownloads, { recursive: true });
+
+// Remove any stale zips in packages/web/public/downloads/
+const existingDownloads = await fs.promises.readdir(webPublicDownloads);
+for (const f of existingDownloads) {
+  if (f.endsWith(".zip") && !f.includes(`-${version}.zip`)) {
+    await fs.promises.unlink(path.join(webPublicDownloads, f));
+  }
+}
+
 fs.copyFileSync(chromeZip, path.join(webPublicDownloads, `kuracode-chrome-${version}.zip`));
 fs.copyFileSync(edgeZip, path.join(webPublicDownloads, `kuracode-edge-${version}.zip`));
 fs.copyFileSync(firefoxZip, path.join(webPublicDownloads, `kuracode-firefox-${version}.zip`));
+
+const chromeHash = sha256File(chromeZip);
+const edgeHash = sha256File(edgeZip);
+const firefoxHash = sha256File(firefoxZip);
+
 const testerChecksums = [
-  `${sha256File(chromeZip)}  kuracode-chrome-${version}.zip`,
-  `${sha256File(edgeZip)}  kuracode-edge-${version}.zip`,
-  `${sha256File(firefoxZip)}  kuracode-firefox-${version}.zip`,
+  `${chromeHash}  kuracode-chrome-${version}.zip`,
+  `${edgeHash}  kuracode-edge-${version}.zip`,
+  `${firefoxHash}  kuracode-firefox-${version}.zip`,
 ].join("\n") + "\n";
 await writeFile(path.join(webPublicDownloads, "SHA256SUMS.txt"), testerChecksums, "utf8");
-console.info(`  ✓ Web Downloads: Synced tester zips and SHA256SUMS.txt to web/public/downloads/`);
+
+// Write dynamic checksums for the web client
+const checksumsJson = {
+  chrome: chromeHash,
+  edge: edgeHash,
+  firefox: firefoxHash,
+};
+await writeFile(path.join(root, "packages/web/src/checksums.json"), JSON.stringify(checksumsJson, null, 2) + "\n", "utf8");
+
+console.info(`  ✓ Web Downloads: Synced tester zips, SHA256SUMS.txt, and checksums.json`);
 
 console.info(`\n[package] All release artifacts generated cleanly in release/\n`);

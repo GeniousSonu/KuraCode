@@ -43,6 +43,7 @@ const rootPkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf
 const extPkg = JSON.parse(fs.readFileSync(path.join(ROOT, "packages/extension/package.json"), "utf8"));
 const chromeManifest = JSON.parse(fs.readFileSync(path.join(ROOT, "packages/extension/manifest.json"), "utf8"));
 const ffManifest = JSON.parse(fs.readFileSync(path.join(ROOT, "packages/extension/manifest.firefox.json"), "utf8"));
+const edgeManifest = JSON.parse(fs.readFileSync(path.join(ROOT, "packages/extension/manifest.edge.json"), "utf8"));
 
 if (extPkg.version !== rootPkg.version) {
   error(`Extension package version (${extPkg.version}) does not match root (${rootPkg.version})`);
@@ -52,10 +53,11 @@ if (extPkg.version !== rootPkg.version) {
 
 // 2. Manifest Schema & Security Checks
 console.info("\n2. Manifest Security & Compliance Checks...");
-for (const [name, m] of Object.entries({ Chrome: chromeManifest, Firefox: ffManifest })) {
+for (const [name, m] of Object.entries({ Chrome: chromeManifest, Firefox: ffManifest, Edge: edgeManifest })) {
   if (m.manifest_version !== 3) error(`${name} manifest_version is not 3`);
   if (!m.name || !m.version || !m.description) error(`${name} missing standard metadata`);
   if (!m.icons?.["128"]) error(`${name} missing 128px icon`);
+  if ("key" in m) error(`${name} manifest contains forbidden 'key' field`);
   success(`${name} manifest has valid core structure`);
 }
 

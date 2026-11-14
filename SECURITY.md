@@ -5,8 +5,8 @@ Security fixes are provided for the latest production release branch:
 
 | Version | Supported          |
 | :------ | :----------------- |
-| 0.3.x   | :white_check_mark: |
-| < 0.3   | :x:                |
+| 0.4.x   | :white_check_mark: |
+| < 0.4   | :x:                |
 
 ---
 
@@ -16,20 +16,12 @@ We take the security of KuraCode very seriously. If you believe you have discove
 
 Please report vulnerabilities directly and privately:
 
-**Email Security Team:**  
-Send an encrypted or private email to:  
-`kuracode-security@proton.me` or `support@genioussonu.me` with:
+**Email Security:**  
+Send an email to: `talk2sahinur@gmail.com` with:
 - Description of the potential vulnerability
 - Step-by-step reproduction instructions or proof of concept (PoC)
 - Affected browser, extension version, and operating system
 - Any proposed remediation
-
----
-
-## Response Timeline
-- **Initial acknowledgment:** within 48 hours
-- **Assessment and triage:** within 5 business days
-- **Fix and disclosure schedule:** coordinated release following responsible disclosure principles.
 
 ---
 

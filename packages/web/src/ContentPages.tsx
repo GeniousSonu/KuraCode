@@ -1,9 +1,9 @@
 import React from 'react';
-import { getAppUrls } from '@kuracode/config/urls';
+import { getAppUrls, SUPPORT_EMAIL } from '@kuracode/config/urls';
 import { WEB_APP_VERSION } from './version';
 
 const appUrls = getAppUrls();
-const supportEmail = `support@${new URL(appUrls.appBaseUrl).hostname.replace(/^app\./, '')}`;
+const supportEmail = SUPPORT_EMAIL;
 
 interface PageProps {
   onNavigate: (path: string) => void;
@@ -301,7 +301,7 @@ export const DocsPage: React.FC<PageProps> = ({ onNavigate }) => {
                   Install the Browser Extension (Optional but Recommended)
                 </h3>
                 <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary, #94a3b8)' }}>
-                  Head to <span onClick={() => onNavigate('/download')} style={{ color: '#00b96c', cursor: 'pointer', textDecoration: 'underline' }}>Get Extension</span> to install KuraCode on Chrome, Edge, or Firefox. This unlocks instant inline buttons on code blocks and global keyboard capture.
+                  Head to <span onClick={() => onNavigate('/download')} style={{ color: '#00b96c', cursor: 'pointer', textDecoration: 'underline' }}>Get Extension</span> to install KuraCode on Chrome, Edge, or Firefox. This enables instant inline buttons on code blocks and global keyboard capture.
                 </p>
               </div>
             </div>
@@ -570,7 +570,7 @@ export const ChangelogPage: React.FC<PageProps> = ({ onNavigate }) => {
               <strong>Standalone Vercel API Backend:</strong> Deployed `kuracode-api` with pre-bundled ES modules for rock-solid RFC 8628 authentication and health checks.
             </li>
             <li>
-              <strong>Dynamic Health Handlers:</strong> Replaced static placeholders with true dynamic `/healthz` clock and live `/readyz` Supabase dependency status checks.
+              <strong>Dynamic Health Handlers:</strong> Replaced static responses with true dynamic `/healthz` clock and live `/readyz` Supabase dependency status checks.
             </li>
           </ul>
         </section>
@@ -592,7 +592,7 @@ export const ChangelogPage: React.FC<PageProps> = ({ onNavigate }) => {
           </p>
           <ul style={{ margin: 0, paddingLeft: 20, fontSize: 14, color: 'var(--text-secondary, #94a3b8)', display: 'flex', flexDirection: 'column', gap: 8 }}>
             <li>
-              <strong>Dual-Host Fallback Engine:</strong> Extension client probes `{appUrls.apiBaseUrl}` and seamlessly falls back to `{appUrls.appBaseUrl}`.
+              <strong>Dual-Host Fallback Engine:</strong> Extension client probes `{appUrls.apiBaseUrl}` and automatically falls back to `{appUrls.appBaseUrl}`.
             </li>
             <li>
               <strong>Client Connectivity Diagnostics:</strong> Built-in diagnostic export tool to inspect HTTP errors and network states.
@@ -844,9 +844,9 @@ export const SupportPage: React.FC<PageProps> = ({ onNavigate }) => {
             Contact Support
           </h2>
           <p style={{ margin: '0 0 16px 0', color: 'var(--text-secondary, #94a3b8)', fontSize: 14 }}>
-            Encountered a bug or have questions? Contact our engineering team directly:
+            Encountered a bug or have questions? Contact support directly:
           </p>
-          <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
+          <div style={{ display: 'flex', gap: 16, alignItems: 'center', marginBottom: 16 }}>
             <a
               href={`mailto:${supportEmail}`}
               style={{
@@ -862,9 +862,17 @@ export const SupportPage: React.FC<PageProps> = ({ onNavigate }) => {
             >
               Email {supportEmail}
             </a>
-            <span style={{ fontSize: 13, color: 'var(--text-secondary, #94a3b8)' }}>
-              Typical response time within 48 hours.
-            </span>
+          </div>
+          <div style={{ fontSize: 13, color: 'var(--text-secondary, #94a3b8)', lineHeight: 1.6 }}>
+            <p style={{ margin: '0 0 6px 0', fontWeight: 600, color: 'var(--text-primary, #f1f5f9)' }}>
+              What to include in a support report:
+            </p>
+            <ul style={{ margin: 0, paddingLeft: 20 }}>
+              <li>Browser name and version</li>
+              <li>KuraCode extension or web app version</li>
+              <li>Clear steps to reproduce the issue</li>
+              <li>Diagnostics file from Settings &gt; Diagnostics (redacted; never includes snippet code or secrets)</li>
+            </ul>
           </div>
         </section>
       </div>
@@ -989,7 +997,7 @@ export const SecurityPage: React.FC<PageProps> = ({ onNavigate }) => {
           </p>
           <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
             <a
-              href="mailto:kuracode-security@proton.me"
+              href={`mailto:${supportEmail}`}
               style={{
                 display: 'inline-block',
                 padding: '8px 18px',
@@ -1001,11 +1009,8 @@ export const SecurityPage: React.FC<PageProps> = ({ onNavigate }) => {
                 textDecoration: 'none',
               }}
             >
-              Email kuracode-security@proton.me
+              Email {supportEmail}
             </a>
-            <span style={{ fontSize: 13, color: 'var(--text-secondary, #94a3b8)' }}>
-              Initial response within 48 hours.
-            </span>
           </div>
         </section>
       </div>
@@ -1216,7 +1221,7 @@ export const WelcomePage: React.FC<PageProps> = ({ onNavigate }) => {
           }}
         >
           <h2 style={{ fontSize: 16, margin: '0 0 16px 0', color: 'var(--text-primary, #f1f5f9)' }}>
-            3 Steps to Supercharge Your Snippet Workflow
+            3 Steps to Set Up Your Snippet Workflow
           </h2>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             <div style={{ display: 'flex', gap: 16 }}>

@@ -304,7 +304,7 @@ export class WorkspaceManager {
         kind: "quick_share",
         targetId: code,
         title: `Quick-Share Package #${code}`,
-        subtitle: `Contains temporary shared snippet · Expires in 15m`,
+        subtitle: `Quick-share snippet · Expires in 15m`,
         expiresInMinutes: 15,
       };
     }

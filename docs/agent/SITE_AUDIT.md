@@ -34,7 +34,7 @@ All pages below are implemented as first-class routes inside `packages/web`, usi
 4. **`/changelog`:** Semantic release history from v0.3.0 through v0.3.4.
 5. **`/privacy`:** Privacy policy detailing local-first sandbox storage, zero background clipboard monitoring, and zero tracking.
 6. **`/terms`:** Terms of service and software licensing (MIT).
-7. **`/support`:** Support documentation, troubleshooting guide, and contact channels (`support@genioussonu.me`).
+7. **`/support`:** Support documentation, troubleshooting guide, and contact channels (`talk2sahinur@gmail.com`).
 8. **`/permissions`:** Explicit justifications for every browser extension permission requested.
 9. **`/security`:** Security vulnerability disclosure policy and local isolation guarantees.
 10. **`/data`:** User data rights, data portability (Markdown/JSON export), and permanent deletion procedures.

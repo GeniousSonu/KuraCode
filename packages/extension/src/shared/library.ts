@@ -2259,10 +2259,11 @@ export async function renderLibrary(
       try {
         const preview = workspaceMgr.previewCode(val);
         if (preview.kind === "workspace_invite") {
+          const session = await getAuthSession();
           const joinedWs = workspaceMgr.acceptInvite(val, {
-            id: "user-local",
-            email: "me@device.local",
-            name: "Me",
+            id: session?.user?.id || "user-local",
+            email: session?.user?.email || "",
+            name: session?.user?.name || "Local User",
           });
           await saveStoredWorkspace(joinedWs);
           backdrop.remove();
@@ -2338,10 +2339,11 @@ export async function renderLibrary(
       const name = inp?.value.trim();
       if (!name) return;
 
+      const session = await getAuthSession();
       const newWs = workspaceMgr.createWorkspace(name, {
-        id: "owner-me",
-        email: "me@device.local",
-        name: "Me",
+        id: session?.user?.id || "owner-me",
+        email: session?.user?.email || "",
+        name: session?.user?.name || "Local User",
       });
       await saveStoredWorkspace(newWs);
       closeModal();
