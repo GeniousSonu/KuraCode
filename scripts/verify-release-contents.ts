@@ -120,10 +120,31 @@ for (const zipName of targetZips) {
     // 3. Check for forbidden mock/test content in text files (GOLIVE-001 / HOTFIX-AUTH-001)
     if (/\.(js|html|json)$/i.test(entry)) {
       try {
-        const fileContent = execFileSync("unzip", ["-p", zipPath, entry], {
-          encoding: "utf8",
-          maxBuffer: 10 * 1024 * 1024,
-        });
+        let fileContent = "";
+        try {
+          fileContent = execFileSync("tar", ["-xOf", zipPath, entry], {
+            encoding: "utf8",
+            maxBuffer: 10 * 1024 * 1024,
+          });
+        } catch {
+          fileContent = execFileSync("unzip", ["-p", zipPath, entry], {
+            encoding: "utf8",
+            maxBuffer: 10 * 1024 * 1024,
+          });
+        }
+
+        if (entry === "manifest.json") {
+          try {
+            const manifestObj = JSON.parse(fileContent);
+            if (manifestObj.key) {
+              error(`Forbidden "key" field found in ${zipName} -> manifest.json (rejected by Edge Add-ons & Chrome Web Store validators)`);
+              zipErrors++;
+            }
+          } catch {
+            // ignore
+          }
+        }
+
         const contentRules = [
           { name: "Mock Identity (dev@kuracode.app)", regex: /dev@kuracode\.app/i },
           { name: "Mock Identity (sarah@kuracode.app)", regex: /sarah@kuracode\.app/i },
