@@ -21,8 +21,63 @@ export interface SyncStatusRecord {
   personalWorkspaceId?: string;
 }
 
+export interface SyncCheckpointRecord {
+  passed: boolean;
+  timestamp: number;
+  details?: string;
+}
+
+export interface ClientSyncDiagnostics {
+  extensionVersion: string;
+  state: string;
+  lastSyncedAt: number | null;
+  activeSnippetCount: number;
+  activeWorkspaceCount: number;
+  apiBase: string;
+  authenticated: boolean;
+  userIdHash: string | null;
+  personalWorkspaceId: string | null;
+  lastError: string | null;
+  checkpoints: Record<string, SyncCheckpointRecord>;
+  serverDiagnostics?: any;
+}
+
 const SYNC_STATUS_KEY = "kuracode.sync_status.v1";
+const SYNC_CHECKPOINTS_KEY = "kuracode.sync_checkpoints.v1";
 const SNIPPETS_STORAGE_KEY = "kuracode.snippets.v1";
+
+let inMemoryCheckpoints: Record<string, SyncCheckpointRecord> = {};
+
+async function recordCheckpoint(
+  id: "C1" | "C2" | "C3" | "C4" | "C10" | "C11" | "C12",
+  passed: boolean,
+  details?: string
+): Promise<void> {
+  inMemoryCheckpoints[id] = { passed, timestamp: Date.now(), details };
+  try {
+    if (typeof chrome !== "undefined" && chrome.storage?.local) {
+      await chrome.storage.local.set({ [SYNC_CHECKPOINTS_KEY]: inMemoryCheckpoints });
+    }
+  } catch {
+    // ignore
+  }
+}
+
+export async function getStoredCheckpoints(): Promise<Record<string, SyncCheckpointRecord>> {
+  try {
+    if (typeof chrome !== "undefined" && chrome.storage?.local) {
+      const data = (await chrome.storage.local.get(SYNC_CHECKPOINTS_KEY)) as Record<string, unknown>;
+      const record = data[SYNC_CHECKPOINTS_KEY] as Record<string, SyncCheckpointRecord> | undefined;
+      if (record) {
+        inMemoryCheckpoints = { ...inMemoryCheckpoints, ...record };
+        return inMemoryCheckpoints;
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return inMemoryCheckpoints;
+}
 
 export async function getSyncStatus(): Promise<SyncStatusRecord> {
   try {
@@ -75,6 +130,7 @@ export async function executeBidirectionalSync(): Promise<{
 }> {
   const session = await getAuthSession();
   if (!session || !session.accessToken || !session.user?.id) {
+    await recordCheckpoint("C2", false, "Not signed in: no active session");
     await saveSyncStatus({
       state: "local_only",
       lastSyncedAt: null,
@@ -83,6 +139,8 @@ export async function executeBidirectionalSync(): Promise<{
     });
     return { success: false, syncedCount: 0, error: "Not signed in" };
   }
+
+  await recordCheckpoint("C2", true, `Session valid for user: ${session.user.id.slice(0, 8)}...`);
 
   const userId = session.user.id;
   const personalWsId = getPersonalWorkspaceId(userId);
@@ -96,9 +154,14 @@ export async function executeBidirectionalSync(): Promise<{
   });
 
   try {
-    // 1. Get current local snippets and workspaces
+    // 1. Get current local snippets and workspaces (C1)
     const localSnippets = await listAllSnippets();
     const localWorkspaces = await listStoredWorkspaces();
+    await recordCheckpoint(
+      "C1",
+      true,
+      `Local store read: ${localSnippets.length} snippets, ${localWorkspaces.length} workspaces`
+    );
 
     // Map any unassigned or null workspace to personal workspace ID
     const normalizedLocalSnippets = localSnippets.map((s) => ({
@@ -106,7 +169,7 @@ export async function executeBidirectionalSync(): Promise<{
       workspaceId: s.workspaceId || personalWsId,
     }));
 
-    // 2. Push local state (both snippets and workspaces) to server
+    // 2. Push local state (both snippets and workspaces) to server (C3, C4)
     const pushPayload = {
       snippets: normalizedLocalSnippets,
       workspaces: localWorkspaces.map((w) => ({
@@ -119,6 +182,7 @@ export async function executeBidirectionalSync(): Promise<{
       })),
     };
 
+    await recordCheckpoint("C3", true, `Pushing to ${host}/api/sync/push`);
     const pushRes = await fetch(`${host}/api/sync/push`, {
       method: "POST",
       headers: {
@@ -131,9 +195,12 @@ export async function executeBidirectionalSync(): Promise<{
 
     if (pushRes.ok) {
       setLastSuccessfulApiBase(host);
+      await recordCheckpoint("C4", true, `Push accepted (HTTP ${pushRes.status})`);
+    } else {
+      await recordCheckpoint("C4", false, `Push rejected (HTTP ${pushRes.status})`);
     }
 
-    // 3. Pull remote state from server
+    // 3. Pull remote state from server (C10)
     const pullRes = await fetch(`${host}/api/sync/pull`, {
       method: "GET",
       headers: {
@@ -143,6 +210,7 @@ export async function executeBidirectionalSync(): Promise<{
     });
 
     if (!pullRes.ok) {
+      await recordCheckpoint("C10", false, `Pull failed (HTTP ${pullRes.status})`);
       throw new Error(`Sync pull failed with HTTP ${pullRes.status}`);
     }
 
@@ -150,6 +218,11 @@ export async function executeBidirectionalSync(): Promise<{
     const pullData = await pullRes.json();
     const remoteSnippets: any[] = Array.isArray(pullData.snippets) ? pullData.snippets : [];
     const remoteWorkspaces: any[] = Array.isArray(pullData.workspaces) ? pullData.workspaces : [];
+    await recordCheckpoint(
+      "C10",
+      true,
+      `Pull accepted: ${remoteSnippets.length} snippets, ${remoteWorkspaces.length} workspaces`
+    );
 
     // 4. Merge Workspaces
     const wsMap = new Map<string, Workspace>();
@@ -199,7 +272,7 @@ export async function executeBidirectionalSync(): Promise<{
     const mergedWorkspaces = Array.from(wsMap.values());
     await saveAllStoredWorkspaces(mergedWorkspaces);
 
-    // 5. Merge remote snippets with local store (newer updatedAt wins)
+    // 5. Merge remote snippets with local store (newer updatedAt wins) (C11)
     const localMap = new Map<string, Snippet>();
     for (const s of normalizedLocalSnippets) {
       localMap.set(s.id, s);
@@ -243,6 +316,7 @@ export async function executeBidirectionalSync(): Promise<{
     if (typeof chrome !== "undefined" && chrome.storage?.local) {
       await chrome.storage.local.set({ [SNIPPETS_STORAGE_KEY]: mergedSnippets });
     }
+    await recordCheckpoint("C11", true, `Merged ${mergedSnippets.length} total snippets`);
 
     const activeCount = mergedSnippets.filter((s) => !s.deletedAt).length;
 
@@ -254,6 +328,7 @@ export async function executeBidirectionalSync(): Promise<{
       personalWorkspaceId: personalWsId,
       errorMessage: null,
     });
+    await recordCheckpoint("C12", true, `Sync state committed: ${activeCount} active snippets`);
 
     return {
       success: true,
@@ -270,4 +345,70 @@ export async function executeBidirectionalSync(): Promise<{
     });
     return { success: false, syncedCount: 0, error: err.message };
   }
+}
+
+/**
+ * Diagnostics collector for Extension Options and Sync Doctor.
+ * Content-free: NEVER includes code, titles, or secret strings.
+ */
+export async function getSyncDiagnostics(): Promise<ClientSyncDiagnostics> {
+  const status = await getSyncStatus();
+  const session = await getAuthSession();
+  const checkpoints = await getStoredCheckpoints();
+  const host = getSyncApiHost();
+  const snippets = await listAllSnippets();
+  const workspaces = await listStoredWorkspaces();
+
+  let serverDiagnostics: any = null;
+  if (session?.accessToken) {
+    try {
+      const res = await fetch(`${host}/api/sync/diagnostics`, {
+        headers: {
+          Authorization: `Bearer ${session.accessToken}`,
+          "X-KuraCode-Version": EXTENSION_VERSION,
+        },
+      });
+      if (res.ok) {
+        serverDiagnostics = await res.json();
+      }
+    } catch {
+      serverDiagnostics = { error: "Failed to reach /api/sync/diagnostics" };
+    }
+  }
+
+  const userId = session?.user?.id;
+  const userIdHash = userId
+    ? `usr_hash_${Array.from(userId).reduce((acc, char) => (acc << 5) - acc + char.charCodeAt(0), 0).toString(16)}`
+    : null;
+
+  return {
+    extensionVersion: EXTENSION_VERSION,
+    state: status.state,
+    lastSyncedAt: status.lastSyncedAt,
+    activeSnippetCount: snippets.filter((s) => !s.deletedAt).length,
+    activeWorkspaceCount: workspaces.filter((w) => !w.deletedAt).length,
+    apiBase: host,
+    authenticated: Boolean(session?.accessToken),
+    userIdHash,
+    personalWorkspaceId: status.personalWorkspaceId || null,
+    lastError: status.errorMessage || null,
+    checkpoints,
+    serverDiagnostics,
+  };
+}
+
+/**
+ * Copies sanitized sync diagnostics JSON to the user's clipboard and returns the JSON string.
+ */
+export async function copySyncDiagnostics(): Promise<string> {
+  const diag = await getSyncDiagnostics();
+  const json = JSON.stringify(diag, null, 2);
+  try {
+    if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(json);
+    }
+  } catch {
+    // ignore
+  }
+  return json;
 }

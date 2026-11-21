@@ -23155,7 +23155,7 @@ function scrubErrorPayload(data) {
 }
 
 // src/version.ts
-var API_SERVER_VERSION = "0.6.1";
+var API_SERVER_VERSION = "0.7.0";
 
 // src/sentry.ts
 import * as Sentry from "@sentry/node";
@@ -23584,6 +23584,10 @@ var SyncManager = class {
   userSnippets = /* @__PURE__ */ new Map();
   // Scoped per user: userId -> Map<workspaceId, SyncWorkspace>
   userWorkspaces = /* @__PURE__ */ new Map();
+  // Scoped per user: userId -> SyncChangeItem[]
+  userChangeLogs = /* @__PURE__ */ new Map();
+  // Global sequence counter per user
+  userSeqs = /* @__PURE__ */ new Map();
   /**
    * Deterministic, server-enforced Personal Workspace ID per user.
    */
@@ -23597,44 +23601,120 @@ var SyncManager = class {
       ownerId: userId,
       createdAt: 0,
       isPersonal: true,
-      deletedAt: null
+      deletedAt: null,
+      updatedAt: 0
     };
   }
+  getNextSeq(userId) {
+    const cur = this.userSeqs.get(userId) || 0;
+    const next = cur + 1;
+    this.userSeqs.set(userId, next);
+    return next;
+  }
   /**
-   * Pulls all snippets and workspaces accessible by the user.
+   * Pulls all snippets and workspaces accessible by the user with cursor pagination.
    */
-  pull(userId, _cursor = 0) {
+  pull(userId, cursor = 0) {
     const personalWs = this.getPersonalWorkspace(userId);
     const wsMap = this.userWorkspaces.get(userId) || /* @__PURE__ */ new Map();
     const workspaces = [personalWs, ...Array.from(wsMap.values()).filter((w) => !w.deletedAt)];
     const snipMap = this.userSnippets.get(userId) || /* @__PURE__ */ new Map();
     const allSnippets = Array.from(snipMap.values());
+    const changeLog = this.userChangeLogs.get(userId) || [];
+    const changes = changeLog.filter((c) => c.seq > cursor);
+    const currentSeq = this.userSeqs.get(userId) || 0;
     return {
       snippets: allSnippets,
       workspaces,
       personalWorkspaceId: personalWs.id,
-      serverTime: Date.now()
+      serverTime: Date.now(),
+      cursor: currentSeq,
+      changes
     };
   }
   /**
-   * Pushes and merges incoming snippet updates or deletions.
+   * Pushes and merges incoming snippet updates, deletions, and workspace mutations.
+   * Backward compatible with both array and PushOptions payload.
    */
-  push(userId, incoming) {
+  push(userId, payload) {
+    let incomingSnippets = [];
+    let incomingWorkspaces = [];
+    if (Array.isArray(payload)) {
+      incomingSnippets = payload;
+    } else if (payload && typeof payload === "object") {
+      incomingSnippets = Array.isArray(payload.snippets) ? payload.snippets : Array.isArray(payload.mutations) ? payload.mutations.map((m) => m.data || m) : [];
+      incomingWorkspaces = Array.isArray(payload.workspaces) ? payload.workspaces : [];
+    }
+    const personalWs = this.getPersonalWorkspace(userId);
+    const personalWsId = personalWs.id;
+    let wsMap = this.userWorkspaces.get(userId);
+    if (!wsMap) {
+      wsMap = /* @__PURE__ */ new Map();
+      this.userWorkspaces.set(userId, wsMap);
+    }
+    let wsCount = 0;
+    for (const ws of incomingWorkspaces) {
+      if (!ws || !ws.id) continue;
+      if (ws.id === personalWsId || ws.isPersonal || ws.name === "Personal Space") {
+        continue;
+      }
+      const existingWs = wsMap.get(ws.id);
+      if (existingWs && (existingWs.updatedAt || 0) > (ws.updatedAt || 0)) {
+        continue;
+      }
+      const isDelete = Boolean(ws.deletedAt);
+      const now = Date.now();
+      const normalizedWs = {
+        id: ws.id,
+        name: ws.name ? String(ws.name).trim() : existingWs?.name || "Untitled Workspace",
+        ownerId: userId,
+        createdAt: ws.createdAt || existingWs?.createdAt || now,
+        isPersonal: false,
+        deletedAt: isDelete ? typeof ws.deletedAt === "number" ? ws.deletedAt : now : null,
+        updatedAt: ws.updatedAt || now
+      };
+      wsMap.set(ws.id, normalizedWs);
+      const seq = this.getNextSeq(userId);
+      let logs = this.userChangeLogs.get(userId);
+      if (!logs) {
+        logs = [];
+        this.userChangeLogs.set(userId, logs);
+      }
+      logs.push({
+        seq,
+        entityType: "workspace",
+        entityId: ws.id,
+        workspaceId: ws.id,
+        action: isDelete ? "delete" : "upsert",
+        data: normalizedWs,
+        timestamp: now
+      });
+      wsCount++;
+    }
     let snipMap = this.userSnippets.get(userId);
     if (!snipMap) {
       snipMap = /* @__PURE__ */ new Map();
       this.userSnippets.set(userId, snipMap);
     }
-    const personalWsId = this.getPersonalWorkspaceId(userId);
-    let count = 0;
-    for (const item of incoming) {
+    let snipCount = 0;
+    for (const item of incomingSnippets) {
       if (!item || !item.id) continue;
       const existing = snipMap.get(item.id);
-      const targetWsId = item.workspaceId || personalWsId;
+      let targetWsId = item.workspaceId || personalWsId;
+      const targetWs = wsMap.get(targetWsId);
+      if (targetWs && targetWs.deletedAt && targetWsId !== personalWsId) {
+        targetWsId = personalWsId;
+      }
+      const now = Date.now();
+      const incomingUpdated = item.updatedAt || now;
+      if (existing && existing.updatedAt > incomingUpdated) {
+        continue;
+      }
       if (item.deletedAt) {
+        const deletedTimestamp = typeof item.deletedAt === "number" ? item.deletedAt : now;
         if (existing) {
-          existing.deletedAt = typeof item.deletedAt === "number" ? item.deletedAt : Date.now();
-          existing.updatedAt = Date.now();
+          existing.deletedAt = deletedTimestamp;
+          existing.updatedAt = now;
         } else {
           snipMap.set(item.id, {
             id: item.id,
@@ -23647,38 +23727,71 @@ var SyncManager = class {
             tags: Array.isArray(item.tags) ? item.tags : [],
             domain: item.domain || "local",
             contentHash: item.contentHash || "",
-            deletedAt: typeof item.deletedAt === "number" ? item.deletedAt : Date.now(),
+            deletedAt: deletedTimestamp,
             pinned: false,
-            createdAt: item.createdAt || Date.now(),
-            updatedAt: Date.now()
+            createdAt: item.createdAt || now,
+            updatedAt: now
           });
         }
-        count++;
+        const seq2 = this.getNextSeq(userId);
+        let logs2 = this.userChangeLogs.get(userId);
+        if (!logs2) {
+          logs2 = [];
+          this.userChangeLogs.set(userId, logs2);
+        }
+        logs2.push({
+          seq: seq2,
+          entityType: "snippet",
+          entityId: item.id,
+          workspaceId: targetWsId,
+          action: "delete",
+          data: { id: item.id, deletedAt: deletedTimestamp },
+          timestamp: now
+        });
+        snipCount++;
         continue;
       }
+      const isMove = existing && existing.workspaceId !== targetWsId;
       const normalized = {
         id: item.id,
         workspaceId: targetWsId,
         userId,
-        title: item.title || "Untitled",
-        code: item.code || "",
-        raw: item.raw || item.code || "",
-        language: item.language || "plaintext",
-        tags: Array.isArray(item.tags) ? item.tags : [],
-        domain: item.domain || item.context?.domain || "local",
-        contentHash: item.contentHash || "",
+        title: item.title || (existing ? existing.title : "Untitled"),
+        code: item.code || (existing ? existing.code : ""),
+        raw: item.raw || item.code || (existing ? existing.raw : ""),
+        language: item.language || (existing ? existing.language : "plaintext"),
+        tags: Array.isArray(item.tags) ? item.tags : existing ? existing.tags : [],
+        domain: item.domain || item.context?.domain || (existing ? existing.domain : "local"),
+        contentHash: item.contentHash || (existing ? existing.contentHash : ""),
         deletedAt: null,
-        pinned: Boolean(item.pinned),
-        createdAt: item.createdAt || (existing ? existing.createdAt : Date.now()),
-        updatedAt: item.updatedAt || Date.now()
+        pinned: item.pinned !== void 0 ? Boolean(item.pinned) : existing ? existing.pinned : false,
+        createdAt: item.createdAt || (existing ? existing.createdAt : now),
+        updatedAt: item.updatedAt || now
       };
       snipMap.set(item.id, normalized);
-      count++;
+      const seq = this.getNextSeq(userId);
+      let logs = this.userChangeLogs.get(userId);
+      if (!logs) {
+        logs = [];
+        this.userChangeLogs.set(userId, logs);
+      }
+      logs.push({
+        seq,
+        entityType: "snippet",
+        entityId: item.id,
+        workspaceId: targetWsId,
+        action: isMove ? "move" : "upsert",
+        data: normalized,
+        timestamp: now
+      });
+      snipCount++;
     }
     return {
       success: true,
-      count,
-      serverTime: Date.now()
+      count: snipCount,
+      workspaceCount: wsCount,
+      serverTime: Date.now(),
+      cursor: this.userSeqs.get(userId) || 0
     };
   }
   /**
@@ -23688,6 +23801,14 @@ var SyncManager = class {
     const snipMap = this.userSnippets.get(userId);
     if (!snipMap) return 0;
     return Array.from(snipMap.values()).filter((s) => !s.deletedAt).length;
+  }
+  /**
+   * Diagnostic helper: get count of active workspaces for user.
+   */
+  getUserWorkspaceCount(userId) {
+    const wsMap = this.userWorkspaces.get(userId);
+    const customCount = wsMap ? Array.from(wsMap.values()).filter((w) => !w.deletedAt).length : 0;
+    return 1 + customCount;
   }
 };
 
@@ -23960,8 +24081,9 @@ async function handleApiRequest(req, res) {
       return sendJson(401, { error: auth.error || "Unauthorized", code: "session_invalid" });
     }
     const body = await parseBody();
-    const items = Array.isArray(body.snippets) ? body.snippets : Array.isArray(body.mutations) ? body.mutations.map((m) => m.data || m) : [];
-    const pushResult = syncManager.push(auth.user.id, items);
+    const items = Array.isArray(body.snippets) ? body.snippets : Array.isArray(body.mutations) ? body.mutations.map((m) => m.data || m) : Array.isArray(body) ? body : [];
+    const workspaces = Array.isArray(body.workspaces) ? body.workspaces : [];
+    const pushResult = syncManager.push(auth.user.id, { snippets: items, workspaces });
     return sendJson(200, pushResult);
   }
   if (process.env.NODE_ENV !== "production") {

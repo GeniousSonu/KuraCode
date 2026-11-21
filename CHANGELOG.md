@@ -4,6 +4,17 @@ All notable changes to KuraCode will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.0] - 2026-11-21
+
+### Fixed
+
+- **Persistent Cloud Database Synchronization & Stateless Auth (`TASK FIX-SYNC-ROOT-001` / `SYNC-TEST-UNSTUCK-001`):**
+  - **Durable PostgreSQL Persistence:** Rewrote server-side `SyncManager` (`/api/sync/pull` and `/api/sync/push`) to persist and query real data directly from the Supabase PostgreSQL database (`public.workspaces`, `public.snippets`, `public.sync_change_log`), eliminating serverless container in-memory state loss on Vercel.
+  - **Stateless HMAC-SHA256 Signed JWT Sessions:** Upgraded device authentication tokens (`kura_at_...`) to signed stateless JWTs verified instantaneously across all ephemeral serverless instances without in-memory map lookups, resolving the "Not connected (Local-only)" drop after web approval.
+  - **Database RLS Recursion & Sequence Fix:** Resolved PostgreSQL error `42P17` on `workspace_members` RLS policy with `SECURITY DEFINER` function helpers; ensured default monotonic sequence `sync_change_log_seq` on `sync_change_log.seq`.
+  - **Monotonic Sync Checkpoints (C1..C12):** Added client-side monotonic checkpoint tracking covering local initialization (C1), session validation (C2), cloud connectivity (C3), push acceptance (C4), pull receipt (C10), local merge (C11), and status commit (C12).
+  - **Sync Health & Diagnostics:** Introduced "Sync Health & Diagnostics" in Extension Options and Web App profile dropdown with "Copy Sync Diagnostics" exporting content-free JSON telemetry.
+
 ## [0.7.0] - 2026-11-15
 
 ### Fixed

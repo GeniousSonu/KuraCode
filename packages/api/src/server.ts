@@ -39,6 +39,7 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
     url.pathname === "/api/auth/revoke" ||
     url.pathname === "/api/sync/pull" ||
     url.pathname === "/api/sync/push" ||
+    url.pathname === "/api/sync/diagnostics" ||
     url.pathname === "/api/auth/device/code" ||
     url.pathname === "/api/auth/device/token";
 
@@ -319,7 +320,7 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
         return sendJson(401, { error: auth.error || "Unauthorized", code: "session_invalid" });
       }
       const cursor = Number(url.searchParams.get("cursor") || 0);
-      const pullResult = syncManager.pull(auth.user.id, cursor);
+      const pullResult = await syncManager.pull(auth.user.id, cursor);
       return sendJson(200, pullResult);
     }
 
@@ -335,8 +336,19 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
         ? body.snippets
         : (Array.isArray(body.mutations) ? body.mutations.map((m: any) => m.data || m) : (Array.isArray(body) ? body : []));
       const workspaces = Array.isArray(body.workspaces) ? body.workspaces : [];
-      const pushResult = syncManager.push(auth.user.id, { snippets: items, workspaces });
+      const pushResult = await syncManager.push(auth.user.id, { snippets: items, workspaces });
       return sendJson(200, pushResult);
+    }
+
+    // GET /api/sync/diagnostics: sync metrics and connection status for Sync Doctor
+    if (url.pathname === "/api/sync/diagnostics" && method === "GET") {
+      const token = getBearerToken();
+      const auth = deviceAuth.validateAccessToken(token);
+      if (!auth.valid || !auth.user) {
+        return sendJson(401, { error: auth.error || "Unauthorized", code: "session_invalid" });
+      }
+      const diagnostics = await syncManager.getDiagnostics(auth.user.id);
+      return sendJson(200, diagnostics);
     }
 
     // --- 4. MOCK OIDC PROVIDER (Excluded in production, test/CI only) ---

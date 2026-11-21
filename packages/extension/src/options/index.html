@@ -360,6 +360,15 @@
 
         <div class="kura-setting-row">
           <div class="kura-setting-info">
+            <span class="kura-setting-label">Sync Health & Diagnostics</span>
+            <span class="kura-setting-desc" id="sync-diagnostics-summary">Monitors end-to-end sync checkpoints (C1–C12) and cloud connectivity</span>
+          </div>
+          <button type="button" class="kura-btn" id="btn-copy-sync-diagnostics">Copy Sync Diagnostics</button>
+        </div>
+        <div id="sync-diagnostics-details" style="display: none; padding: 10px 14px; background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); font-family: var(--font-code); font-size: 11px; white-space: pre-wrap; margin-bottom: 12px; color: var(--text-secondary); max-height: 200px; overflow-y: auto;"></div>
+
+        <div class="kura-setting-row">
+          <div class="kura-setting-info">
             <span class="kura-setting-label">Export Diagnostic Bundle</span>
             <span class="kura-setting-desc">Generates sanitized diagnostic telemetry (0 code contents) for troubleshooting</span>
           </div>

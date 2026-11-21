@@ -1,4 +1,5 @@
-import { randomBytes, createHash, timingSafeEqual } from "node:crypto";
+import { randomBytes, createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { redisSet } from "./redis.ts";
 
 export interface DeviceSession {
   deviceSessionId: string;
@@ -64,6 +65,36 @@ function base64Url(buf: Buffer): string {
     .replace(/\+/g, "-")
     .replace(/\//g, "_")
     .replace(/=+$/, "");
+}
+
+function getJwtSecret(): string {
+  return process.env.JWT_SECRET || process.env.ALTCHA_HMAC_KEY || "kuracode-dev-altcha-hmac-secret-key-32b";
+}
+
+export function mintJwtAccessToken(
+  user: { id: string; email: string; name?: string; provider?: string },
+  deviceId: string,
+  expiresAt: number
+): string {
+  const secret = getJwtSecret();
+  const header = base64Url(Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })));
+  const payload = base64Url(
+    Buffer.from(
+      JSON.stringify({
+        sub: user.id,
+        email: user.email,
+        name: user.name || user.email.split("@")[0],
+        provider: user.provider || "oauth",
+        deviceId,
+        iat: Math.floor(Date.now() / 1000),
+        exp: Math.floor(expiresAt / 1000),
+      })
+    )
+  );
+  const signature = base64Url(
+    createHmac("sha256", secret).update(`${header}.${payload}`).digest()
+  );
+  return `kura_at_${header}.${payload}.${signature}`;
 }
 
 export class DeviceAuthManager {
@@ -140,6 +171,8 @@ export class DeviceAuthManager {
 
     this.sessions.set(deviceSessionId, session);
     this.userCodeMap.set(userCode, deviceSessionId);
+    redisSet(`kura_dev_session:${deviceSessionId}`, session, expiresIn).catch(() => {});
+    redisSet(`kura_user_code:${userCode}`, deviceSessionId, expiresIn).catch(() => {});
 
     return {
       deviceSessionId,
@@ -224,16 +257,19 @@ export class DeviceAuthManager {
       provider: user.provider || "oauth",
     };
 
-    // Issue tokens
-    const accessToken = `kura_at_${randomBytes(24).toString("hex")}`;
-    const refreshToken = `kura_rt_${randomBytes(32).toString("hex")}`;
+    // Issue stateless HMAC-SHA256 JWT access token
+    const deviceId = session.deviceId || `dev_${sessionId.slice(0, 8)}`;
     const expiresAt = Date.now() + 3600 * 1000; // 1 hour
+    const accessToken = mintJwtAccessToken(session.user, deviceId, expiresAt);
+    const refreshToken = `kura_rt_${randomBytes(32).toString("hex")}`;
 
     session.sessionTokens = {
       accessToken,
       refreshToken,
       expiresAt,
     };
+
+    redisSet(`kura_dev_session:${sessionId}`, session, 600).catch(() => {});
 
     return { success: true, status: "approved" };
   }
@@ -436,25 +472,54 @@ export class DeviceAuthManager {
       };
     }
 
-    // 3. Supabase JWT inspection (payload decode without external verify in offline mode)
-    if (token.includes(".")) {
-      try {
-        const payloadBase64 = token.split(".")[1];
-        const decoded = JSON.parse(Buffer.from(payloadBase64, "base64").toString("utf-8"));
-        if (decoded && (decoded.sub || decoded.email)) {
-          const userId = decoded.sub || decoded.id || `user_${decoded.email}`;
-          return {
-            valid: true,
-            user: {
-              id: userId,
-              email: decoded.email || `${userId}@user.kura`,
-              name: decoded.user_metadata?.full_name || decoded.email?.split("@")[0] || "User",
-            },
-            deviceId: "dev_supabase_web",
-          };
+    // 3. JWT verification (stateless HMAC-SHA256 or Supabase Auth JWT)
+    const jwtPayload = token.startsWith("kura_at_") ? token.slice(8) : token;
+    if (jwtPayload.includes(".")) {
+      const parts = jwtPayload.split(".");
+      if (parts.length === 3) {
+        try {
+          const [headerB64, payloadB64, sigB64] = parts;
+          const secret = getJwtSecret();
+          const expectedSig = base64Url(
+            createHmac("sha256", secret).update(`${headerB64}.${payloadB64}`).digest()
+          );
+          const isKuraJwt = sigB64 === expectedSig;
+          const decoded = JSON.parse(Buffer.from(payloadB64, "base64").toString("utf-8"));
+
+          if (isKuraJwt) {
+            if (decoded.exp && decoded.exp * 1000 <= Date.now()) {
+              return { valid: false, error: "Token expired" };
+            }
+            if (decoded.deviceId && this.revokedDevices.has(decoded.deviceId)) {
+              return { valid: false, error: "Device revoked" };
+            }
+            return {
+              valid: true,
+              user: {
+                id: decoded.sub,
+                email: decoded.email || "",
+                name: decoded.name || decoded.email?.split("@")[0] || "User",
+              },
+              deviceId: decoded.deviceId || "dev_extension",
+            };
+          }
+
+          // If it's a Supabase Auth JWT (passed by web app)
+          if (decoded && (decoded.sub || decoded.email)) {
+            const userId = decoded.sub || decoded.id || `user_${decoded.email}`;
+            return {
+              valid: true,
+              user: {
+                id: userId,
+                email: decoded.email || `${userId}@user.kura`,
+                name: decoded.user_metadata?.full_name || decoded.email?.split("@")[0] || "User",
+              },
+              deviceId: "dev_supabase_web",
+            };
+          }
+        } catch {
+          // invalid JWT
         }
-      } catch {
-        // invalid JWT
       }
     }
 

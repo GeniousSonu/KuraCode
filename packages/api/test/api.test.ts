@@ -573,6 +573,16 @@ describe("@kuracode/api (Liveness, Readiness, Mock OIDC, Mail Catcher)", () => {
     });
     const verifyData = (await verifyUser1.json()) as any;
     expect(verifyData.snippets[0].title).toBe("React Quick Hook");
+
+    // 6. Diagnostics endpoint returns metrics without exposing raw content
+    const diagRes = await fetch(`${BASE}/api/sync/diagnostics`, {
+      headers: { Authorization: `Bearer ${user1Token}` },
+    });
+    expect(diagRes.status).toBe(200);
+    const diagData = (await diagRes.json()) as any;
+    expect(diagData.userIdHash).toBeDefined();
+    expect(diagData.activeWorkspacesCount).toBeGreaterThanOrEqual(1);
+    expect(diagData.acceptedPushes).toBeGreaterThanOrEqual(1);
   });
 });
 

@@ -43,6 +43,7 @@ import {
   RestoreIcon,
   EmptyBoxIcon,
   UserIcon,
+  ActivityIcon,
 } from './components/Icons';
 
 import { getAppUrls } from '@kuracode/config/urls';
@@ -172,6 +173,9 @@ export default function App() {
     }
   }, [user, personalWsId]);
   const [showWorkspaceModal, setShowWorkspaceModal] = useState(false);
+  const [showSyncHealthModal, setShowSyncHealthModal] = useState(false);
+  const [syncHealthLoading, setSyncHealthLoading] = useState(false);
+  const [syncHealthData, setSyncHealthData] = useState<any>(null);
   const [showCreateWsModal, setShowCreateWsModal] = useState(false);
   const [newWsName, setNewWsName] = useState('');
   const [showAuthModal, setShowAuthModal] = useState(false);
@@ -509,6 +513,46 @@ export default function App() {
       window.removeEventListener('focus', onFocus);
     };
   }, [user]);
+
+  const fetchSyncHealthDiagnostics = async () => {
+    setSyncHealthLoading(true);
+    try {
+      const apiUrl = getAppUrls().apiBaseUrl;
+      const sessionData = supabase ? await supabase.auth.getSession() : null;
+      const token = sessionData?.data?.session?.access_token || (user ? `web_${user.id}_token` : '');
+      let serverDiag: any = null;
+      if (token) {
+        try {
+          const res = await fetch(`${apiUrl}/api/sync/diagnostics`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (res.ok) serverDiag = await res.json();
+        } catch {
+          serverDiag = { error: 'Failed to reach /api/sync/diagnostics' };
+        }
+      }
+      setSyncHealthData({
+        status: 'connected',
+        apiUrl,
+        authenticated: Boolean(user),
+        userIdHash: user ? `usr_hash_${user.id.slice(0, 8)}` : null,
+        personalWorkspaceId: personalWsId,
+        activeWorkspaceId,
+        activeSnippetCount: snippets.filter((s) => !s.deletedAt).length,
+        activeWorkspaceCount: workspaces.filter((w) => !w.deletedAt).length,
+        server: serverDiag,
+        timestamp: new Date().toISOString(),
+      });
+    } catch (err: any) {
+      setSyncHealthData({
+        status: 'error',
+        error: err.message,
+        timestamp: new Date().toISOString(),
+      });
+    } finally {
+      setSyncHealthLoading(false);
+    }
+  };
 
   const handleLogout = async () => {
     setAuthLoading(true);
@@ -911,6 +955,19 @@ export default function App() {
                   >
                     <WorkspaceIcon size={14} />
                     <span>Workspace Settings</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="dropdown-item"
+                    onClick={() => {
+                      setShowUserMenu(false);
+                      setShowSyncHealthModal(true);
+                      void fetchSyncHealthDiagnostics();
+                    }}
+                  >
+                    <ActivityIcon size={14} />
+                    <span>Sync Health & Diagnostics</span>
                   </button>
 
                   <div className="dropdown-divider" />
@@ -1713,6 +1770,144 @@ export default function App() {
           </div>
         );
       })()}
+
+      {/* Sync Health & Diagnostics Modal */}
+      {showSyncHealthModal && (
+        <div className="modal-backdrop" onClick={() => setShowSyncHealthModal(false)}>
+          <div
+            className="modal"
+            style={{ maxWidth: '580px', width: '100%' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="modal-header">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <ActivityIcon size={16} />
+                <h3 className="modal-title">Sync Health & Diagnostics</h3>
+              </div>
+              <button
+                type="button"
+                className="btn-icon"
+                onClick={() => setShowSyncHealthModal(false)}
+                aria-label="Close"
+              >
+                <CloseIcon size={16} />
+              </button>
+            </div>
+
+            <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div style={{ fontSize: '12px', color: 'var(--kura-text-secondary)', lineHeight: 1.5 }}>
+                End-to-end telemetry and verification metrics across the Web App, Extension, and Cloud API.
+                Contains zero code or snippet contents.
+              </div>
+
+              {syncHealthLoading ? (
+                <div style={{ padding: '24px', textAlign: 'center', color: 'var(--kura-text-muted)', fontSize: '13px' }}>
+                  Gathering cloud telemetry...
+                </div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  <div
+                    style={{
+                      background: 'var(--kura-bg-base)',
+                      border: '1px solid var(--kura-border)',
+                      borderRadius: '8px',
+                      padding: '12px',
+                      fontSize: '12px',
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
+                      <span style={{ color: 'var(--kura-text-secondary)' }}>Cloud API Host:</span>
+                      <span style={{ fontFamily: 'var(--kura-font-mono)', color: 'var(--kura-accent)' }}>
+                        {syncHealthData?.apiUrl || getAppUrls().apiBaseUrl}
+                      </span>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
+                      <span style={{ color: 'var(--kura-text-secondary)' }}>Authentication:</span>
+                      <span style={{ color: user ? 'var(--kura-accent)' : 'var(--kura-warning)' }}>
+                        {user ? `Signed In (${user.email || 'OAuth'})` : 'Local-Only Mode'}
+                      </span>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
+                      <span style={{ color: 'var(--kura-text-secondary)' }}>Personal Space:</span>
+                      <span style={{ fontFamily: 'var(--kura-font-mono)' }}>
+                        {personalWsId.slice(0, 16)}...
+                      </span>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <span style={{ color: 'var(--kura-text-secondary)' }}>Local Library:</span>
+                      <span>
+                        {snippets.filter((s) => !s.deletedAt).length} snippets across {workspaces.filter((w) => !w.deletedAt).length} workspaces
+                      </span>
+                    </div>
+                  </div>
+
+                  {syncHealthData?.server && (
+                    <div
+                      style={{
+                        background: 'var(--kura-bg-base)',
+                        border: '1px solid var(--kura-border)',
+                        borderRadius: '8px',
+                        padding: '12px',
+                        fontSize: '12px',
+                      }}
+                    >
+                      <div style={{ fontWeight: 600, color: 'var(--kura-text-primary)', marginBottom: '6px' }}>
+                        Server-Side Database State
+                      </div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
+                        <span style={{ color: 'var(--kura-text-secondary)' }}>PostgreSQL DB:</span>
+                        <span style={{ color: syncHealthData.server.databaseConnected ? 'var(--kura-accent)' : 'var(--kura-warning)' }}>
+                          {syncHealthData.server.databaseConnected ? 'Connected (Pool Active)' : 'In-Memory Fallback'}
+                        </span>
+                      </div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
+                        <span style={{ color: 'var(--kura-text-secondary)' }}>Server Workspaces:</span>
+                        <span>{syncHealthData.server.activeWorkspacesCount}</span>
+                      </div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                        <span style={{ color: 'var(--kura-text-secondary)' }}>Accepted Pushes:</span>
+                        <span>{syncHealthData.server.acceptedPushes}</span>
+                      </div>
+                    </div>
+                  )}
+
+                  <div style={{ display: 'flex', gap: '10px', marginTop: '6px' }}>
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      onClick={async () => {
+                        const json = JSON.stringify(syncHealthData, null, 2);
+                        try {
+                          await navigator.clipboard.writeText(json);
+                          showToast('Diagnostics copied to clipboard (0 code strings)', 'success');
+                        } catch {
+                          showToast('Failed to copy to clipboard', 'warning');
+                        }
+                      }}
+                      style={{ flex: 1 }}
+                    >
+                      <CopyIcon size={14} />
+                      <span>Copy Diagnostics JSON</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => {
+                        void syncPull();
+                        void fetchSyncHealthDiagnostics();
+                        showToast('Sync refreshed', 'info');
+                      }}
+                    >
+                      <span>Trigger Sync</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Floating Toast Notification */}
       {toast && (

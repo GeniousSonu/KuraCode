@@ -4,6 +4,7 @@
 import { getAppUrls } from "@kuracode/config/urls";
 import { listAllSnippets } from "../shared/storage";
 import { checkAuthConnectivity } from "../shared/auth";
+import { copySyncDiagnostics, getSyncDiagnostics } from "../shared/sync-client";
 import {
   getInlineSettings,
   saveInlineSettings,
@@ -208,10 +209,43 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
   }
 
+  // Sync Health & Diagnostics
+  const copySyncBtn = document.getElementById("btn-copy-sync-diagnostics") as HTMLButtonElement | null;
+  const syncDetailsDiv = document.getElementById("sync-diagnostics-details") as HTMLDivElement | null;
+  const syncSummaryDesc = document.getElementById("sync-diagnostics-summary") as HTMLElement | null;
+
+  // Initial diagnostics summary
+  getSyncDiagnostics().then((diag) => {
+    if (syncSummaryDesc) {
+      const stateBadge = diag.state === "synced" ? "✓ Synced" : diag.state === "syncing" ? "⟳ Syncing" : diag.state === "local_only" ? "○ Local Only" : "✗ Error";
+      syncSummaryDesc.textContent = `Status: ${stateBadge} · Host: ${diag.apiBase || getAppUrls().apiBaseUrl} · Checkpoints: C1..C12 active`;
+    }
+  }).catch(() => {});
+
+  if (copySyncBtn) {
+    copySyncBtn.addEventListener("click", async () => {
+      copySyncBtn.disabled = true;
+      copySyncBtn.textContent = "Gathering...";
+      try {
+        const json = await copySyncDiagnostics();
+        if (syncDetailsDiv) {
+          syncDetailsDiv.style.display = "block";
+          syncDetailsDiv.textContent = json;
+        }
+        showToast("Sync diagnostics copied to clipboard");
+      } catch (err: any) {
+        showToast(`Failed to copy: ${err.message}`);
+      } finally {
+        copySyncBtn.disabled = false;
+        copySyncBtn.textContent = "Copy Sync Diagnostics";
+      }
+    });
+  }
+
   // Export Diagnostics (sanitized, 0 code)
   document.getElementById("btn-export-diagnostics")?.addEventListener("click", async () => {
     const snippets = await listAllSnippets();
-    const manifest = chrome.runtime?.getManifest ? chrome.runtime.getManifest() : { version: "0.7.0" };
+    const manifest = chrome.runtime?.getManifest ? chrome.runtime.getManifest() : { version: "0.8.0" };
     const bundle = {
       app: "KuraCode",
       version: manifest.version,

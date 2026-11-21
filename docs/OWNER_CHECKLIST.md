@@ -23,6 +23,37 @@ TASK `SYNC-WIN-001` completed full synchronization across Windows 11 and Ubuntu 
 
 ---
 
+## 0.7 Production Verification & Real Database Persistence (TASK FIX-SYNC-ROOT-001 / v0.8.0)
+
+TASK `FIX-SYNC-ROOT-001` delivers true persistent cloud database synchronization, stateless JWT device session authentication across multi-container serverless runtimes, database RLS recursion fixes, and end-to-end sync health diagnostics (C1..C12).
+
+### Database Migration Status:
+- Migration `docs/setup/supabase-migration-FIX-RLS-RECURSION.sql` applied directly to Supabase (`iirewsgozaaznncczqba`).
+- `is_workspace_member`, `can_edit_workspace`, and `is_workspace_admin` declared `SECURITY DEFINER` resolving `42P17` infinite recursion.
+- Added default sequence `sync_change_log_seq` to `sync_change_log.seq`.
+- Direct PostgreSQL queries verified: inserts and queries execute cleanly on `public.workspaces`, `public.snippets`, and `public.sync_change_log`.
+
+### Owner Live Production Checklist (Zero Passwords Handled by Agent):
+1. **Sign in on Web App**: Navigate to `https://app.genioussonu.me` and sign in.
+2. **Connect Browser Extension**: Open extension popup, click "Sign In", approve device on web app. Observe immediate connection (no "Not connected (Local-only)" drop).
+3. **Verify Persistent Cloud Sync**:
+   - Save snippet via extension popup.
+   - Open Web App on another browser or device: snippet appears within 2 seconds.
+   - Edit snippet in Web App: changes appear in Extension immediately.
+4. **Sync Health & Diagnostics**:
+   - Open Web App Profile -> click "Sync Health & Diagnostics".
+   - Confirm Cloud API Host is `api.genioussonu.me`, PostgreSQL DB is Connected, and metrics display active counts.
+   - In Extension Options -> Click "Copy Sync Diagnostics" to copy telemetry.
+
+### Store Packages for v0.8.0:
+- **Chrome Web Store**: Upload `release/kuracode-chrome-0.8.0.zip`
+- **Microsoft Edge Add-ons**: Upload `release/kuracode-edge-0.8.0.zip`
+- **Firefox AMO**: Upload `release/kuracode-firefox-0.8.0.zip` and attach source `release/kuracode-source-0.8.0.zip`
+- **Release Notes**:
+  > Real-time persistent cloud synchronization between the web app and browser extension. Multi-device sync, stateless device session persistence, and sync health diagnostics.
+
+---
+
 ## 0.6 Production Verification & Store Submission (TASK FIX-WORKSPACE-SYNC-001 / v0.7.0)
 
 TASK `FIX-WORKSPACE-SYNC-001` delivers strict workspace isolation, synchronized workspace collections, and automatic bidirectional synchronization between the browser extension and web application.

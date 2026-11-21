@@ -1,31 +1,37 @@
-# Handoff (2026-11-14T00:10:00Z — SYNC-WIN-001)
+# Handoff (2026-11-21T17:55:00Z — TASK FIX-SYNC-ROOT-001 / v0.8.0)
 
-## 1. Machine Synchronization Status
-- **Product**: **KuraCode** (Canonical version **v0.3.4**)
-- **State**: Both Windows 11 and Ubuntu Office PC are fully reconciled and synchronized with `origin/main`.
-- **Integrated Commits**:
-  - Rebased 17 commits (`03e4482`..`d83dbe7`) from Ubuntu Office PC: v0.3.4 visual dashboard redesign, server-enforced workspace deletion (`WSDELETE-001`), CORS scoping, pre-bundled serverless API routes, and static fake health eradication.
-  - Merged Windows native desktop companion core (`packages/desktop`), SQLite 3.51 FTS5 benchmark, and language-neutral sync conformance test fixtures.
-  - Reconciled cross-project hub and re-executed `bootstrap.ps1` with workspace health checks passing green.
-- **Artifacts Generated & Verified (v0.3.4)**:
-  - `release/kuracode-chrome-0.3.4.zip`
-  - `release/kuracode-edge-0.3.4.zip`
-  - `release/kuracode-firefox-0.3.4.zip`
-  - `release/kuracode-source-0.3.4.zip`
-  - `release/SHA256SUMS.txt`
+## 1. Machine Synchronization & Database Status
+- **Product**: **KuraCode** (Canonical version **v0.8.0**)
+- **State**: Windows 11 repository (`G:\Code-Works\KuraCode`) is verified and healthy outside cloud sync folders.
+- **Backup**: Created verified git bundle backup at `G:\Code-Works\kuracode-backup-20261121.bundle` (11 refs, verified clean).
+- **Database Status**:
+  - Direct connection to Supabase PostgreSQL pooler verified (`aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres`).
+  - Migration `docs/setup/supabase-migration-FIX-RLS-RECURSION.sql` applied.
+  - Infinite recursion in `workspace_members` RLS policy fixed with `SECURITY DEFINER` functions.
+  - Sequence `sync_change_log_seq` created and assigned as default for `sync_change_log.seq`.
+  - Upstash Redis verified (`assured-tortoise-115421.upstash.io`).
 
-## 2. Verification Summary
-- **Verification Gate**: `scripts/verify.sh` and `scripts/verify.ps1` ran completely and passed 100% green:
-  - 199 unit & integration tests passing across all packages.
-  - 20 desktop companion tests passing (FTS5 search, duplicate check, trash lifecycle, token encryption, sync conformance, IPC allowlist).
-  - 34/34 Playwright E2E browser tests passing.
-  - Dual MV3 builds (Chrome, Edge, Firefox) + Web App production build passing.
-  - Zero leaked server secrets or planted keys in client bundles.
-  - Zero mock identities (`dev@kuracode.app`) in shipped outputs.
-  - Target-correct manifests verified.
+## 2. Core Implementation Summary
+1. **Durable Database Persistence**:
+   - `SyncManager.push` and `SyncManager.pull` now directly query and mutate `public.workspaces`, `public.snippets`, and `public.sync_change_log`.
+   - Origin check constraint (`snippets_origin_check`) satisfied (`selection | code_block | paste | import | desktop_hotkey | shared_import`).
+   - Personal workspace auto-upserted on pull and push.
+2. **Stateless JWT Device Authentication**:
+   - `mintJwtAccessToken` issues HMAC-SHA256 signed JWTs (`kura_at_...`).
+   - Statelessly validated by all Vercel serverless containers without in-memory state or cold-start loss.
+   - Pending sessions synchronized with Redis.
+3. **End-to-End Checkpoint Tracking (C1..C12) & Sync Diagnostics**:
+   - Monotonic checkpoints tracked on extension: C1, C2, C3, C4, C10, C11, C12.
+   - Sync Health & Diagnostics section added to Extension Options and Web App Profile dropdown with "Copy Sync Diagnostics".
+   - API endpoint `GET /api/sync/diagnostics` returns non-sensitive sync telemetry.
 
-## 3. Owner Actions
-- Check `docs/OWNER_CHECKLIST.md` for external vendor console steps:
-  1. Add CNAME in Cloudflare for `genioussonu.me` zone: `api` -> `cname.vercel-dns.com` (DNS only / Gray Cloud).
-  2. Deploy `packages/api` to Vercel as `kuracode-api` project.
-  3. Upload `release/kuracode-*-0.3.4.zip` to Chrome Web Store, Edge Add-ons, and Mozilla AMO.
+## 3. Verification Summary
+- **Typecheck**: Passed 100% green across all 5 packages.
+- **ESLint**: Passed with 0 errors.
+- **Unit Tests**: 234/234 tests passed 100% green.
+- **Playwright E2E**: 45/45 tests passed 100% green.
+- **Live Probes**: `https://api.genioussonu.me/healthz` (200), `/readyz` (200), `/unknown` (404), CORS Firefox & Chrome (204).
+
+## 4. Next Actions
+- Verify live production using `docs/OWNER_CHECKLIST.md` section 0.7.
+- Deploy `packages/api` to Vercel and web app to production hosts.
