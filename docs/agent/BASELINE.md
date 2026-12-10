@@ -59,3 +59,13 @@ Cause: `--format=esm` + CommonJS `pg`. Verified fix (not yet applied): add a
 The committed `packages/api/api/index.js` predates the `pg` dependency and does
 not contain the shim, which is why the fault only appears after a real build —
 i.e. only in deployment.
+
+## Build pollutes the tracked tree
+
+`pnpm --filter @kuracode/web build` rewrites the tracked file
+`packages/web/public/release.json`, changing `releasedAt`
+(`2026-11-14T20:23:01.000Z` → `2026-11-21T12:38:18.000Z`) from whatever
+`scripts/generate-release-json.ts` derives at build time. Every build therefore
+leaves the working tree dirty with a public-facing release date that nobody
+chose. Generated output should not be tracked, or the generator must be
+deterministic. Restored, not committed — it is build output, not an edit.
