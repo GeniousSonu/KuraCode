@@ -17,9 +17,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
-import { createRequire } from "node:module";
-const require = createRequire(import.meta.url);
-const archiver = require("archiver");
+import { ZipArchive } from "archiver";
 
 const scriptsDir = path.dirname(fileURLToPath(import.meta.url));
 const root = path.dirname(scriptsDir);
@@ -44,7 +42,7 @@ const REPRODUCIBLE_DATE = new Date("2026-01-01T00:00:00.000Z");
 function zipDirectory(sourceDir, outPath) {
   return new Promise((resolve, reject) => {
     const output = createWriteStream(outPath);
-    const archive = archiver("zip", {
+    const archive = new ZipArchive({
       zlib: { level: 9 },
     });
 

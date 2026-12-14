@@ -36,34 +36,42 @@ if ($diffSecrets) {
 }
 Write-Host "[OK] Working tree is clean of sensitive tokens and keys." -ForegroundColor Green
 
+function Invoke-Checked([string]$Label, [scriptblock]$Cmd) {
+  & $Cmd
+  if ($LASTEXITCODE -ne 0) {
+    Write-Host "[ERROR] $Label failed with exit code $LASTEXITCODE" -ForegroundColor Red
+    exit $LASTEXITCODE
+  }
+}
+
 # --- STEP 2: HYGIENE CLEAN ---
 Write-Host ""
 Write-Host "==> Step 2: Clean Stale Build and Release Artifacts" -ForegroundColor Cyan
-pnpm clean
+Invoke-Checked "pnpm clean" { pnpm clean }
 
 # --- STEP 3: SUPPLY CHAIN AND BRAND REGENERATION ---
 Write-Host ""
 Write-Host "==> Step 3: Frozen Install and Brand Regeneration" -ForegroundColor Cyan
-pnpm install --frozen-lockfile
-pnpm brand:build
+Invoke-Checked "pnpm install --frozen-lockfile" { pnpm install --frozen-lockfile }
+Invoke-Checked "pnpm brand:build" { pnpm brand:build }
 
 # --- STEP 4: FULL QUALITY GATES ---
 Write-Host ""
 Write-Host "==> Step 4: Full Verification Gates (Lint, Types, Unit, Build, E2E, AMO)" -ForegroundColor Cyan
-powershell -ExecutionPolicy Bypass -File scripts/verify.ps1
+Invoke-Checked "verify.ps1" { powershell -ExecutionPolicy Bypass -File scripts/verify.ps1 }
 
 # --- STEP 5: PACKAGING AND RELEASE INTEGRITY AUDIT ---
 Write-Host ""
 Write-Host "==> Step 5: Packaging and Release Contents Allow-List Audit" -ForegroundColor Cyan
-pnpm package
-node --experimental-strip-types scripts/verify-release-contents.ts
-node --experimental-strip-types scripts/version-integrity.ts
-node --experimental-strip-types scripts/scan-content-truth.ts
+Invoke-Checked "pnpm package" { pnpm package }
+Invoke-Checked "verify-release-contents" { node --experimental-strip-types scripts/verify-release-contents.ts }
+Invoke-Checked "version-integrity" { node --experimental-strip-types scripts/version-integrity.ts }
+Invoke-Checked "scan-content-truth" { node --experimental-strip-types scripts/scan-content-truth.ts }
 
 # --- STEP 6: FEATURE REGISTRY AND METRICS REPORT ---
 Write-Host ""
 Write-Host "==> Step 6: Feature Health and State Report" -ForegroundColor Cyan
-pnpm features:report
+Invoke-Checked "pnpm features:report" { pnpm features:report }
 
 # --- STEP 7: COMMIT AND PUSH ---
 Write-Host ""
