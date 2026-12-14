@@ -112,7 +112,10 @@ function sslFor(connectionString: string): pg.ClientConfig["ssl"] {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-type BeatResult = { previousBeatAt: Date | null; beatCount: number; host: string };
+type BeatResult = { previousBeatAt: Date | null; beatCount: number; host: string; degraded: boolean };
+
+/** Postgres: relation does not exist. */
+const UNDEFINED_TABLE = "42P01";
 
 /**
  * Write the heartbeat and return the beat it replaced.
@@ -121,7 +124,7 @@ type BeatResult = { previousBeatAt: Date | null; beatCount: number; host: string
  * snapshot, so one round trip both records activity and reveals how long the
  * project had been idle before it.
  */
-async function writeHeartbeat(client: pg.Client, source: string): Promise<{ previousBeatAt: Date | null; beatCount: number }> {
+async function writeHeartbeat(client: pg.Client, source: string): Promise<{ previousBeatAt: Date | null; beatCount: number; degraded: boolean }> {
   const sql = CHECK_ONLY
     ? `SELECT last_beat_at AS previous_beat_at, beat_count FROM public.keepalive_heartbeat WHERE id = 1`
     : `WITH prev AS (
@@ -138,13 +141,26 @@ async function writeHeartbeat(client: pg.Client, source: string): Promise<{ prev
        SELECT (SELECT last_beat_at FROM prev) AS previous_beat_at,
               (SELECT beat_count FROM upsert) AS beat_count`;
 
-  const res = await client.query(sql, CHECK_ONLY ? [] : [source]);
-  const row = res.rows[0] as { previous_beat_at: Date | string | null; beat_count: number | string } | undefined;
-  if (!row) return { previousBeatAt: null, beatCount: 0 };
-  return {
-    previousBeatAt: row.previous_beat_at ? new Date(row.previous_beat_at) : null,
-    beatCount: Number(row.beat_count ?? 0),
-  };
+  try {
+    const res = await client.query(sql, CHECK_ONLY ? [] : [source]);
+    const row = res.rows[0] as { previous_beat_at: Date | string | null; beat_count: number | string } | undefined;
+    if (!row) return { previousBeatAt: null, beatCount: 0, degraded: false };
+    return {
+      previousBeatAt: row.previous_beat_at ? new Date(row.previous_beat_at) : null,
+      beatCount: Number(row.beat_count ?? 0),
+      degraded: false,
+    };
+  } catch (err) {
+    // The heartbeat migration is applied by hand (nothing in CI or the deploy
+    // runs it), so on a fresh database this table may not exist yet. Preventing
+    // the pause matters more than recording the beat: fall back to a plain
+    // query, which is still user database activity and still resets Supabase's
+    // 7-day idle clock. The keep-alive therefore works from the first run,
+    // before anyone applies the migration -- it just cannot report the gap.
+    if ((err as { code?: string })?.code !== UNDEFINED_TABLE) throw err;
+    await client.query("SELECT 1");
+    return { previousBeatAt: null, beatCount: 0, degraded: true };
+  }
 }
 
 async function beatDatabase(source: string): Promise<BeatResult | null> {
@@ -168,14 +184,23 @@ async function beatDatabase(source: string): Promise<BeatResult | null> {
       try {
         await client.connect();
         const started = Date.now();
-        const { previousBeatAt, beatCount } = await writeHeartbeat(client, source);
+        const { previousBeatAt, beatCount, degraded } = await writeHeartbeat(client, source);
         const latency = Date.now() - started;
-        ok(
-          CHECK_ONLY
-            ? `Database reachable via ${host} (${latency}ms, read-only check)`
-            : `Heartbeat written via ${host} (${latency}ms, beat #${beatCount})`,
-        );
-        return { previousBeatAt, beatCount, host };
+        if (degraded) {
+          ok(`Database activity registered via ${host} (${latency}ms) — the pause clock is reset.`);
+          warn(
+            "public.keepalive_heartbeat does not exist, so this run fell back to SELECT 1 and cannot " +
+              "track the idle gap. Apply supabase/migrations/20261214000002_keepalive_heartbeat.sql " +
+              "(`pnpm db:migrate`) to enable gap detection.",
+          );
+        } else {
+          ok(
+            CHECK_ONLY
+              ? `Database reachable via ${host} (${latency}ms, read-only check)`
+              : `Heartbeat written via ${host} (${latency}ms, beat #${beatCount})`,
+          );
+        }
+        return { previousBeatAt, beatCount, host, degraded };
       } catch (err) {
         lastError = err instanceof Error ? err.message : String(err);
         // Credentials can appear in driver errors; never let them reach a log.
@@ -312,15 +337,19 @@ async function main(): Promise<void> {
   const beat = await beatDatabase(source);
 
   console.info("\n2. Idle-gap self-check...");
-  if (beat) evaluateGap(beat.previousBeatAt);
-  else warn("Gap unknown: the database could not be read.");
+  if (!beat) warn("Gap unknown: the database could not be read.");
+  else if (beat.degraded) warn("Gap unknown until the heartbeat migration is applied (see above).");
+  else evaluateGap(beat.previousBeatAt);
 
   console.info("\n3. API surface probes...");
-  if (baseUrl) {
-    await probeRest(baseUrl);
-    await probeAuth(baseUrl);
-  } else {
+  if (!baseUrl) {
     warn("No PUBLIC_SUPABASE_URL: skipped REST and auth probes.");
+  } else {
+    // The read-back targets the heartbeat table; with the migration unapplied
+    // it would 404 and fail a run that is otherwise doing its job.
+    if (beat?.degraded) warn("Skipped the PostgREST read-back: the heartbeat table does not exist yet.");
+    else await probeRest(baseUrl);
+    await probeAuth(baseUrl);
   }
 
   if (!CHECK_ONLY) {

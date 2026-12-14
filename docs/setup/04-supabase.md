@@ -109,6 +109,12 @@ pnpm setup:test supabase
 Run `pnpm supabase:keepalive:check` at any time for a read-only report of how long the project has gone
 without activity. It writes nothing, so it is safe to run repeatedly.
 
+Nothing in CI or the deploy applies migrations, so `public.keepalive_heartbeat` may not exist yet. The job
+handles that itself: if the table is missing it falls back to a plain query, which is still user database
+activity and still resets the 7-day clock, and warns that gap detection is unavailable. **The keep-alive
+protects the project from its first run, before any migration.** To enable gap detection, apply the
+migrations once with `pnpm db:migrate`; the next run picks it up automatically.
+
 **Required repository secrets** for layer 1 (Settings -> Secrets and variables -> Actions):
 
 - `SUPABASE_DB_PASSWORD` (or a full `DATABASE_URL`) — without this the job cannot reach Postgres and the
