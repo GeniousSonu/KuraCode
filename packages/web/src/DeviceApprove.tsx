@@ -1,17 +1,18 @@
 import { useState, useEffect } from "react";
-import { signInWithGitHub, type User } from "./lib/supabase";
+import { getAccessToken, signInWithGitHub, type User } from "./lib/supabase";
 import { triggerGoogleGisSignIn } from "./lib/google-gis";
 import { getAppUrls } from "@kuracode/config/urls";
 
 interface DeviceApproveProps {
   user: User | null;
+  authReady: boolean;
   onNavigateHome: () => void;
 }
 
-export function DeviceApprove({ user, onNavigateHome }: DeviceApproveProps) {
+export function DeviceApprove({ user, authReady, onNavigateHome }: DeviceApproveProps) {
   const [userCode, setUserCode] = useState<string>("");
   const [clientName, setClientName] = useState<string>("KuraCode Extension");
-  const [sessionStatus, setSessionStatus] = useState<"loading" | "valid" | "expired" | "not_found" | "approved" | "denied">("loading");
+  const [sessionStatus, setSessionStatus] = useState<"loading" | "valid" | "expired" | "not_found" | "approved" | "denied" | "unreachable">("loading");
   const [actionLoading, setActionLoading] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -28,7 +29,10 @@ export function DeviceApprove({ user, onNavigateHome }: DeviceApproveProps) {
     // Inspect session from API
     const apiUrl = getAppUrls().apiBaseUrl;
     fetch(`${apiUrl}/api/auth/device/session?code=${encodeURIComponent(code.trim().toUpperCase())}`)
-      .then((res) => res.json())
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
       .then((data) => {
         if (data.valid) {
           setSessionStatus("valid");
@@ -39,65 +43,39 @@ export function DeviceApprove({ user, onNavigateHome }: DeviceApproveProps) {
           setSessionStatus("not_found");
         }
       })
-      .catch(() => {
-        // Fallback for offline / demo mode
-        setSessionStatus("valid");
-      });
+      .catch(() => setSessionStatus("unreachable"));
   }, []);
 
-  const handleApprove = async () => {
-    if (!user) return;
+  // The server takes the approving identity from this verified token, never from the request body.
+  const decide = async (approve: boolean) => {
     setActionLoading(true);
     setErrorMessage(null);
     try {
-      const apiUrl = getAppUrls().apiBaseUrl;
-      const res = await fetch(`${apiUrl}/api/auth/device/approve`, {
+      const token = await getAccessToken();
+      if (!token) {
+        setErrorMessage("Your session expired. Sign in again to approve this device.");
+        return;
+      }
+      const res = await fetch(`${getAppUrls().apiBaseUrl}/api/auth/device/approve`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          userCode,
-          approve: true,
-          user: {
-            id: user.id,
-            email: user.email,
-            name: user.user_metadata?.full_name || user.email?.split("@")[0] || "User",
-            provider: user.app_metadata?.provider || "oauth",
-          },
-        }),
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ userCode, approve }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (res.ok && data.success) {
-        setSessionStatus("approved");
+        setSessionStatus(approve ? "approved" : "denied");
       } else {
-        setErrorMessage(data.error || "Failed to approve device.");
+        setErrorMessage(data.error || "Could not complete the request. Try again.");
       }
     } catch (err: any) {
-      const isNet = err.message?.includes("NetworkError") || err.message?.includes("fetch");
-      setErrorMessage(isNet ? "Can't reach KuraCode servers. Check your connection, a blocker, or try again." : (err.message || "Network error approving device."));
+      const isNet = /NetworkError|fetch/i.test(err?.message || "");
+      setErrorMessage(isNet ? "Can't reach KuraCode servers. Check your connection or content blocker, then try again." : err?.message || "Request failed.");
     } finally {
       setActionLoading(false);
     }
   };
-
-  const handleDeny = async () => {
-    setActionLoading(true);
-    try {
-      const apiUrl = getAppUrls().apiBaseUrl;
-      await fetch(`${apiUrl}/api/auth/device/approve`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          userCode,
-          approve: false,
-        }),
-      });
-      setSessionStatus("denied");
-    } catch {
-      setSessionStatus("denied");
-    } finally {
-      setActionLoading(false);
-    }
-  };
+  const handleApprove = () => decide(true);
+  const handleDeny = () => decide(false);
 
   return (
     <div style={{ maxWidth: 540, margin: "48px auto", padding: "0 20px" }}>
@@ -161,6 +139,21 @@ export function DeviceApprove({ user, onNavigateHome }: DeviceApproveProps) {
               }}
             >
               Go to Web App
+            </button>
+          </div>
+        )}
+
+        {sessionStatus === "unreachable" && (
+          <div role="alert" style={{ textAlign: "center", padding: "16px 0" }}>
+            <div style={{ color: "#f59e0b", fontWeight: 600, marginBottom: 8 }}>Can&apos;t reach KuraCode</div>
+            <p style={{ fontSize: 13, color: "var(--kura-text-secondary, #8b949e)", lineHeight: 1.5 }}>
+              We couldn&apos;t check this code. Check your connection or content blocker, then reload this page.
+            </p>
+            <button
+              onClick={() => window.location.reload()}
+              style={{ marginTop: 16, padding: "8px 16px", background: "var(--kura-bg-subtle, #21262d)", color: "#fff", border: "none", borderRadius: 6, cursor: "pointer" }}
+            >
+              Try again
             </button>
           </div>
         )}
@@ -262,7 +255,9 @@ export function DeviceApprove({ user, onNavigateHome }: DeviceApproveProps) {
               </div>
             </div>
 
-            {!user ? (
+            {!authReady ? (
+              <p role="status" style={{ textAlign: "center", fontSize: 13, color: "var(--kura-text-secondary, #8b949e)" }}>Checking your sign-in…</p>
+            ) : !user ? (
               <div style={{ textAlign: "center" }}>
                 <p style={{ fontSize: 13, color: "var(--text-secondary, #94a3b8)", marginBottom: 16 }}>
                   Sign in to your KuraCode account to approve this device:

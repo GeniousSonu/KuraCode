@@ -1,564 +1,378 @@
 /**
- * Server-Side Sync Manager (TASK FIX-SYNC-ROOT-001)
- * Scoped bidirectional synchronization engine between Web App and Browser Extension.
- * Enforces database persistence, single server-enforced Personal Workspace per user, soft deletes,
- * workspace sync, per-workspace cursors, and strict tenant isolation.
+ * Sync engine: last-writer-wins replication of snippets and workspaces.
+ *
+ * Protocol (v2):
+ *  - Every record carries `updatedAt` (client clock, ms). The server keeps it as
+ *    `client_updated_at` and only accepts a write when it is strictly newer, so a
+ *    stale device can never overwrite a fresher edit.
+ *  - Every accepted write gets a new `rev` from one global sequence. Clients pull
+ *    `rev > cursor` and keep the returned cursor: pulls are incremental.
+ *  - Permanent deletes are tombstones (`purged: true`, content cleared) so they
+ *    propagate to other devices instead of being resurrected by them.
+ *  - Every statement is scoped to the authenticated user; a write that targets a
+ *    row owned by someone else is silently dropped by the WHERE clause.
+ *
+ * ponytail: rev order can briefly differ from commit order under concurrent
+ * writers for the same user, so a pull may skip a row committed late. Clients
+ * do a full pull (cursor 0) on startup, which heals it.
  */
-import { getPersonalWorkspaceId } from "@kuracode/config";
-import { queryDb, getDbPool } from "./db.ts";
+import { getPersonalWorkspaceId } from "@kuracode/config/hash";
+import { hasDb, query } from "./db.ts";
 
-export interface SyncSnippet {
+export interface SnippetRecord {
   id: string;
   workspaceId: string;
-  userId: string;
   title: string;
   code: string;
   raw: string;
   language: string;
   tags: string[];
   domain: string;
+  sourceUrl: string;
+  pageTitle: string;
+  pinned: boolean;
+  origin: string;
   contentHash: string;
   deletedAt: number | null;
-  pinned: boolean;
+  purged: boolean;
   createdAt: number;
   updatedAt: number;
+  rev?: number;
 }
 
-export interface SyncWorkspace {
+export interface WorkspaceRecord {
   id: string;
   name: string;
   ownerId: string;
-  createdAt: number;
   isPersonal: boolean;
   deletedAt: number | null;
-  updatedAt?: number;
+  createdAt: number;
+  updatedAt: number;
+  rev?: number;
 }
 
-export interface SyncChangeItem {
-  seq: number;
-  entityType: "workspace" | "snippet";
-  entityId: string;
-  workspaceId: string | null;
-  action: "upsert" | "delete" | "move";
-  data: any;
-  timestamp: number;
+export const SYNC_LIMITS = {
+  batch: 500,
+  pullPage: 500,
+  code: 256 * 1024,
+  title: 300,
+  tags: 30,
+  tag: 48,
+  text: 2048,
+};
+
+const ORIGINS = new Set(["selection", "code_block", "paste", "import", "desktop_hotkey", "shared_import"]);
+const LEGACY_PERSONAL_IDS = new Set(["ws_personal", "ws-personal", "personal"]);
+const ID_RE = /^[\w.:-]{1,128}$/;
+// Clients with a clock far in the future would win every conflict forever.
+const MAX_CLOCK_SKEW_MS = 60_000;
+
+const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
+const ms = (v: unknown): number | null => {
+  const n = typeof v === "string" && /^\d+$/.test(v) ? Number(v) : typeof v === "number" ? v : NaN;
+  if (Number.isFinite(n) && n > 0) return Math.round(n);
+  if (typeof v === "string") {
+    const parsed = Date.parse(v);
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return null;
+};
+const clock = (v: unknown, fallback: number) => Math.min(ms(v) ?? fallback, Date.now() + MAX_CLOCK_SKEW_MS);
+
+type Rejection = { id: string; reason: string };
+
+function cleanSnippet(x: any, personalWsId: string, knownWs: Set<string>): SnippetRecord | Rejection | null {
+  if (!x || typeof x !== "object" || typeof x.id !== "string" || !ID_RE.test(x.id)) return null;
+  const purged = x.purged === true;
+  const code = purged ? "" : str(x.code, Infinity);
+  if (code.length > SYNC_LIMITS.code) return { id: x.id, reason: "code_too_large" };
+  const createdAt = ms(x.createdAt) ?? Date.now();
+  const wsRaw = typeof x.workspaceId === "string" ? x.workspaceId : "";
+  const context = x.context && typeof x.context === "object" ? x.context : {};
+  return {
+    id: x.id,
+    workspaceId: wsRaw && knownWs.has(wsRaw) && !LEGACY_PERSONAL_IDS.has(wsRaw) ? wsRaw : personalWsId,
+    title: purged ? "" : str(x.title, SYNC_LIMITS.title) || "Untitled",
+    code,
+    raw: purged ? "" : str(x.raw, SYNC_LIMITS.code) || code,
+    language: str(x.language, 40) || "plaintext",
+    tags: purged || !Array.isArray(x.tags)
+      ? []
+      : [...new Set(x.tags.filter((t: unknown) => typeof t === "string" && t.trim()).map((t: string) => t.trim().slice(0, SYNC_LIMITS.tag)))].slice(0, SYNC_LIMITS.tags) as string[],
+    domain: purged ? "" : str(x.domain ?? context.domain, 255),
+    sourceUrl: purged ? "" : str(x.sourceUrl ?? context.sourceUrl, SYNC_LIMITS.text),
+    pageTitle: purged ? "" : str(x.pageTitle ?? context.pageTitle, 500),
+    pinned: !purged && Boolean(x.pinned),
+    origin: ORIGINS.has(x.origin) ? x.origin : "paste",
+    contentHash: purged ? "" : str(x.contentHash, 80),
+    deletedAt: purged ? (ms(x.deletedAt) ?? Date.now()) : ms(x.deletedAt),
+    purged,
+    createdAt,
+    updatedAt: clock(x.updatedAt, createdAt),
+  };
 }
 
-export interface PushOptions {
-  snippets?: any[];
-  workspaces?: any[];
-  mutations?: any[];
+function cleanWorkspace(x: any, userId: string): WorkspaceRecord | null {
+  if (!x || typeof x !== "object" || typeof x.id !== "string" || !ID_RE.test(x.id)) return null;
+  // Personal workspaces are server-owned; never let a client create one (or squat on its id).
+  if (x.isPersonal || LEGACY_PERSONAL_IDS.has(x.id) || x.id.startsWith("ws_personal")) return null;
+  const createdAt = ms(x.createdAt) ?? Date.now();
+  return {
+    id: x.id,
+    name: str(x.name, 120).trim() || "Untitled workspace",
+    ownerId: userId,
+    isPersonal: false,
+    deletedAt: ms(x.deletedAt),
+    createdAt,
+    updatedAt: clock(x.updatedAt, createdAt),
+  };
 }
 
-export class SyncManager {
-  // Scoped per user in-memory cache: userId -> Map<snippetId, SyncSnippet>
-  private userSnippets = new Map<string, Map<string, SyncSnippet>>();
-  // Scoped per user in-memory cache: userId -> Map<workspaceId, SyncWorkspace>
-  private userWorkspaces = new Map<string, Map<string, SyncWorkspace>>();
-  // Scoped per user in-memory cache: userId -> SyncChangeItem[]
-  private userChangeLogs = new Map<string, SyncChangeItem[]>();
-  // Global sequence counter per user
-  private userSeqs = new Map<string, number>();
+/** Keep one record per id (the newest) — a batch may not touch a row twice. */
+function dedupe<T extends { id: string; updatedAt: number }>(rows: T[]): T[] {
+  const byId = new Map<string, T>();
+  for (const r of rows) {
+    const cur = byId.get(r.id);
+    if (!cur || r.updatedAt > cur.updatedAt) byId.set(r.id, r);
+  }
+  return [...byId.values()];
+}
 
-  // Diagnostic metrics
-  private acceptedPushes = 0;
-  private rejectedPushes = 0;
-  private lastPushTime: number | null = null;
+// ---------------------------------------------------------------------------
+// In-memory store for local dev / tests (no DATABASE_URL). Mirrors the SQL rules.
+// ---------------------------------------------------------------------------
 
-  /**
-   * Deterministic, server-enforced Personal Workspace ID per user.
-   */
-  public getPersonalWorkspaceId(userId: string): string {
-    return getPersonalWorkspaceId(userId);
+const mem = {
+  rev: 0,
+  snippets: new Map<string, SnippetRecord & { userId: string }>(),
+  workspaces: new Map<string, WorkspaceRecord>(),
+};
+
+function memEnsurePersonal(userId: string, id: string) {
+  if (!mem.workspaces.has(id)) {
+    mem.workspaces.set(id, { id, name: "Personal Space", ownerId: userId, isPersonal: true, deletedAt: null, createdAt: Date.now(), updatedAt: 0, rev: ++mem.rev });
+  }
+}
+
+// ---------------------------------------------------------------------------
+// SQL
+// ---------------------------------------------------------------------------
+
+const ENSURE_PERSONAL_SQL = `
+  INSERT INTO public.workspaces (id, name, owner_id, is_personal, client_updated_at)
+  VALUES ($1, 'Personal Space', $2, TRUE, 0)
+  ON CONFLICT (id) DO NOTHING`;
+
+const UPSERT_WORKSPACES_SQL = `
+  INSERT INTO public.workspaces AS w
+    (id, name, owner_id, is_personal, deleted_at, client_updated_at, created_at, updated_at, rev)
+  SELECT x.id, x.name, $1, FALSE,
+         CASE WHEN x."deletedAt" IS NULL THEN NULL ELSE to_timestamp(x."deletedAt" / 1000.0) END,
+         x."updatedAt", to_timestamp(x."createdAt" / 1000.0), NOW(), nextval('public.kuracode_sync_rev')
+  FROM jsonb_to_recordset($2::jsonb) AS x(id text, name text, "deletedAt" bigint, "updatedAt" bigint, "createdAt" bigint)
+  ON CONFLICT (id) DO UPDATE SET
+    name = EXCLUDED.name,
+    deleted_at = EXCLUDED.deleted_at,
+    client_updated_at = EXCLUDED.client_updated_at,
+    updated_at = NOW(),
+    rev = nextval('public.kuracode_sync_rev')
+  WHERE w.owner_id = EXCLUDED.owner_id
+    AND w.is_personal = FALSE
+    AND w.client_updated_at < EXCLUDED.client_updated_at
+  RETURNING id`;
+
+const UPSERT_SNIPPETS_SQL = `
+  INSERT INTO public.snippets AS s
+    (id, user_id, workspace_id, title, code, raw, language, tags, domain, source_url, page_title,
+     pinned, origin, content_hash, deleted_at, purged_at, client_updated_at, created_at, updated_at, rev)
+  SELECT x.id, $1, x."workspaceId", x.title, x.code, x.raw, x.language, x.tags, x.domain, x."sourceUrl", x."pageTitle",
+         x.pinned, x.origin, x."contentHash",
+         CASE WHEN x."deletedAt" IS NULL THEN NULL ELSE to_timestamp(x."deletedAt" / 1000.0) END,
+         CASE WHEN x.purged THEN NOW() ELSE NULL END,
+         x."updatedAt", to_timestamp(x."createdAt" / 1000.0), NOW(), nextval('public.kuracode_sync_rev')
+  FROM jsonb_to_recordset($2::jsonb) AS x(
+    id text, "workspaceId" text, title text, code text, raw text, language text, tags text[],
+    domain text, "sourceUrl" text, "pageTitle" text, pinned boolean, origin text, "contentHash" text,
+    "deletedAt" bigint, purged boolean, "updatedAt" bigint, "createdAt" bigint)
+  ON CONFLICT (id) DO UPDATE SET
+    workspace_id = EXCLUDED.workspace_id,
+    title = EXCLUDED.title,
+    code = EXCLUDED.code,
+    raw = EXCLUDED.raw,
+    language = EXCLUDED.language,
+    tags = EXCLUDED.tags,
+    domain = EXCLUDED.domain,
+    source_url = EXCLUDED.source_url,
+    page_title = EXCLUDED.page_title,
+    pinned = EXCLUDED.pinned,
+    origin = EXCLUDED.origin,
+    content_hash = EXCLUDED.content_hash,
+    deleted_at = EXCLUDED.deleted_at,
+    purged_at = EXCLUDED.purged_at,
+    client_updated_at = EXCLUDED.client_updated_at,
+    updated_at = NOW(),
+    rev = nextval('public.kuracode_sync_rev')
+  WHERE s.user_id = EXCLUDED.user_id
+    AND s.purged_at IS NULL
+    AND s.client_updated_at < EXCLUDED.client_updated_at
+  RETURNING id`;
+
+const EPOCH_MS = (col: string) => `(EXTRACT(EPOCH FROM ${col}) * 1000)::bigint`;
+
+const PULL_SNIPPETS_SQL = `
+  SELECT id, workspace_id AS "workspaceId", title, code, raw, language, tags, domain,
+         source_url AS "sourceUrl", page_title AS "pageTitle", pinned, origin, content_hash AS "contentHash",
+         ${EPOCH_MS("deleted_at")} AS "deletedAt", (purged_at IS NOT NULL) AS purged,
+         client_updated_at AS "updatedAt", ${EPOCH_MS("created_at")} AS "createdAt", rev
+  FROM public.snippets
+  WHERE user_id = $1 AND rev > $2
+  ORDER BY rev
+  LIMIT $3`;
+
+const PULL_WORKSPACES_SQL = `
+  SELECT id, name, owner_id AS "ownerId", is_personal AS "isPersonal",
+         ${EPOCH_MS("deleted_at")} AS "deletedAt", client_updated_at AS "updatedAt",
+         ${EPOCH_MS("created_at")} AS "createdAt", rev
+  FROM public.workspaces
+  WHERE owner_id = $1 AND rev > $2
+    -- a legacy auth.users trigger also creates a 'Personal' row; only the canonical one is shown
+    AND (is_personal = FALSE OR id = $3)
+  ORDER BY rev`;
+
+// pg returns bigint as string; normalise numeric columns.
+const num = (v: unknown) => (v === null || v === undefined ? null : Number(v));
+function rowToSnippet(r: any): SnippetRecord {
+  return { ...r, tags: r.tags ?? [], deletedAt: num(r.deletedAt), updatedAt: Number(r.updatedAt), createdAt: Number(r.createdAt), rev: Number(r.rev) };
+}
+function rowToWorkspace(r: any): WorkspaceRecord {
+  return { ...r, deletedAt: num(r.deletedAt), updatedAt: Number(r.updatedAt), createdAt: Number(r.createdAt), rev: Number(r.rev) };
+}
+
+// ---------------------------------------------------------------------------
+// Public API
+// ---------------------------------------------------------------------------
+
+export class PayloadTooLargeError extends Error {}
+
+export async function pushChanges(userId: string, body: any) {
+  const personalWsId = getPersonalWorkspaceId(userId);
+  const rawSnippets: unknown[] = Array.isArray(body?.snippets) ? body.snippets : [];
+  const rawWorkspaces: unknown[] = Array.isArray(body?.workspaces) ? body.workspaces : [];
+  if (rawSnippets.length + rawWorkspaces.length > SYNC_LIMITS.batch) {
+    throw new PayloadTooLargeError(`At most ${SYNC_LIMITS.batch} records per push`);
   }
 
-  public getPersonalWorkspace(userId: string): SyncWorkspace {
+  const workspaces = dedupe(rawWorkspaces.map((w) => cleanWorkspace(w, userId)).filter((w): w is WorkspaceRecord => w !== null));
+  const rejected: Rejection[] = [];
+  let accepted: string[] = [];
+
+  if (hasDb()) {
+    await query(ENSURE_PERSONAL_SQL, [personalWsId, userId]);
+    if (workspaces.length) accepted.push(...(await query<{ id: string }>(UPSERT_WORKSPACES_SQL, [userId, JSON.stringify(workspaces)])).map((r) => r.id));
+    const owned = await query<{ id: string }>(`SELECT id FROM public.workspaces WHERE owner_id = $1`, [userId]);
+    const known = new Set(owned.map((r) => r.id));
+    const snippets = collectSnippets(rawSnippets, personalWsId, known, rejected);
+    if (snippets.length) accepted.push(...(await query<{ id: string }>(UPSERT_SNIPPETS_SQL, [userId, JSON.stringify(snippets)])).map((r) => r.id));
+  } else {
+    memEnsurePersonal(userId, personalWsId);
+    for (const w of workspaces) {
+      const cur = mem.workspaces.get(w.id);
+      if (cur && (cur.ownerId !== userId || cur.isPersonal || cur.updatedAt >= w.updatedAt)) continue;
+      mem.workspaces.set(w.id, { ...w, rev: ++mem.rev });
+      accepted.push(w.id);
+    }
+    const known = new Set([...mem.workspaces.values()].filter((w) => w.ownerId === userId).map((w) => w.id));
+    for (const s of collectSnippets(rawSnippets, personalWsId, known, rejected)) {
+      const cur = mem.snippets.get(s.id);
+      if (cur && (cur.userId !== userId || cur.purged || cur.updatedAt >= s.updatedAt)) continue;
+      mem.snippets.set(s.id, { ...s, userId, rev: ++mem.rev });
+      accepted.push(s.id);
+    }
+  }
+
+  accepted = [...new Set(accepted)];
+  return { success: true, accepted: accepted.length, rejected, serverTime: Date.now() };
+}
+
+function collectSnippets(raw: unknown[], personalWsId: string, known: Set<string>, rejected: Rejection[]): SnippetRecord[] {
+  const out: SnippetRecord[] = [];
+  for (const item of raw) {
+    const r = cleanSnippet(item, personalWsId, known);
+    if (!r) continue;
+    if ("reason" in r) rejected.push(r);
+    else out.push(r);
+  }
+  return dedupe(out);
+}
+
+export async function pullChanges(userId: string, cursorParam: unknown) {
+  const personalWsId = getPersonalWorkspaceId(userId);
+  const cursor = Math.max(0, Math.floor(Number(cursorParam) || 0));
+  const limit = SYNC_LIMITS.pullPage;
+  let snippets: SnippetRecord[];
+  let workspaces: WorkspaceRecord[];
+
+  if (hasDb()) {
+    await query(ENSURE_PERSONAL_SQL, [personalWsId, userId]);
+    [snippets, workspaces] = await Promise.all([
+      query(PULL_SNIPPETS_SQL, [userId, cursor, limit]).then((rows) => rows.map(rowToSnippet)),
+      query(PULL_WORKSPACES_SQL, [userId, cursor, personalWsId]).then((rows) => rows.map(rowToWorkspace)),
+    ]);
+  } else {
+    memEnsurePersonal(userId, personalWsId);
+    snippets = [...mem.snippets.values()]
+      .filter((s) => s.userId === userId && (s.rev ?? 0) > cursor)
+      .sort((a, b) => (a.rev ?? 0) - (b.rev ?? 0))
+      .slice(0, limit)
+      .map(({ userId: _u, ...s }) => s);
+    workspaces = [...mem.workspaces.values()].filter((w) => w.ownerId === userId && (w.rev ?? 0) > cursor);
+  }
+
+  const hasMore = snippets.length === limit;
+  const nextCursor = hasMore
+    ? snippets[snippets.length - 1].rev!
+    : Math.max(cursor, ...snippets.map((s) => s.rev ?? 0), ...workspaces.map((w) => w.rev ?? 0));
+
+  return { snippets, workspaces, personalWorkspaceId: personalWsId, cursor: nextCursor, hasMore, serverTime: Date.now() };
+}
+
+/** Content-free counts for the "Sync health" panels. */
+export async function syncDiagnostics(userId: string) {
+  if (!hasDb()) {
+    const mine = [...mem.snippets.values()].filter((s) => s.userId === userId);
     return {
-      id: this.getPersonalWorkspaceId(userId),
-      name: "Personal Space",
-      ownerId: userId,
-      createdAt: 0,
-      isPersonal: true,
-      deletedAt: null,
-      updatedAt: 0,
-    };
-  }
-
-  private getNextSeq(userId: string): number {
-    const cur = this.userSeqs.get(userId) || 0;
-    const next = cur + 1;
-    this.userSeqs.set(userId, next);
-    return next;
-  }
-
-  /**
-   * Pulls all snippets and workspaces accessible by the user with cursor pagination.
-   * Reads from Supabase PostgreSQL when available, merging with in-memory cache.
-   */
-  public async pull(
-    userId: string,
-    cursor = 0
-  ): Promise<{
-    snippets: SyncSnippet[];
-    workspaces: SyncWorkspace[];
-    personalWorkspaceId: string;
-    serverTime: number;
-    cursor: number;
-    changes: SyncChangeItem[];
-  }> {
-    const personalWs = this.getPersonalWorkspace(userId);
-    let wsMap = this.userWorkspaces.get(userId);
-    if (!wsMap) {
-      wsMap = new Map<string, SyncWorkspace>();
-      this.userWorkspaces.set(userId, wsMap);
-    }
-
-    let snipMap = this.userSnippets.get(userId);
-    if (!snipMap) {
-      snipMap = new Map<string, SyncSnippet>();
-      this.userSnippets.set(userId, snipMap);
-    }
-
-    // 1. Ensure personal workspace exists in DB and pull from PostgreSQL
-    try {
-      await queryDb(
-        `INSERT INTO public.workspaces (id, name, owner_id, is_personal, created_at, updated_at)
-         VALUES ($1, 'Personal Space', $2, true, NOW(), NOW())
-         ON CONFLICT (id) DO UPDATE SET is_personal = true, updated_at = NOW()`,
-        [personalWs.id, userId]
-      );
-
-      const dbWorkspaces = await queryDb<any>(
-        `SELECT id, name, owner_id as "ownerId", is_personal as "isPersonal", 
-                deleted_at as "deletedAt", 
-                EXTRACT(EPOCH FROM created_at)*1000 as "createdAt", 
-                EXTRACT(EPOCH FROM updated_at)*1000 as "updatedAt" 
-         FROM public.workspaces 
-         WHERE owner_id = $1 OR is_personal = true`,
-        [userId]
-      );
-      if (Array.isArray(dbWorkspaces)) {
-        for (const rw of dbWorkspaces) {
-          wsMap.set(rw.id, {
-            id: rw.id,
-            name: rw.name || "Untitled Workspace",
-            ownerId: rw.ownerId || userId,
-            createdAt: Number(rw.createdAt) || Date.now(),
-            isPersonal: Boolean(rw.isPersonal || rw.id === personalWs.id),
-            deletedAt: rw.deletedAt ? new Date(rw.deletedAt).getTime() : null,
-            updatedAt: Number(rw.updatedAt) || Date.now(),
-          });
-        }
-      }
-
-      const dbSnippets = await queryDb<any>(
-        `SELECT id, workspace_id as "workspaceId", user_id as "userId", title, code, raw, language, pinned, origin, 
-                content_hash as "contentHash", deleted_at as "deletedAt", 
-                EXTRACT(EPOCH FROM created_at)*1000 as "createdAt", 
-                EXTRACT(EPOCH FROM updated_at)*1000 as "updatedAt" 
-         FROM public.snippets 
-         WHERE user_id = $1`,
-        [userId]
-      );
-      if (Array.isArray(dbSnippets)) {
-        for (const rs of dbSnippets) {
-          snipMap.set(rs.id, {
-            id: rs.id,
-            workspaceId: rs.workspaceId || personalWs.id,
-            userId: rs.userId || userId,
-            title: rs.title || "Untitled",
-            code: rs.code || "",
-            raw: rs.raw || rs.code || "",
-            language: rs.language || "plaintext",
-            tags: [],
-            domain: "cloud",
-            contentHash: rs.contentHash || "",
-            deletedAt: rs.deletedAt ? new Date(rs.deletedAt).getTime() : null,
-            pinned: Boolean(rs.pinned),
-            createdAt: Number(rs.createdAt) || Date.now(),
-            updatedAt: Number(rs.updatedAt) || Date.now(),
-          });
-        }
-      }
-
-      const dbLogs = await queryDb<any>(
-        `SELECT seq, workspace_id as "workspaceId", entity_type as "entityType", entity_id as "entityId", action, payload, 
-                EXTRACT(EPOCH FROM created_at)*1000 as "timestamp" 
-         FROM public.sync_change_log 
-         WHERE user_id = $1 AND seq > $2 
-         ORDER BY seq ASC LIMIT 200`,
-        [userId, cursor]
-      );
-      if (Array.isArray(dbLogs)) {
-        const curLogs = this.userChangeLogs.get(userId) || [];
-        for (const dl of dbLogs) {
-          curLogs.push({
-            seq: Number(dl.seq),
-            entityType: dl.entityType,
-            entityId: dl.entityId,
-            workspaceId: dl.workspaceId,
-            action: dl.action,
-            data: dl.payload,
-            timestamp: Number(dl.timestamp) || Date.now(),
-          });
-        }
-        this.userChangeLogs.set(userId, curLogs);
-        if (dbLogs.length > 0) {
-          const maxDbSeq = Math.max(...dbLogs.map((l: any) => Number(l.seq) || 0));
-          const currentSeq = this.userSeqs.get(userId) || 0;
-          if (maxDbSeq > currentSeq) {
-            this.userSeqs.set(userId, maxDbSeq);
-          }
-        }
-      }
-    } catch {
-      // Fall back transparently to in-memory cache
-    }
-
-    // Workspaces: Personal space + non-permanently deleted workspaces
-    const workspaces = [personalWs, ...Array.from(wsMap.values()).filter((w) => !w.deletedAt)];
-    const allSnippets = Array.from(snipMap.values());
-    const changeLog = this.userChangeLogs.get(userId) || [];
-    const changes = changeLog.filter((c) => c.seq > cursor);
-    const currentSeq = this.userSeqs.get(userId) || 0;
-
-    return {
-      snippets: allSnippets,
-      workspaces,
-      personalWorkspaceId: personalWs.id,
+      databaseConnected: false,
+      activeSnippets: mine.filter((s) => !s.deletedAt).length,
+      trashedSnippets: mine.filter((s) => s.deletedAt && !s.purged).length,
+      workspaces: [...mem.workspaces.values()].filter((w) => w.ownerId === userId && !w.deletedAt).length,
+      latestRev: mem.rev,
       serverTime: Date.now(),
-      cursor: currentSeq,
-      changes,
     };
   }
+  const [s] = await query<any>(
+    `SELECT count(*) FILTER (WHERE deleted_at IS NULL) AS active,
+            count(*) FILTER (WHERE deleted_at IS NOT NULL AND purged_at IS NULL) AS trashed,
+            coalesce(max(rev), 0) AS rev
+     FROM public.snippets WHERE user_id = $1`,
+    [userId]
+  );
+  const [w] = await query<any>(
+    `SELECT count(*) FILTER (WHERE deleted_at IS NULL) AS active FROM public.workspaces WHERE owner_id = $1`,
+    [userId]
+  );
+  return {
+    databaseConnected: true,
+    activeSnippets: Number(s.active),
+    trashedSnippets: Number(s.trashed),
+    workspaces: Number(w.active),
+    latestRev: Number(s.rev),
+    serverTime: Date.now(),
+  };
+}
 
-  /**
-   * Pushes and merges incoming snippet updates, deletions, and workspace mutations.
-   * Persists to PostgreSQL database and updates in-memory cache.
-   */
-  public async push(
-    userId: string,
-    payload: any[] | PushOptions
-  ): Promise<{
-    success: boolean;
-    count: number;
-    workspaceCount: number;
-    serverTime: number;
-    cursor: number;
-  }> {
-    let incomingSnippets: any[] = [];
-    let incomingWorkspaces: any[] = [];
-
-    if (Array.isArray(payload)) {
-      incomingSnippets = payload;
-    } else if (payload && typeof payload === "object") {
-      incomingSnippets = Array.isArray(payload.snippets)
-        ? payload.snippets
-        : (Array.isArray(payload.mutations) ? payload.mutations.map((m: any) => m.data || m) : []);
-      incomingWorkspaces = Array.isArray(payload.workspaces) ? payload.workspaces : [];
-    }
-
-    const personalWs = this.getPersonalWorkspace(userId);
-    const personalWsId = personalWs.id;
-
-    // Ensure personal workspace exists in PostgreSQL database before inserting foreign-keyed records
-    await queryDb(
-      `INSERT INTO public.workspaces (id, name, owner_id, is_personal, created_at, updated_at)
-       VALUES ($1, 'Personal Space', $2, true, NOW(), NOW())
-       ON CONFLICT (id) DO UPDATE SET is_personal = true, updated_at = NOW()`,
-      [personalWsId, userId]
-    );
-
-    // 1. Process Workspace Mutations
-    let wsMap = this.userWorkspaces.get(userId);
-    if (!wsMap) {
-      wsMap = new Map();
-      this.userWorkspaces.set(userId, wsMap);
-    }
-
-    let wsCount = 0;
-    for (const ws of incomingWorkspaces) {
-      if (!ws || !ws.id) continue;
-
-      // Personal workspace is immutable/protected
-      if (ws.id === personalWsId || ws.isPersonal || ws.name === "Personal Space") {
-        continue;
-      }
-
-      const existingWs = wsMap.get(ws.id);
-      if (existingWs && (existingWs.updatedAt || 0) > (ws.updatedAt || 0)) {
-        continue;
-      }
-      const isDelete = Boolean(ws.deletedAt);
-      const now = Date.now();
-
-      const normalizedWs: SyncWorkspace = {
-        id: ws.id,
-        name: ws.name ? String(ws.name).trim() : (existingWs?.name || "Untitled Workspace"),
-        ownerId: userId,
-        createdAt: ws.createdAt || existingWs?.createdAt || now,
-        isPersonal: false,
-        deletedAt: isDelete ? (typeof ws.deletedAt === "number" ? ws.deletedAt : now) : null,
-        updatedAt: ws.updatedAt || now,
-      };
-
-      wsMap.set(ws.id, normalizedWs);
-
-      // Record change log
-      const seq = this.getNextSeq(userId);
-      let logs = this.userChangeLogs.get(userId);
-      if (!logs) {
-        logs = [];
-        this.userChangeLogs.set(userId, logs);
-      }
-      logs.push({
-        seq,
-        entityType: "workspace",
-        entityId: ws.id,
-        workspaceId: ws.id,
-        action: isDelete ? "delete" : "upsert",
-        data: normalizedWs,
-        timestamp: now,
-      });
-
-      // Persist workspace to PostgreSQL database
-      await queryDb(
-        `INSERT INTO public.workspaces (id, name, owner_id, is_personal, deleted_at, updated_at)
-         VALUES ($1, $2, $3, false, $4, NOW())
-         ON CONFLICT (id) DO UPDATE SET 
-           name = EXCLUDED.name, 
-           deleted_at = EXCLUDED.deleted_at, 
-           updated_at = NOW()`,
-        [ws.id, normalizedWs.name, userId, isDelete ? new Date(normalizedWs.deletedAt!) : null]
-      );
-
-      wsCount++;
-    }
-
-    // 2. Process Snippet Mutations
-    let snipMap = this.userSnippets.get(userId);
-    if (!snipMap) {
-      snipMap = new Map();
-      this.userSnippets.set(userId, snipMap);
-    }
-
-    const validOrigins = new Set(["selection", "code_block", "paste", "import", "desktop_hotkey", "shared_import"]);
-
-    let snipCount = 0;
-    for (const item of incomingSnippets) {
-      if (!item || !item.id) continue;
-
-      const existing = snipMap.get(item.id);
-      let targetWsId = item.workspaceId || personalWsId;
-
-      // Invariant: If target workspace was deleted, fall back to Personal
-      const targetWs = wsMap.get(targetWsId);
-      if (targetWs && targetWs.deletedAt && targetWsId !== personalWsId) {
-        targetWsId = personalWsId;
-      }
-
-      const now = Date.now();
-      const incomingUpdated = item.updatedAt || now;
-
-      // Timestamp conflict resolution: If existing item is strictly newer than incoming item, do not overwrite
-      if (existing && existing.updatedAt > incomingUpdated) {
-        continue;
-      }
-
-      // Handle soft deletion (tombstone)
-      if (item.deletedAt) {
-        const deletedTimestamp = typeof item.deletedAt === "number" ? item.deletedAt : now;
-        if (existing) {
-          existing.deletedAt = deletedTimestamp;
-          existing.updatedAt = now;
-        } else {
-          snipMap.set(item.id, {
-            id: item.id,
-            workspaceId: targetWsId,
-            userId,
-            title: item.title || "Deleted Snippet",
-            code: item.code || "",
-            raw: item.raw || item.code || "",
-            language: item.language || "plaintext",
-            tags: Array.isArray(item.tags) ? item.tags : [],
-            domain: item.domain || "local",
-            contentHash: item.contentHash || "",
-            deletedAt: deletedTimestamp,
-            pinned: false,
-            createdAt: item.createdAt || now,
-            updatedAt: now,
-          });
-        }
-
-        const seq = this.getNextSeq(userId);
-        let logs = this.userChangeLogs.get(userId);
-        if (!logs) {
-          logs = [];
-          this.userChangeLogs.set(userId, logs);
-        }
-        logs.push({
-          seq,
-          entityType: "snippet",
-          entityId: item.id,
-          workspaceId: targetWsId,
-          action: "delete",
-          data: { id: item.id, deletedAt: deletedTimestamp },
-          timestamp: now,
-        });
-
-        // Persist soft-deletion to PostgreSQL database
-        await queryDb(
-          `UPDATE public.snippets 
-           SET deleted_at = $1, updated_at = NOW() 
-           WHERE id = $2 AND user_id = $3`,
-          [new Date(deletedTimestamp), item.id, userId]
-        );
-
-        await queryDb(
-          `INSERT INTO public.sync_change_log (workspace_id, user_id, entity_type, entity_id, action, payload, hlc_timestamp)
-           VALUES ($1, $2, 'snippet', $3, 'delete', $4, $5)`,
-          [targetWsId, userId, item.id, JSON.stringify({ id: item.id, deletedAt: deletedTimestamp }), `hlc_${now}`]
-        );
-
-        snipCount++;
-        continue;
-      }
-
-      // Check if this is an explicit move across workspaces
-      const isMove = existing && existing.workspaceId !== targetWsId;
-
-      // Map origin to valid DB constraint: selection | code_block | paste | import | desktop_hotkey | shared_import
-      const origin = (item.origin && validOrigins.has(item.origin)) ? item.origin : "paste";
-
-      // Upsert
-      const normalized: SyncSnippet = {
-        id: item.id,
-        workspaceId: targetWsId,
-        userId,
-        title: item.title || (existing ? existing.title : "Untitled"),
-        code: item.code || (existing ? existing.code : ""),
-        raw: item.raw || item.code || (existing ? existing.raw : ""),
-        language: item.language || (existing ? existing.language : "plaintext"),
-        tags: Array.isArray(item.tags) ? item.tags : (existing ? existing.tags : []),
-        domain: item.domain || (item.context?.domain) || (existing ? existing.domain : "local"),
-        contentHash: item.contentHash || (existing ? existing.contentHash : ""),
-        deletedAt: null,
-        pinned: item.pinned !== undefined ? Boolean(item.pinned) : (existing ? existing.pinned : false),
-        createdAt: item.createdAt || (existing ? existing.createdAt : now),
-        updatedAt: item.updatedAt || now,
-      };
-
-      snipMap.set(item.id, normalized);
-
-      const seq = this.getNextSeq(userId);
-      let logs = this.userChangeLogs.get(userId);
-      if (!logs) {
-        logs = [];
-        this.userChangeLogs.set(userId, logs);
-      }
-      logs.push({
-        seq,
-        entityType: "snippet",
-        entityId: item.id,
-        workspaceId: targetWsId,
-        action: isMove ? "move" : "upsert",
-        data: normalized,
-        timestamp: now,
-      });
-
-      // Persist snippet upsert to PostgreSQL database
-      await queryDb(
-        `INSERT INTO public.snippets (id, workspace_id, user_id, title, code, raw, language, pinned, origin, content_hash, deleted_at, updated_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NULL, NOW())
-         ON CONFLICT (id) DO UPDATE SET
-           title = EXCLUDED.title,
-           code = EXCLUDED.code,
-           raw = EXCLUDED.raw,
-           language = EXCLUDED.language,
-           pinned = EXCLUDED.pinned,
-           workspace_id = EXCLUDED.workspace_id,
-           deleted_at = NULL,
-           updated_at = NOW()`,
-        [
-          normalized.id,
-          normalized.workspaceId,
-          userId,
-          normalized.title,
-          normalized.code,
-          normalized.raw,
-          normalized.language,
-          normalized.pinned,
-          origin,
-          normalized.contentHash,
-        ]
-      );
-
-      await queryDb(
-        `INSERT INTO public.sync_change_log (workspace_id, user_id, entity_type, entity_id, action, payload, hlc_timestamp)
-         VALUES ($1, $2, 'snippet', $3, $4, $5, $6)`,
-        [normalized.workspaceId, userId, normalized.id, isMove ? 'move' : 'upsert', JSON.stringify({ id: normalized.id, title: normalized.title }), `hlc_${now}`]
-      );
-
-      snipCount++;
-    }
-
-    this.acceptedPushes += snipCount + wsCount;
-    this.lastPushTime = Date.now();
-
-    return {
-      success: true,
-      count: snipCount,
-      workspaceCount: wsCount,
-      serverTime: Date.now(),
-      cursor: this.userSeqs.get(userId) || 0,
-    };
-  }
-
-  /**
-   * Diagnostic metrics for admin & Sync Doctor. Content-free.
-   */
-  public async getDiagnostics(userId: string): Promise<{
-    userIdHash: string;
-    databaseConnected: boolean;
-    activeWorkspacesCount: number;
-    activeSnippetsCount: number;
-    changeLogSequence: number;
-    acceptedPushes: number;
-    rejectedPushes: number;
-    lastPushTime: number | null;
-  }> {
-    const snipCount = this.getUserSnippetCount(userId);
-    const wsCount = this.getUserWorkspaceCount(userId);
-    const seq = this.userSeqs.get(userId) || 0;
-    const dbPool = getDbPool();
-
-    return {
-      userIdHash: `usr_hash_${Buffer.from(userId).toString("hex").slice(0, 10)}`,
-      databaseConnected: Boolean(dbPool),
-      activeWorkspacesCount: wsCount,
-      activeSnippetsCount: snipCount,
-      changeLogSequence: seq,
-      acceptedPushes: this.acceptedPushes,
-      rejectedPushes: this.rejectedPushes,
-      lastPushTime: this.lastPushTime,
-    };
-  }
-
-  /**
-   * Diagnostic helper: get count of active snippets for user.
-   */
-  public getUserSnippetCount(userId: string): number {
-    const snipMap = this.userSnippets.get(userId);
-    if (!snipMap) return 0;
-    return Array.from(snipMap.values()).filter((s) => !s.deletedAt).length;
-  }
-
-  /**
-   * Diagnostic helper: get count of active workspaces for user.
-   */
-  public getUserWorkspaceCount(userId: string): number {
-    const wsMap = this.userWorkspaces.get(userId);
-    const customCount = wsMap ? Array.from(wsMap.values()).filter((w) => !w.deletedAt).length : 0;
-    return 1 + customCount; // +1 for Personal Space
-  }
+/** Test hook. */
+export function resetMemoryStoreForTests() {
+  mem.rev = 0;
+  mem.snippets.clear();
+  mem.workspaces.clear();
 }

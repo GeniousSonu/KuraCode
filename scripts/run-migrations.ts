@@ -64,30 +64,25 @@ async function run() {
   }
 
   try {
-    // Check if unified consolidated script exists
+    // The consolidated script (if present) is the baseline: it already covers the
+    // 20261105* migrations. Every later migration runs on top of it, in order.
+    // Later migrations must be idempotent (they are re-applied on every run).
+    const BASELINE_UPTO = "20261105999999";
     const consolidatedScript = path.resolve(process.cwd(), "docs/setup/supabase-run-this.sql");
-    if (fs.existsSync(consolidatedScript)) {
+    const hasConsolidated = fs.existsSync(consolidatedScript);
+    if (hasConsolidated) {
       console.info(`\n==> Executing consolidated schema: docs/setup/supabase-run-this.sql...`);
-      const sql = fs.readFileSync(consolidatedScript, "utf-8");
-      await client.query(sql);
+      await client.query(fs.readFileSync(consolidatedScript, "utf-8"));
       console.info(`✔ Consolidated schema applied cleanly!`);
-    } else {
-      const migrationFiles = [
-        "20261105000001_initial_schema.sql",
-        "20261105000002_rls_policies.sql",
-      ];
-
-      for (const file of migrationFiles) {
-        const filePath = path.resolve(process.cwd(), "supabase/migrations", file);
-        if (!fs.existsSync(filePath)) {
-          console.warn(`Migration file not found: ${filePath}`);
-          continue;
-        }
-        console.info(`\n==> Executing migration: ${file}...`);
-        const sql = fs.readFileSync(filePath, "utf-8");
-        await client.query(sql);
-        console.info(`✔ Migration applied cleanly: ${file}`);
-      }
+    }
+    const migrationFiles = fs
+      .readdirSync(path.resolve(process.cwd(), "supabase/migrations"))
+      .filter((f) => f.endsWith(".sql") && (!hasConsolidated || f > BASELINE_UPTO))
+      .sort();
+    for (const file of migrationFiles) {
+      console.info(`\n==> Executing migration: ${file}...`);
+      await client.query(fs.readFileSync(path.resolve(process.cwd(), "supabase/migrations", file), "utf-8"));
+      console.info(`✔ Migration applied cleanly: ${file}`);
     }
 
     // Verify tables

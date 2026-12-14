@@ -22,6 +22,7 @@ import {
   saveStoredWorkspace,
   saveAllStoredWorkspaces,
   setActiveWorkspace,
+  updateSnippet,
 } from "./storage";
 import { findDuplicateInWorkspace } from "./hash";
 import { migrateClipboardItemsToSnippets } from "./migration-model-001";
@@ -217,37 +218,8 @@ export async function renderLibrary(
   const storedInvites = await listStoredInvites();
   await purgeStaleMockAuth();
 
-  // Clean default workspace: 100% fail-closed, no mock or seeded users
-  const defaultWs: Workspace = {
-    id: "ws-personal",
-    name: "Personal Workspace",
-    slug: "personal",
-    icon: "📁",
-    ownerId: "local-user",
-    createdAt: Date.now(),
-    members: [],
-    settings: {
-      stripUrlsByDefault: false,
-      allowMemberInvites: false,
-      retentionDays: 365,
-    },
-  };
-
-  const workspaceMgr = new WorkspaceManager(
-    storedWorkspaces.length > 0 ? storedWorkspaces : [defaultWs],
-    storedInvites
-  );
-  if (storedWorkspaces.length === 0) {
-    await saveStoredWorkspace(defaultWs);
-  }
-
-  // Storage migration: clean any leftover mock members or mock workspaces from previous builds
-  for (const ws of storedWorkspaces) {
-    if (ws.members && ws.members.some((m) => m.email?.includes("@kuracode.app") || m.email?.includes("dev@"))) {
-      ws.members = ws.members.filter((m) => !m.email?.includes("@kuracode.app") && !m.email?.includes("dev@"));
-      await saveStoredWorkspace(ws);
-    }
-  }
+  // Personal Space is `null` (and its synced/legacy aliases); only real extra workspaces are listed.
+  const workspaceMgr = new WorkspaceManager(storedWorkspaces, storedInvites);
 
   let snippets: Snippet[] = [];
   try {
@@ -360,8 +332,9 @@ export async function renderLibrary(
   wsBtn.className = "kura-ws-btn";
   wsBtn.title = `Active Workspace: ${getActiveWorkspaceName()}`;
   wsBtn.setAttribute("aria-label", "Switch workspace");
-  wsBtn.innerHTML = `<span>${getActiveWorkspaceName()}</span>`;
-  wsBtn.append(createSvgIcon("chevron", 11));
+  const wsBtnLabel = document.createElement("span");
+  wsBtnLabel.textContent = getActiveWorkspaceName();
+  wsBtn.append(wsBtnLabel, createSvgIcon("chevron", 11));
 
   // Workspace Switcher Dropdown
   const wsDropdown = document.createElement("div");
@@ -384,10 +357,13 @@ export async function renderLibrary(
     wsDropdown.append(divider);
 
     for (const ws of workspaceMgr.listWorkspaces()) {
+      if (ws.isPersonal || ws.id === "ws-personal" || ws.id === "ws_personal") continue; // shown above as Personal Space
       const wsItem = document.createElement("button");
       wsItem.type = "button";
       wsItem.className = `kura-ws-item ${currentId === ws.id ? "active" : ""}`;
-      wsItem.innerHTML = `<span>${ws.name}</span>`;
+      const wsItemLabel = document.createElement("span");
+      wsItemLabel.textContent = ws.name;
+      wsItem.append(wsItemLabel);
       if (currentId === ws.id) wsItem.append(createSvgIcon("check", 12));
       wsItem.addEventListener("click", () => switchWorkspace(ws.id));
       wsDropdown.append(wsItem);
@@ -1401,7 +1377,6 @@ export async function renderLibrary(
         <button type="button" class="kura-menu-item" data-action="detail">Open detail</button>
         <button type="button" class="kura-menu-item" data-action="copy-attr">Copy with attribution</button>
         <button type="button" class="kura-menu-item" data-action="pin">${s.pinned ? "Unpin" : "Pin"}</button>
-        <button type="button" class="kura-menu-item" data-action="share">Share quick code</button>
         <button type="button" class="kura-menu-item" data-action="duplicate">Duplicate</button>
         <div class="kura-menu-divider"></div>
         <button type="button" class="kura-menu-item danger" data-action="trash">Move to Trash</button>
@@ -1429,12 +1404,8 @@ export async function renderLibrary(
           showToast("Copied with attribution", "success");
         } else if (action === "pin") {
           s.pinned = !s.pinned;
-          await saveSnippet(s);
+          await updateSnippet(s.id, { pinned: s.pinned });
           renderList();
-        } else if (action === "share") {
-          const quickCode = String(Math.floor(1000 + Math.random() * 9000));
-          await writeClipboard(quickCode);
-          showToast(`Quick Code #${quickCode} copied (expires in 15m)`, "success");
         } else if (action === "duplicate") {
           const dup = makeSnippet({
             title: s.title ? `${s.title} (Copy)` : "",
@@ -1586,7 +1557,7 @@ export async function renderLibrary(
     activeWorkspaceId = newWorkspaceId;
     await setActiveWorkspace(newWorkspaceId);
 
-    wsBtn.innerHTML = `<span>${getActiveWorkspaceName()}</span>`;
+    wsBtnLabel.textContent = getActiveWorkspaceName();
     wsBtn.append(createSvgIcon("chevron", 11));
     wsBtn.title = `Active Workspace: ${getActiveWorkspaceName()}`;
     wsDropdown.classList.add("hidden");
@@ -1923,7 +1894,7 @@ export async function renderLibrary(
             ${escapeHtml(ws.name)}
             ${ws.isPersonal ? `<span style="font-size: 10px; color: var(--text-tertiary); margin-left: 6px; padding: 2px 5px; background: var(--bg-surface-elevated); border-radius: 4px;">Default Space</span>` : ""}
           </div>
-          <div class="kura-group-count">${wsSnippetCount} snippet${wsSnippetCount === 1 ? "" : "s"} • ${ws.label}</div>
+          <div class="kura-group-count">${wsSnippetCount} snippet${wsSnippetCount === 1 ? "" : "s"} • ${escapeHtml(String(ws.label ?? ""))}</div>
         </div>
       `;
 

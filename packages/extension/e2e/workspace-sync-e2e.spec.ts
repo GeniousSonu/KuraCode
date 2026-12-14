@@ -1,4 +1,5 @@
 import { expect } from "@playwright/test";
+import { mintTokensForTests } from "../../api/src/device-auth";
 import path from "node:path";
 import fs from "node:fs";
 import http from "node:http";
@@ -86,7 +87,7 @@ test("TASK FIX-WORKSPACE-SYNC-001: End-to-End Workspace Isolation & Automatic Bi
     email: "talk2sahinur@gmail.com",
     name: "Sahinur Tester",
   };
-  const token = `mock_${testUser.id}_token`;
+  const token = mintTokensForTests({ id: testUser.id, email: testUser.email, name: testUser.name ?? testUser.id, provider: "test" }).accessToken;
   const personalWsId = getPersonalWorkspaceId(testUser.id);
   const apiBase = `http://localhost:${apiPort}`;
 

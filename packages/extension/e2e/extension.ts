@@ -11,6 +11,8 @@ export const test = base.extend<{
   browser: async ({}, use) => {
     const browser = await chromium.launchPersistentContext("", {
       channel: "chromium",
+      // Optional: reuse an already-installed Chromium instead of the version Playwright pins.
+      executablePath: process.env.KURA_E2E_CHROMIUM || undefined,
       headless: false,
       args: [`--disable-extensions-except=${dist}`, `--load-extension=${dist}`],
     });

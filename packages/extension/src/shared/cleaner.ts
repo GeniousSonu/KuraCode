@@ -10,7 +10,12 @@ export interface CleanOptions {
   keepPrompts?: boolean;
 }
 
-const PROMPT_RE = /^\s*(?:\$|>|#|%)\s+/;
+// `$ ` and PowerShell prompts are unambiguous. `>` and `%` double as Markdown quotes and
+// LaTeX/MATLAB comments, so they are stripped only inside a real terminal session. `#` is
+// never treated as a prompt: Python, shell, YAML and Ruby comments are far more common
+// than root prompts, and stripping them silently rewrote captured code.
+const DOLLAR_PROMPT_RE = /^\s*\$\s+/;
+const SESSION_PROMPT_RE = /^\s*(?:>|%)\s+/;
 const PS_PROMPT_RE = /^\s*PS\s+[A-Za-z]:[^\n]*>\s*/;
 
 function detectGutter(lines: string[]): boolean {
@@ -18,8 +23,15 @@ function detectGutter(lines: string[]): boolean {
   // (digits followed by whitespace / colon / pipe), assume line numbers.
   const nonEmpty = lines.filter((l) => l.trim().length > 0);
   if (nonEmpty.length < 2) return false;
-  const gutter = nonEmpty.filter((l) => /^\s*\d+\s*[.:|]?\s*(\S)/.test(l));
-  return gutter.length / nonEmpty.length >= 0.6;
+  const numbers = nonEmpty
+    .map((l) => l.match(/^\s*(\d+)\s*[.:|]?\s*\S/)?.[1])
+    .filter((n): n is string => n !== undefined)
+    .map(Number);
+  if (numbers.length / nonEmpty.length < 0.6) return false;
+  // Real gutters count up by one; CSV rows, logs and numeric data don't.
+  let steps = 0;
+  for (let i = 1; i < numbers.length; i++) if (numbers[i] === numbers[i - 1] + 1) steps++;
+  return steps / (numbers.length - 1) >= 0.8;
 }
 
 /** Strip leading line numbers / gutter text while preserving code indentation (CLEAN-1). */
@@ -80,12 +92,12 @@ export function extractCodeText(el: HTMLElement): string {
 
 /** Remove terminal prompts, preserving everything else (CLEAN-2). */
 export function stripPrompts(code: string): string {
-  return code
-    .split("\n")
+  const lines = code.split("\n");
+  const isSession = lines.some((l) => DOLLAR_PROMPT_RE.test(l) || PS_PROMPT_RE.test(l));
+  return lines
     .map((line) => {
-      let out = line.replace(PS_PROMPT_RE, "");
-      out = out.replace(PROMPT_RE, "");
-      return out;
+      const out = line.replace(PS_PROMPT_RE, "").replace(DOLLAR_PROMPT_RE, "");
+      return isSession ? out.replace(SESSION_PROMPT_RE, "") : out;
     })
     .join("\n");
 }
@@ -205,13 +217,16 @@ const LANGUAGE_CONTENT: [RegExp, string, number][] = [
   // ---- PHP ----
   [/<\?php/, "php", 100],
   [/public\s+function\b/, "php", 98],
-  [/\$[a-z_]\w*/, "php", 97],
+  // A bare `$name` is also jQuery/JS; require PHP's object operator.
+  [/\$this->|\$[a-z_]\w*->\w/, "php", 97],
   // ---- HTML ----
   [/<!DOCTYPE html>/i, "html", 97],
   [/^\s*<\/?(?:div|p|ul|li|span|a|h[1-6])\b/m, "html", 92],
   // ---- CSS ----
   [/@media/, "css", 98],
-  [/^[ \t]*[.#]?[\w-]+\s*\{/m, "css", 97],
+  // A selector block containing a `prop: value;` declaration. Keywords like `try {` or
+  // `else {` (and anything with parentheses) are code, not selectors.
+  [/^[ \t]*(?!(?:try|else|do|finally|static|switch|catch|if|for|while|function|class|return|struct|impl|enum|interface)\b)[.#]?[\w-][^{}\n;()=]*\{[^}]*?[\w-]+\s*:\s*[^;{}\n]+;/m, "css", 97],
 ];
 
 const COMMON_ENGLISH_WORDS = new Set([
