@@ -29,6 +29,7 @@ import {
 import { placeInlineButton, setButtonLabel, type PlacementResult } from './placement-engine';
 import { validatePlacementSafety } from './collision-guard';
 import { buildPageDiagnostic } from './diagnostic';
+import { applyCaptureSettings, getSettings } from '../shared/settings';
 
 const ATTR_INSTRUMENTED = 'data-kuracode-ui';
 
@@ -55,14 +56,15 @@ function autoTitle(code: string): string {
   return cleaned.slice(0, 48) || 'Untitled snippet';
 }
 
-function buildContext(pre: HTMLElement | null): SnippetContext {
-  return {
+async function buildContext(pre: HTMLElement | null): Promise<SnippetContext> {
+  const context: SnippetContext = {
     sourceUrl: location.href,
     pageTitle: document.title,
     domain: location.hostname,
     capturedAt: Date.now(),
     heading: nearestHeading(pre),
   };
+  return applyCaptureSettings(context, await getSettings());
 }
 
 async function persistSnippet(
@@ -96,7 +98,7 @@ async function captureElement(pre: HTMLElement, btn: HTMLButtonElement): Promise
   const raw = extractCodeText(codeEl ?? pre);
   if (!raw.trim()) return;
   const language = detectLanguage(codeEl ?? pre, raw);
-  const context = buildContext(pre);
+  const context = await buildContext(pre);
   await persistSnippet(raw, language, context);
   showSaved(btn);
 }
@@ -277,7 +279,7 @@ async function captureSelection(): Promise<void> {
   const pre = ancestor?.closest('pre') ?? ancestor;
   const codeEl = pre?.querySelector<HTMLElement>('code');
   const language = detectLanguage(codeEl ?? pre, text);
-  const context = buildContext(pre);
+  const context = await buildContext(pre);
   await persistSnippet(text, language, context);
   console.info('[KuraCode] snippet saved', { title: autoTitle(text) });
 }

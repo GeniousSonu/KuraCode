@@ -28,6 +28,7 @@ import { migrateClipboardItemsToSnippets } from "./migration-model-001";
 import { PLAN_LIMITS, type DuplicateHandlingMode } from "@kuracode/config/plans";
 import { getAppUrls } from "@kuracode/config/urls";
 import { generateTextFragmentUrl } from "./text-fragment";
+import { getSettings, saveSettings } from "./settings";
 import type { Snippet } from "./types";
 import { WorkspaceManager, type Workspace } from "./workspaces";
 import {
@@ -305,14 +306,10 @@ export async function renderLibrary(
     }
   }
 
-  let isWrapEnabled =
-    typeof localStorage !== "undefined"
-      ? localStorage.getItem("kuracode_wrap_lines") !== "false"
-      : true;
-  let showLineNumbers =
-    typeof localStorage !== "undefined"
-      ? localStorage.getItem("kuracode_line_numbers") === "true"
-      : false;
+  // Code view preferences come from the Options page (shared/settings).
+  const viewSettings = await getSettings();
+  let isWrapEnabled = viewSettings.wrapLines;
+  let showLineNumbers = viewSettings.lineNumbers;
 
   let currentQueryToken = 0;
   let focusedRowIndex = 0;
@@ -322,6 +319,7 @@ export async function renderLibrary(
   // Root Container
   const root = document.createElement("div");
   root.className = "kura-app";
+  root.style.tabSize = String(viewSettings.tabSize); // inherited by every code view
 
   // --- 1. HEADER (48px Fixed) ---
   const header = document.createElement("header");
@@ -816,9 +814,7 @@ export async function renderLibrary(
     wrapSwitch.textContent = isWrapEnabled ? "ON" : "OFF";
     wrapSwitch.addEventListener("click", () => {
       isWrapEnabled = !isWrapEnabled;
-      if (typeof localStorage !== "undefined") {
-        localStorage.setItem("kuracode_wrap_lines", String(isWrapEnabled));
-      }
+      void saveSettings({ wrapLines: isWrapEnabled });
       renderFilterPopover();
       renderList();
     });
@@ -1040,9 +1036,7 @@ export async function renderLibrary(
     wrapToggleBtn.textContent = isWrapEnabled ? "Wrap: ON" : "Wrap: OFF";
     wrapToggleBtn.addEventListener("click", () => {
       isWrapEnabled = !isWrapEnabled;
-      if (typeof localStorage !== "undefined") {
-        localStorage.setItem("kuracode_wrap_lines", String(isWrapEnabled));
-      }
+      void saveSettings({ wrapLines: isWrapEnabled });
       openDetailView(s);
     });
     actionsBar.append(wrapToggleBtn);
@@ -2809,17 +2803,13 @@ export async function renderLibrary(
     modal.querySelector(".kura-modal-close")?.addEventListener("click", closeModal);
     modal.querySelector("#toggle-wrap")?.addEventListener("click", (e) => {
       isWrapEnabled = !isWrapEnabled;
-      if (typeof localStorage !== "undefined") {
-        localStorage.setItem("kuracode_wrap_lines", String(isWrapEnabled));
-      }
+      void saveSettings({ wrapLines: isWrapEnabled });
       (e.target as HTMLElement).textContent = isWrapEnabled ? "Enabled" : "Disabled";
       renderList();
     });
     modal.querySelector("#toggle-nums")?.addEventListener("click", (e) => {
       showLineNumbers = !showLineNumbers;
-      if (typeof localStorage !== "undefined") {
-        localStorage.setItem("kuracode_line_numbers", String(showLineNumbers));
-      }
+      void saveSettings({ lineNumbers: showLineNumbers });
       (e.target as HTMLElement).textContent = showLineNumbers ? "Enabled" : "Disabled";
       renderList();
     });

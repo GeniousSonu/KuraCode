@@ -10,40 +10,10 @@ import {
   saveInlineSettings,
   type InlineButtonMode,
 } from "../shared/inline-settings";
-
-interface KuraSettings {
-  wrapLines: boolean;
-  tabSize: number;
-  lineNumbers: boolean;
-  secretScan: boolean;
-  stripUrls: boolean;
-}
-
-const SETTINGS_KEY = "kuracode.settings.v1";
-
-const DEFAULT_SETTINGS: KuraSettings = {
-  wrapLines: true,
-  tabSize: 2,
-  lineNumbers: false,
-  secretScan: true,
-  stripUrls: true,
-};
-
-async function getStoredSettings(): Promise<KuraSettings> {
-  if (typeof chrome === "undefined" || !chrome.storage?.local) {
-    return DEFAULT_SETTINGS;
-  }
-  const data = (await chrome.storage.local.get(SETTINGS_KEY)) as Record<string, unknown>;
-  const raw = data[SETTINGS_KEY] as Partial<KuraSettings> | undefined;
-  return { ...DEFAULT_SETTINGS, ...raw };
-}
+import { getSettings, saveSettings, type KuraSettings } from "../shared/settings";
 
 async function saveStoredSettings(patch: Partial<KuraSettings>): Promise<void> {
-  const cur = await getStoredSettings();
-  const next = { ...cur, ...patch };
-  if (typeof chrome !== "undefined" && chrome.storage?.local) {
-    await chrome.storage.local.set({ [SETTINGS_KEY]: next });
-  }
+  await saveSettings(patch);
   showToast("Settings saved");
 }
 
@@ -56,13 +26,12 @@ function showToast(msg: string): void {
 }
 
 document.addEventListener("DOMContentLoaded", async () => {
-  const settings = await getStoredSettings();
+  const settings = await getSettings();
 
   const wrapCheck = document.getElementById("setting-wrap") as HTMLInputElement | null;
   const tabSelect = document.getElementById("setting-tab-size") as HTMLSelectElement | null;
   const lineNumbersCheck = document.getElementById("setting-line-numbers") as HTMLInputElement | null;
-  const secretScanCheck = document.getElementById("setting-secret-scan") as HTMLInputElement | null;
-  const stripUrlsCheck = document.getElementById("setting-strip-urls") as HTMLInputElement | null;
+  const omitSourceCheck = document.getElementById("setting-omit-source") as HTMLInputElement | null;
 
   if (wrapCheck) {
     wrapCheck.checked = settings.wrapLines;
@@ -79,14 +48,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     lineNumbersCheck.addEventListener("change", () => saveStoredSettings({ lineNumbers: lineNumbersCheck.checked }));
   }
 
-  if (secretScanCheck) {
-    secretScanCheck.checked = settings.secretScan;
-    secretScanCheck.addEventListener("change", () => saveStoredSettings({ secretScan: secretScanCheck.checked }));
-  }
-
-  if (stripUrlsCheck) {
-    stripUrlsCheck.checked = settings.stripUrls;
-    stripUrlsCheck.addEventListener("change", () => saveStoredSettings({ stripUrls: stripUrlsCheck.checked }));
+  if (omitSourceCheck) {
+    omitSourceCheck.checked = settings.omitSourcePage;
+    omitSourceCheck.addEventListener("change", () => saveStoredSettings({ omitSourcePage: omitSourceCheck.checked }));
   }
 
   // Inline Capture Settings
