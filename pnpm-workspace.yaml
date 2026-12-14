@@ -2,6 +2,15 @@ packages:
   - packages/*
 overrides:
   "@grpc/grpc-js": "^1.13.6"
+  # Security: command injection on Windows (GHSA-ghv9-86vm-4v8m critical, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f).
+  # Transitive via electron-builder, eslint, web-ext toolchains.
+  "cross-spawn": "^7.1.2"
+  # Security: minimatch 11.x ReDoS (GHSA-cf2h-pxjq-68xw). Scoped to the 11.x line so
+  # consumers pinned to 3.x/5.x/9.x keep their own (unaffected) major.
+  "minimatch@>=11.0.0 <11.0.7": "^11.0.13"
+  # Security: node-tar DoS family (GHSA-9239-v992-p74f, GHSA-5qxq-cgm8-6j7r,
+  # GHSA-343g-5v7x-x325). Only fixed in >=8.0.2; 7.x has no clean release.
+  "tar": "^8.1.8"
 allowBuilds:
   esbuild: true
   sharp: true

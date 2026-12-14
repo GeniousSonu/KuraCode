@@ -38,11 +38,11 @@ jobs:
       - name: Type-check
         run: pnpm typecheck
 
-      - name: Unit & Migration tests
-        run: pnpm test
-
       - name: Build dual extensions & web
         run: pnpm build
+
+      - name: Unit & Migration tests
+        run: pnpm test
 
       - name: Single-source Version Integrity
         run: node --experimental-strip-types scripts/version-integrity.ts

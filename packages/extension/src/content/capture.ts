@@ -125,8 +125,6 @@ async function captureElement(pre: HTMLElement, btn: HTMLButtonElement): Promise
   if (!raw.trim()) return;
   const language = detectLanguage(codeEl ?? pre, raw);
   const context = await buildContext(pre);
-  await persistSnippet(raw, language, context);
-  const context = buildContext(pre);
   const result = await persistSnippet(raw, language, context);
   showSaved(btn);
   if (result === 'duplicate') showPageToast('Already in your KuraCode library');
@@ -321,9 +319,7 @@ async function captureSelection(): Promise<void> {
   const codeEl = pre?.querySelector<HTMLElement>('code');
   const language = detectLanguage(codeEl ?? pre, text);
   const context = await buildContext(pre);
-  await persistSnippet(text, language, context);
-  console.info('[KuraCode] snippet saved', { title: autoTitle(text) });
-  const result = await persistSnippet(text, language, buildContext(pre));
+  const result = await persistSnippet(text, language, context);
   showPageToast(result === 'duplicate' ? 'Already in your KuraCode library' : 'Saved to KuraCode');
 }
 
