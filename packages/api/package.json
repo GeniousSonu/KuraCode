@@ -17,15 +17,15 @@
   "dependencies": {
     "@kuracode/adapters": "workspace:*",
     "@kuracode/config": "workspace:*",
-    "@sentry/node": "^11.11.0",
-    "@sentry/profiling-node": "^11.11.0",
-    "altcha-lib": "^2.8.0",
+    "@sentry/node": "^11.26.0",
+    "@sentry/profiling-node": "^11.26.0",
+    "altcha-lib": "^2.10.0",
     "pg": "^8.13.1"
   },
   "devDependencies": {
-    "@types/node": "^22.7.5",
-    "esbuild": "^0.24.2",
-    "typescript": "^5.6.3",
-    "vitest": "^2.1.9"
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   }
 }

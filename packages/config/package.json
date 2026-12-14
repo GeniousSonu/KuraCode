@@ -19,15 +19,15 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@upstash/qstash": "^2.12.2",
-    "@upstash/ratelimit": "^2.2.1",
-    "@upstash/redis": "^1.41.0",
-    "@upstash/vector": "^1.2.4",
-    "@upstash/workflow": "^1.5.1",
+    "@upstash/qstash": "^2.13.0",
+    "@upstash/ratelimit": "^2.2.4",
+    "@upstash/redis": "^1.41.1",
+    "@upstash/vector": "^1.2.6",
+    "@upstash/workflow": "^1.6.0",
     "zod": "^3.24.0 || ^4.0.0"
   },
   "devDependencies": {
-    "typescript": "^5.6.3",
-    "vitest": "^2.1.9"
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   }
 }
