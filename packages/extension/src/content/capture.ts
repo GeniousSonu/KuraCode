@@ -30,6 +30,7 @@ import {
 import { placeInlineButton, setButtonLabel, type PlacementResult } from './placement-engine';
 import { validatePlacementSafety } from './collision-guard';
 import { buildPageDiagnostic } from './diagnostic';
+import { applyCaptureSettings, getSettings } from '../shared/settings';
 
 const ATTR_INSTRUMENTED = 'data-kuracode-ui';
 
@@ -56,14 +57,15 @@ function autoTitle(code: string): string {
   return cleaned.slice(0, 48) || 'Untitled snippet';
 }
 
-function buildContext(pre: HTMLElement | null): SnippetContext {
-  return {
+async function buildContext(pre: HTMLElement | null): Promise<SnippetContext> {
+  const context: SnippetContext = {
     sourceUrl: location.href,
     pageTitle: document.title,
     domain: location.hostname,
     capturedAt: Date.now(),
     heading: nearestHeading(pre),
   };
+  return applyCaptureSettings(context, await getSettings());
 }
 
 /** Saves a capture. Returns 'duplicate' when the active workspace already holds the same code. */
@@ -122,6 +124,8 @@ async function captureElement(pre: HTMLElement, btn: HTMLButtonElement): Promise
   const raw = extractCodeText(codeEl ?? pre);
   if (!raw.trim()) return;
   const language = detectLanguage(codeEl ?? pre, raw);
+  const context = await buildContext(pre);
+  await persistSnippet(raw, language, context);
   const context = buildContext(pre);
   const result = await persistSnippet(raw, language, context);
   showSaved(btn);
@@ -316,6 +320,9 @@ async function captureSelection(): Promise<void> {
   const pre = anchor?.closest('pre') ?? anchor;
   const codeEl = pre?.querySelector<HTMLElement>('code');
   const language = detectLanguage(codeEl ?? pre, text);
+  const context = await buildContext(pre);
+  await persistSnippet(text, language, context);
+  console.info('[KuraCode] snippet saved', { title: autoTitle(text) });
   const result = await persistSnippet(text, language, buildContext(pre));
   showPageToast(result === 'duplicate' ? 'Already in your KuraCode library' : 'Saved to KuraCode');
 }
