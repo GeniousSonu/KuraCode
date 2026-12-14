@@ -474,7 +474,7 @@ export const DocsPage: React.FC<PageProps> = ({ onNavigate }) => {
               <strong>Creating Workspaces:</strong> Use the <code>+</code> button next to the workspace selector in the topbar or open Workspace Settings to create a new named workspace.
             </li>
             <li>
-              <strong>Safe Deletion with 14-Day Grace Period:</strong> Non-default workspaces moved to trash remain recoverable for 14 days before permanent cleanup.
+              <strong>Safe deletion:</strong> Deleting a workspace hides it (and its snippets) on all your devices; you can restore it from Workspace settings.
             </li>
             <li>
               <strong>Complete Data Portability:</strong> Export your workspace snippets at any time to formatted JSON or clean Markdown files.
@@ -676,6 +676,7 @@ export const PrivacyPage: React.FC<PageProps> = ({ onNavigate }) => {
           <ul style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6 }}>
             <li><strong>Zero Automatic Clipboard Recording:</strong> KuraCode does NOT listen to or monitor your system clipboard in the background. Clipboard access is only requested when you explicitly click "+ Save clipboard" or paste into the capture window.</li>
             <li><strong>No Third-Party Tracking:</strong> Zero analytics scripts, tracking beacons, advertising pixels, or telemetry collectors are included.</li>
+            <li><strong>Credentials Stay Local:</strong> When a snippet looks like it contains an API key, token, or private key, the extension marks it local-only and never uploads it, even when sync is on.</li>
             <li><strong>No Selling of Data:</strong> We do not sell, rent, monetize, or trade developer code snippets or user data under any circumstances.</li>
           </ul>
         </section>
@@ -818,7 +819,7 @@ export const SupportPage: React.FC<PageProps> = ({ onNavigate }) => {
                 How do I export my snippets?
               </h3>
               <p style={{ margin: 0, color: 'var(--text-secondary, #94a3b8)' }}>
-                Open the Workspace Management dialog by clicking the gear icon or selecting "Manage Workspaces" from the workspace dropdown, then click "Export as Markdown".
+                Open Workspace settings (the icon next to the workspace picker), then choose "Export Markdown" or "Export JSON".
               </p>
             </div>
             <div>
@@ -909,38 +910,45 @@ export const PermissionsPage: React.FC<PageProps> = ({ onNavigate }) => {
           </thead>
           <tbody>
             <tr style={{ borderBottom: '1px solid var(--border-subtle, rgba(255,255,255,0.04))' }}>
-              <td style={{ padding: '12px', fontFamily: 'monospace', color: '#00b96c' }}>storage</td>
-              <td style={{ padding: '12px' }}>Local sandbox</td>
+              <td style={{ padding: '12px', fontFamily: 'monospace', color: '#00b96c' }}>storage, unlimitedStorage</td>
+              <td style={{ padding: '12px' }}>This device</td>
               <td style={{ padding: '12px', color: 'var(--text-secondary, #94a3b8)' }}>
-                Persist snippets, workspace definitions, and user settings inside `chrome.storage.local`.
+                Keep your snippets, workspaces, and settings in chrome.storage.local, without the default 10 MB cap.
               </td>
             </tr>
             <tr style={{ borderBottom: '1px solid var(--border-subtle, rgba(255,255,255,0.04))' }}>
               <td style={{ padding: '12px', fontFamily: 'monospace', color: '#00b96c' }}>contextMenus</td>
               <td style={{ padding: '12px' }}>Browser UI</td>
               <td style={{ padding: '12px', color: 'var(--text-secondary, #94a3b8)' }}>
-                Add the "Save to KuraCode" entry to the browser right-click menu when text is selected.
+                Add “Save selection to KuraCode” to the right-click menu when text is selected.
               </td>
             </tr>
             <tr style={{ borderBottom: '1px solid var(--border-subtle, rgba(255,255,255,0.04))' }}>
               <td style={{ padding: '12px', fontFamily: 'monospace', color: '#00b96c' }}>activeTab</td>
-              <td style={{ padding: '12px' }}>Current active tab</td>
+              <td style={{ padding: '12px' }}>Current tab</td>
               <td style={{ padding: '12px', color: 'var(--text-secondary, #94a3b8)' }}>
-                Read selected code snippet, source URL, page title, and nearest heading upon explicit user shortcut or context menu click.
+                Read the selection you asked to save (with its URL, page title, and nearest heading) when you press the shortcut or use the menu.
               </td>
             </tr>
             <tr style={{ borderBottom: '1px solid var(--border-subtle, rgba(255,255,255,0.04))' }}>
-              <td style={{ padding: '12px', fontFamily: 'monospace', color: '#00b96c' }}>clipboardRead</td>
-              <td style={{ padding: '12px' }}>Clipboard access</td>
+              <td style={{ padding: '12px', fontFamily: 'monospace', color: '#00b96c' }}>clipboardWrite</td>
+              <td style={{ padding: '12px' }}>Clipboard (write only)</td>
               <td style={{ padding: '12px', color: 'var(--text-secondary, #94a3b8)' }}>
-                Allows the user to paste clipboard content directly into the capture modal via the "+ Save clipboard" button. Never polled in the background.
+                Copy a snippet to your clipboard when you click Copy. KuraCode never reads or watches your clipboard in the background.
+              </td>
+            </tr>
+            <tr style={{ borderBottom: '1px solid var(--border-subtle, rgba(255,255,255,0.04))' }}>
+              <td style={{ padding: '12px', fontFamily: 'monospace', color: '#00b96c' }}>alarms</td>
+              <td style={{ padding: '12px' }}>Background</td>
+              <td style={{ padding: '12px', color: 'var(--text-secondary, #94a3b8)' }}>
+                Wake up once a minute to sync with your account while you are signed in. Does nothing when you are signed out.
               </td>
             </tr>
             <tr>
-              <td style={{ padding: '12px', fontFamily: 'monospace', color: '#00b96c' }}>host_permissions</td>
-              <td style={{ padding: '12px' }}>api & app domains</td>
+              <td style={{ padding: '12px', fontFamily: 'monospace', color: '#00b96c' }}>Content script and host access on all sites</td>
+              <td style={{ padding: '12px' }}>Every page you visit</td>
               <td style={{ padding: '12px', color: 'var(--text-secondary, #94a3b8)' }}>
-                Restricted to `{appUrls.apiBaseUrl}/*` and `{appUrls.appBaseUrl}/*` for RFC 8628 authentication and workspace cloud synchronization.
+                Shows the small Save button on code blocks. It reads a code block only when you click Save, and sends nothing anywhere unless you are signed in to sync. You can turn the button off per site or everywhere in Settings.
               </td>
             </tr>
           </tbody>
@@ -1063,7 +1071,7 @@ export const DataPage: React.FC<PageProps> = ({ onNavigate }) => {
           <ul style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 8 }}>
             <li><strong>Local Data:</strong> Clear your browser data or uninstall the extension to permanently delete all local storage records.</li>
             <li><strong>Snippet Deletion:</strong> Individual snippets can be moved to Trash and permanently erased.</li>
-            <li><strong>Workspace Deletion:</strong> Custom workspaces can be permanently deleted after typing the workspace name to confirm.</li>
+            <li><strong>Workspace Deletion:</strong> Delete a custom workspace by typing its name to confirm. Deleted workspaces can be restored from Workspace settings.</li>
             <li><strong>Cloud Account Erasure:</strong> If you created a cloud account, you can request immediate and complete database deletion by contacting support.</li>
           </ul>
         </section>
@@ -1433,7 +1441,7 @@ export const ReviewPage: React.FC<PageProps> = ({ onNavigate }) => {
             2. Host Permissions & Device Code Authentication
           </h2>
           <p style={{ margin: 0 }}>
-            The extension requests host permissions strictly for `{appUrls.apiBaseUrl}/*` and `{appUrls.appBaseUrl}/*` to perform RFC 8628 Device Authorization Grant token exchanges and sync snippets to the user's private Supabase database.
+            The content script runs on all pages so it can place the inline Save button on code blocks; it reads a block only when the user clicks Save. Network access is limited in practice to `{appUrls.apiBaseUrl}` for RFC 8628 sign-in and, only for signed-in users, syncing snippets to their own account. Snippets that look like they contain credentials are never synced.
           </p>
         </section>
       </div>

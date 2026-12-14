@@ -19,6 +19,7 @@ export default defineConfig({
     // supported in headless Chromium).
     headless: false,
     launchOptions: {
+      executablePath: process.env.KURA_E2E_CHROMIUM || undefined,
       args: [`--disable-extensions-except=${dist}`, `--load-extension=${dist}`],
     },
   },

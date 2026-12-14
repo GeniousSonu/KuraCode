@@ -9,6 +9,8 @@
  */
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
 import { createApiServer } from "../../api/src/server";
+import { mintTokensForTests } from "../../api/src/device-auth";
+const tokenFor = (id: string) => mintTokensForTests({ id, email: `${id}@example.com`, name: id, provider: "test" }).accessToken;
 import { getPersonalWorkspaceId } from "@kuracode/config/hash";
 import {
   saveAuthSession,
@@ -111,7 +113,7 @@ describe("TASK FIX-SESSION-SYNC-001: Session Lifecycle & Real-Time Sync", () => 
   it("Scenario A: Connect extension with existing account -> loads identity and cloud snippets", async () => {
     const aliceId = "usr_alice_001";
     const aliceEmail = "alice@kuracode.test";
-    const aliceToken = `mock_${aliceId}_token`;
+    const aliceToken = tokenFor(aliceId);
     const personalWsId = getPersonalWorkspaceId(aliceId);
 
     // 1. Seed cloud API with existing snippets for Alice
@@ -184,7 +186,7 @@ describe("TASK FIX-SESSION-SYNC-001: Session Lifecycle & Real-Time Sync", () => 
   it("Scenario B: Session persistence -> persists after popup close, worker suspend/resume, and restart", async () => {
     const bobId = "usr_bob_002";
     const bobEmail = "bob@kuracode.test";
-    const bobToken = `mock_${bobId}_token`;
+    const bobToken = tokenFor(bobId);
 
     const bobSession: AuthSession = {
       accessToken: bobToken,
@@ -233,7 +235,7 @@ describe("TASK FIX-SESSION-SYNC-001: Session Lifecycle & Real-Time Sync", () => 
 
   it("Scenario C: Snippet saved in extension appears in web app (< 2s budget)", async () => {
     const userId = "usr_charlie_003";
-    const userToken = `mock_${userId}_token`;
+    const userToken = tokenFor(userId);
     const personalWsId = getPersonalWorkspaceId(userId);
 
     await saveAuthSession({
@@ -293,7 +295,7 @@ describe("TASK FIX-SESSION-SYNC-001: Session Lifecycle & Real-Time Sync", () => 
 
   it("Scenario D: Snippet created in web app appears in extension within budget", async () => {
     const userId = "usr_dan_004";
-    const userToken = `mock_${userId}_token`;
+    const userToken = tokenFor(userId);
     const personalWsId = getPersonalWorkspaceId(userId);
 
     await saveAuthSession({
@@ -349,8 +351,8 @@ describe("TASK FIX-SESSION-SYNC-001: Session Lifecycle & Real-Time Sync", () => 
   it("Scenario E: Cross-user isolation: User B cannot access User A's snippets or workspaces", async () => {
     const userA = "usr_alice_isolation";
     const userB = "usr_bob_isolation";
-    const tokenA = `mock_${userA}_token`;
-    const tokenB = `mock_${userB}_token`;
+    const tokenA = tokenFor(userA);
+    const tokenB = tokenFor(userB);
 
     const wsA = getPersonalWorkspaceId(userA);
     const wsB = getPersonalWorkspaceId(userB);

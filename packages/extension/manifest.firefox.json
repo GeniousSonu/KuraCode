@@ -23,6 +23,7 @@
   },
   "permissions": [
     "activeTab",
+    "alarms",
     "contextMenus",
     "clipboardWrite",
     "storage",

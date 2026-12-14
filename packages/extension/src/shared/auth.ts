@@ -706,3 +706,19 @@ export async function refreshAuthSession(oldRefreshToken: string): Promise<{
     return { ok: false, error: err.message };
   }
 }
+
+/**
+ * Signs this device out on the server so its refresh token stops working.
+ * Best effort: local sign-out proceeds even if the network call fails.
+ */
+export async function revokeAuthSession(accessToken: string): Promise<void> {
+  const host = lastSuccessfulApiBase || getAppUrls().apiBaseUrl;
+  try {
+    await fetch(`${host}/api/auth/revoke`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${accessToken}`, "X-KuraCode-Version": EXTENSION_VERSION },
+    });
+  } catch {
+    // offline: the access token still expires within the hour
+  }
+}

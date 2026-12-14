@@ -30,6 +30,8 @@ export interface Workspace {
   settings: WorkspaceSettings;
   isPersonal?: boolean;
   deletedAt?: number | null;
+  /** Last local edit (ms); orders conflicting edits during sync. */
+  updatedAt?: number;
 }
 
 export interface WorkspaceInvite {

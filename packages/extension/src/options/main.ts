@@ -217,8 +217,10 @@ document.addEventListener("DOMContentLoaded", async () => {
   // Initial diagnostics summary
   getSyncDiagnostics().then((diag) => {
     if (syncSummaryDesc) {
-      const stateBadge = diag.state === "synced" ? "✓ Synced" : diag.state === "syncing" ? "⟳ Syncing" : diag.state === "local_only" ? "○ Local Only" : "✗ Error";
-      syncSummaryDesc.textContent = `Status: ${stateBadge} · Host: ${diag.apiBase || getAppUrls().apiBaseUrl} · Checkpoints: C1..C12 active`;
+      const stateBadge = ({ synced: "✓ Synced", syncing: "⟳ Syncing", local_only: "○ Local only", offline: "○ Offline" } as Record<string, string>)[diag.state] ?? "✗ Error";
+      const last = diag.lastSyncedAt ? new Date(diag.lastSyncedAt).toLocaleString() : "never";
+      const kept = diag.localOnlySnippetCount ? ` · ${diag.localOnlySnippetCount} kept on this device (possible secrets)` : "";
+      syncSummaryDesc.textContent = `${stateBadge} · Last sync: ${last}${kept}${diag.lastError ? ` · ${diag.lastError}` : ""}`;
     }
   }).catch(() => {});
 

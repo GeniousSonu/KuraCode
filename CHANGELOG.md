@@ -4,6 +4,71 @@ All notable changes to KuraCode will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Security
+
+- **Closed authentication bypasses in the API.** Any request could act as any user: the API accepted
+  unsigned JWTs, `mock_`/`web_`/`test_` placeholder tokens, and a device approval whose identity came
+  from the request body. Every bearer token is now verified. Extension tokens are HS256 signed with
+  `JWT_SECRET` (required in production, with no public fallback). Web tokens are checked with Supabase
+  Auth. The approving identity comes from the verified session only.
+- **Tenant isolation in sync.** A push could overwrite another user's snippet or workspace by reusing
+  its id, and every pull returned every user's personal workspace. All writes are now scoped to the
+  caller in SQL, and pulls return only the caller's rows.
+- **Removed endpoints that faked success** (`/api/share/claim`, `/api/auth/magiclink`,
+  `/api/invite/accept`, `/api/code/verify`, `/api/contact`, Altcha). The mail catcher, mock OIDC and
+  Sentry test trigger now only exist outside production. `/api/auth/revoke` requires the device's own
+  token. Request bodies are capped at 2 MB.
+- **Snippets that look like credentials never leave the device.** They are flagged local-only at save
+  time and excluded from sync.
+- The development seed migration was moved out of `supabase/migrations/` (to `supabase/seed.sql`) so
+  it can't be applied to production. `device_auth_sessions` is RLS-locked.
+- Removed Firebase Analytics from the web app, which the privacy policy said did not exist.
+
+### Fixed
+
+- **Sync protocol v2 (server, extension, web).** Last-writer-wins on the client's edit clock instead of
+  server time. Incremental pulls by revision cursor. Batched upserts. Tags, source URL and page title
+  now persist; previously they were wiped on every sync. Permanent deletes propagate as tombstones
+  instead of coming back. Database failures return errors instead of `success: true`.
+- The extension never refreshed its 1-hour token, so sync silently stopped after an hour. It now
+  refreshes ahead of expiry and on 401, and signs out cleanly (keeping local snippets) when the
+  refresh token is revoked.
+- The extension re-pushed the whole library in a loop, and its merge could erase snippets captured
+  mid-sync. Pushes now send only changes, and the merge runs on a fresh read under a lock. The missing
+  `alarms` permission meant the 1-minute background sync never ran.
+- Device sign-in sessions lived in one serverless instance's memory. They are now stored in Postgres.
+- The API serverless bundle crashed on load once the Postgres driver was bundled (`Dynamic require of
+  "events"`). The deployed bundle predated the database code entirely.
+- Extension: concurrent saves no longer drop each other. "Empty Trash" now works in Personal Space
+  when signed in. Pins and edits now sync. The capture cleaner no longer deletes `#` comments in
+  Python, YAML and shell, or leading numbers in data. `try {` blocks are no longer detected as CSS. A
+  hotkey press with nothing selected now says so. Duplicate captures are detected. Selections inside
+  text fields can be captured. Workspace names are no longer injected as HTML.
+- Web: "Save anyway" ignored the workspace and tags, and duplicate detection and export spanned all
+  workspaces. Timestamps were display strings. Snippet ids were `Date.now()`. Permanently deleted
+  snippets came back. Sign-in from `/device` lost the approval code. A network error made any device
+  code look valid. Polling ran every 1.5 s; it is now 30 s plus focus and online events.
+
+### Changed
+
+- Web app: edit, view, and pin snippets. Accessible dialogs (Escape, focus trap and return, labelled),
+  a live-region toast with Undo, a sync status indicator and report, workspace rename and restore, a
+  404 page, per-page titles, lazy-loaded pages, and a layout that works at 375 px. Primary buttons and
+  muted text now meet WCAG AA contrast.
+- Removed the fake "Share quick code" action (it copied a random number nobody could redeem).
+- Content pages now match the real manifest permissions and deletion behaviour.
+
+### Deploy notes
+
+1. Set `JWT_SECRET` (32+ random characters) on the API. Without it, extension sign-in returns 503.
+2. Make sure the API has `SUPABASE_URL` + `SUPABASE_ANON_KEY` (or the `PUBLIC_` equivalents) so it can
+   verify web sessions, and a database (`DATABASE_URL` or `SUPABASE_DB_PASSWORD`).
+3. Apply `supabase/migrations/20261214000001_sync_v2.sql`. It is idempotent and backfills existing rows.
+4. Existing extension sessions stay valid if `JWT_SECRET` matches what signed them. Otherwise users
+   sign in once more.
+
 ## [0.8.0] - 2026-11-21
 
 ### Fixed

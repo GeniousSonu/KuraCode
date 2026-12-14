@@ -21,6 +21,7 @@ import {
   getAuthSession,
   saveAuthSession,
   clearAuthSession,
+  revokeAuthSession,
   type DeviceLoginInit,
 } from '../shared/auth';
 import { executeBidirectionalSync, saveSyncStatus } from '../shared/sync-client';
@@ -99,51 +100,28 @@ async function resumePendingLoginIfAny(): Promise<void> {
 // Top-level worker initialization
 resumePendingLoginIfAny().catch(() => {});
 
-// Background sync on startup if signed in
-(async () => {
-  const session = await getAuthSession();
-  if (session?.accessToken) {
-    await executeBidirectionalSync().catch(() => {});
-  }
-})();
+// ---- Cloud sync triggers --------------------------------------------------------
+// Startup, a 1-minute alarm (survives worker suspension; needs the "alarms"
+// permission), and local edits (debounced). executeBidirectionalSync coalesces
+// overlapping calls, and a no-op cycle writes nothing, so triggers can't loop.
+const SYNC_ALARM = 'kuracode_periodic_sync';
 
-// Periodic sync alarm (MV3 best practice: survives service worker suspension)
-try {
-  if (typeof chrome !== 'undefined' && chrome.alarms) {
-    chrome.alarms.create('kuracode_periodic_sync', { periodInMinutes: 1 });
-    chrome.alarms.onAlarm.addListener(async (alarm) => {
-      if (alarm.name === 'kuracode_periodic_sync') {
-        const session = await getAuthSession();
-        if (session?.accessToken) {
-          await executeBidirectionalSync().catch(() => {});
-        }
-      }
-    });
-  }
-} catch {
-  // fallback below
+async function syncIfSignedIn(): Promise<void> {
+  const session = await getAuthSession();
+  if (session?.accessToken) await executeBidirectionalSync().catch(() => {});
 }
 
-// Periodic sync every 60 seconds while worker is active
-setInterval(async () => {
-  const session = await getAuthSession();
-  if (session?.accessToken) {
-    await executeBidirectionalSync().catch(() => {});
-  }
-}, 60_000);
+void syncIfSignedIn();
+chrome.alarms?.create(SYNC_ALARM, { periodInMinutes: 1 });
+chrome.alarms?.onAlarm.addListener((alarm) => {
+  if (alarm.name === SYNC_ALARM) void syncIfSignedIn();
+});
 
-// Storage listener: push to cloud when local snippets or workspaces are created/updated
 chrome.storage.onChanged.addListener((changes, areaName) => {
   if (areaName !== 'local') return;
-
   if (changes['kuracode.snippets.v1'] || changes['kuracode.workspaces.v1']) {
     if (syncDebounceTimer) clearTimeout(syncDebounceTimer);
-    syncDebounceTimer = setTimeout(async () => {
-      const session = await getAuthSession();
-      if (session?.accessToken) {
-        await executeBidirectionalSync().catch(() => {});
-      }
-    }, 1200);
+    syncDebounceTimer = setTimeout(() => void syncIfSignedIn(), 1500);
   }
 });
 
@@ -192,6 +170,8 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         clearInterval(activePollingTimer);
         activePollingTimer = null;
       }
+      const session = await getAuthSession();
+      if (session?.accessToken) await revokeAuthSession(session.accessToken); // best effort
       await clearAuthSession();
       await clearPendingLogin();
       await saveSyncStatus({

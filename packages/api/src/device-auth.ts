@@ -1,619 +1,363 @@
+/**
+ * Authentication for the KuraCode API.
+ *
+ * Two kinds of bearer token are accepted, and both are VERIFIED:
+ *  - `kura_at_<jwt>`: HS256 tokens this server mints for extensions/desktop after
+ *    the RFC 8628 device-code flow. Signed with JWT_SECRET (required in production).
+ *  - Supabase access tokens from the web app: verified by asking Supabase Auth
+ *    (`GET /auth/v1/user`), which works for both legacy HS256 and asymmetric keys.
+ *
+ * Refresh tokens (`kura_rt_<jwt>`) are stateless too; revocation is checked at
+ * refresh time against `public.devices.revoked`, so a revoked device keeps its
+ * current access token for at most ACCESS_TTL.
+ */
 import { randomBytes, createHash, createHmac, timingSafeEqual } from "node:crypto";
-import { redisSet } from "./redis.ts";
+import { PLAN_LIMITS } from "@kuracode/config/plans";
+import { hasDb, query } from "./db.ts";
 
-export interface DeviceSession {
-  deviceSessionId: string;
-  userCode: string;
-  codeChallenge: string;
-  clientName: string;
-  status: "pending" | "approved" | "denied" | "consumed" | "expired";
-  createdAt: number;
-  expiresAt: number;
-  failedAttempts: number;
-  redeemedAt?: number;
-  deviceId?: string;
-  user?: {
-    id: string;
-    email: string;
-    name: string;
-    provider: string;
-  };
-  sessionTokens?: {
-    accessToken: string;
-    refreshToken: string;
-    expiresAt: number;
-  };
-}
-
-export interface ActiveSessionRecord {
-  accessToken: string;
-  refreshToken: string;
-  userId: string;
+export interface AuthUser {
+  id: string;
   email: string;
   name: string;
   provider: string;
-  deviceId: string;
+}
+
+export type AuthResult =
+  | { valid: true; user: AuthUser; deviceId: string }
+  | { valid: false; error: string };
+
+interface DeviceSession {
+  id: string;
+  userCode: string;
+  codeChallenge: string;
   clientName: string;
+  status: "pending" | "approved" | "denied" | "consumed";
   expiresAt: number;
-  lastSeenAt: number;
-}
-
-export interface RefreshTokenRecord {
-  refreshToken: string;
-  accessToken: string;
-  userId: string;
+  failedAttempts: number;
+  redeemedAt?: number;
   deviceId: string;
-  expiresAt: number;
-  rotatedAt?: number;
+  user?: AuthUser;
 }
 
-// Unambiguous 30-character alphabet (no 0/O, 1/I, L, U)
+export class AuthConfigError extends Error {}
+/** Bad client input (maps to HTTP 400). */
+export class InvalidRequestError extends Error {}
+
+const ACCESS_TTL_MS = 60 * 60 * 1000;
+const REFRESH_TTL_MS = 30 * 86_400 * 1000;
+const DEVICE_CODE_TTL_MS = 10 * 60 * 1000;
+const RETRY_WINDOW_MS = 30_000;
+const MAX_VERIFIER_FAILURES = 5;
+// Unambiguous alphabet: no 0/O, 1/I/L, U, vowels (avoids accidental words).
 const CODE_ALPHABET = "BCDFGHJKMNPQRSTVWXYZ23456789";
+
+export const FREE_ENTITLEMENTS = {
+  plan: "free" as const,
+  maxSyncedSnippets: PLAN_LIMITS.free.maxSyncedSnippets,
+  cloudSync: true,
+};
+
+export function isProduction(): boolean {
+  return process.env.NODE_ENV === "production" || process.env.VERCEL_ENV === "production";
+}
+
+function jwtSecret(): string {
+  const secret = process.env.JWT_SECRET?.trim();
+  if (secret && secret.length >= 32) return secret;
+  if (isProduction()) {
+    // Fail closed: never sign or accept tokens with a key that lives in the public repo.
+    throw new AuthConfigError("JWT_SECRET (min 32 chars) is not configured");
+  }
+  return "kuracode-local-development-only-jwt-secret";
+}
+
+const b64url = (buf: Buffer) => buf.toString("base64url");
+const sha256 = (s: string) => createHash("sha256").update(s).digest();
+
+function signJwt(claims: Record<string, unknown>): string {
+  const header = b64url(Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })));
+  const payload = b64url(Buffer.from(JSON.stringify(claims)));
+  const sig = b64url(createHmac("sha256", jwtSecret()).update(`${header}.${payload}`).digest());
+  return `${header}.${payload}.${sig}`;
+}
+
+function verifyJwt(token: string): Record<string, any> | null {
+  const parts = token.split(".");
+  if (parts.length !== 3) return null;
+  const [header, payload, sig] = parts;
+  const expected = createHmac("sha256", jwtSecret()).update(`${header}.${payload}`).digest();
+  const given = Buffer.from(sig, "base64url");
+  if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null;
+  try {
+    const claims = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+    if (typeof claims.exp !== "number" || claims.exp * 1000 <= Date.now()) return null;
+    if (typeof claims.sub !== "string" || !claims.sub) return null;
+    return claims;
+  } catch {
+    return null;
+  }
+}
+
+function mintTokens(user: AuthUser, deviceId: string) {
+  const now = Date.now();
+  const base = { sub: user.id, email: user.email, name: user.name, provider: user.provider, did: deviceId };
+  const expiresAt = now + ACCESS_TTL_MS;
+  return {
+    accessToken: `kura_at_${signJwt({ ...base, typ: "access", iat: Math.floor(now / 1000), exp: Math.floor(expiresAt / 1000) })}`,
+    refreshToken: `kura_rt_${signJwt({ ...base, typ: "refresh", jti: b64url(randomBytes(12)), iat: Math.floor(now / 1000), exp: Math.floor((now + REFRESH_TTL_MS) / 1000) })}`,
+    expiresAt,
+  };
+}
+
+function userFromClaims(c: Record<string, any>): AuthUser {
+  const email = typeof c.email === "string" ? c.email : "";
+  return { id: c.sub, email, name: c.name || email.split("@")[0] || "User", provider: c.provider || "oauth" };
+}
+
+// ---------------------------------------------------------------------------
+// Supabase (web app) tokens
+// ---------------------------------------------------------------------------
+
+const supabaseCache = new Map<string, { user: AuthUser; until: number }>();
+
+async function verifySupabaseToken(token: string): Promise<AuthUser | null> {
+  const url = (process.env.SUPABASE_URL || process.env.PUBLIC_SUPABASE_URL || "").replace(/\/$/, "");
+  const apiKey =
+    process.env.SUPABASE_ANON_KEY || process.env.PUBLIC_SUPABASE_ANON_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !apiKey) return null;
+
+  const key = sha256(token).toString("hex");
+  const hit = supabaseCache.get(key);
+  if (hit && hit.until > Date.now()) return hit.user;
+
+  const res = await fetch(`${url}/auth/v1/user`, {
+    headers: { apikey: apiKey, Authorization: `Bearer ${token}` },
+    signal: AbortSignal.timeout(4000),
+  }).catch(() => null);
+  if (!res?.ok) return null;
+  const u = (await res.json().catch(() => null)) as any;
+  if (!u?.id) return null;
+
+  const email: string = u.email || "";
+  const user: AuthUser = {
+    id: String(u.id),
+    email,
+    name: u.user_metadata?.full_name || u.user_metadata?.name || email.split("@")[0] || "User",
+    provider: u.app_metadata?.provider || "oauth",
+  };
+
+  // Cache until the token's own expiry (read only after Supabase vouched for it), max 5 min.
+  let exp = Date.now() + 5 * 60_000;
+  try {
+    const claims = JSON.parse(Buffer.from(token.split(".")[1] ?? "", "base64url").toString("utf8"));
+    if (typeof claims.exp === "number") exp = Math.min(exp, claims.exp * 1000);
+  } catch {
+    /* opaque token: keep the 5 min bound */
+  }
+  if (supabaseCache.size > 1000) supabaseCache.clear(); // ponytail: crude bound, LRU if it ever matters
+  supabaseCache.set(key, { user, until: exp });
+  return user;
+}
+
+/** Verifies any bearer token the API accepts. */
+export async function authenticate(token: string): Promise<AuthResult> {
+  if (!token) return { valid: false, error: "Missing bearer token" };
+  if (token.startsWith("kura_rt_")) return { valid: false, error: "Refresh token used as access token" };
+  if (token.startsWith("kura_at_")) {
+    const claims = verifyJwt(token.slice(8));
+    if (!claims || (claims.typ && claims.typ !== "access")) return { valid: false, error: "Invalid or expired token" };
+    return { valid: true, user: userFromClaims(claims), deviceId: claims.did || claims.deviceId || "extension" };
+  }
+  const user = await verifySupabaseToken(token);
+  return user ? { valid: true, user, deviceId: "web" } : { valid: false, error: "Invalid or expired token" };
+}
+
+// ---------------------------------------------------------------------------
+// Device-code sessions: Postgres when configured (shared across serverless
+// instances), in-memory for local dev and tests.
+// ---------------------------------------------------------------------------
+
+const memSessions = new Map<string, DeviceSession>();
+
+async function saveSession(s: DeviceSession): Promise<void> {
+  if (!hasDb()) {
+    memSessions.set(s.id, s);
+    return;
+  }
+  await query(
+    `INSERT INTO public.device_auth_sessions (id, user_code, data, expires_at)
+     VALUES ($1, $2, $3, to_timestamp($4 / 1000.0))
+     ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data`,
+    [s.id, s.userCode, JSON.stringify(s), s.expiresAt]
+  );
+}
+
+async function loadSession(by: "id" | "user_code", value: string): Promise<DeviceSession | null> {
+  if (!hasDb()) {
+    for (const s of memSessions.values()) {
+      if ((by === "id" ? s.id : s.userCode) === value) return s;
+    }
+    return null;
+  }
+  const rows = await query<{ data: DeviceSession }>(
+    `SELECT data FROM public.device_auth_sessions WHERE ${by === "id" ? "id" : "user_code"} = $1`,
+    [value]
+  );
+  return rows[0]?.data ?? null;
+}
+
+async function purgeExpiredSessions(): Promise<void> {
+  const cutoff = Date.now() - RETRY_WINDOW_MS;
+  if (!hasDb()) {
+    for (const [id, s] of memSessions) if (s.expiresAt < cutoff) memSessions.delete(id);
+    return;
+  }
+  await query(`DELETE FROM public.device_auth_sessions WHERE expires_at < to_timestamp($1 / 1000.0)`, [cutoff]);
+}
 
 function generateUserCode(): string {
   const bytes = randomBytes(8);
   let code = "";
-  for (let i = 0; i < 8; i++) {
-    code += CODE_ALPHABET[bytes[i] % CODE_ALPHABET.length];
-  }
+  for (const b of bytes) code += CODE_ALPHABET[b % CODE_ALPHABET.length];
   return `${code.slice(0, 4)}-${code.slice(4)}`;
 }
 
-function base64Url(buf: Buffer): string {
-  return buf
-    .toString("base64")
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_")
-    .replace(/=+$/, "");
+const normalizeCode = (c: unknown) => (typeof c === "string" ? c.trim().toUpperCase() : "");
+
+/** Step 1 (extension): start a device-code login bound to a PKCE challenge. */
+export async function createDeviceSession(codeChallenge: unknown, clientName: unknown) {
+  if (typeof codeChallenge !== "string" || !/^[A-Za-z0-9_-]{43,128}$/.test(codeChallenge)) {
+    throw new InvalidRequestError("Invalid PKCE code_challenge (expected S256 base64url)");
+  }
+  await purgeExpiredSessions();
+  const id = randomBytes(24).toString("hex");
+  const session: DeviceSession = {
+    id,
+    userCode: generateUserCode(),
+    codeChallenge,
+    clientName: typeof clientName === "string" && clientName.trim() ? clientName.trim().slice(0, 80) : "KuraCode Extension",
+    status: "pending",
+    expiresAt: Date.now() + DEVICE_CODE_TTL_MS,
+    failedAttempts: 0,
+    deviceId: `dev_${randomBytes(8).toString("hex")}`,
+  };
+  await saveSession(session);
+  return { deviceSessionId: id, userCode: session.userCode, expiresIn: DEVICE_CODE_TTL_MS / 1000, interval: 3 };
 }
 
-function getJwtSecret(): string {
-  return process.env.JWT_SECRET || process.env.ALTCHA_HMAC_KEY || "kuracode-dev-altcha-hmac-secret-key-32b";
+/** Step 2 (web): show what is asking for access. */
+export async function inspectDeviceSession(userCode: unknown) {
+  const code = normalizeCode(userCode);
+  const s = code ? await loadSession("user_code", code) : null;
+  if (!s) return { valid: false, userCode: code, expired: false, status: "not_found" };
+  const expired = s.expiresAt <= Date.now();
+  return {
+    valid: !expired && s.status === "pending",
+    userCode: code,
+    clientName: s.clientName,
+    expired,
+    status: expired ? "expired" : s.status,
+  };
 }
 
-export function mintJwtAccessToken(
-  user: { id: string; email: string; name?: string; provider?: string },
-  deviceId: string,
-  expiresAt: number
-): string {
-  const secret = getJwtSecret();
-  const header = base64Url(Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })));
-  const payload = base64Url(
-    Buffer.from(
-      JSON.stringify({
-        sub: user.id,
-        email: user.email,
-        name: user.name || user.email.split("@")[0],
-        provider: user.provider || "oauth",
-        deviceId,
-        iat: Math.floor(Date.now() / 1000),
-        exp: Math.floor(expiresAt / 1000),
-      })
-    )
+/** Step 3 (web): the signed-in user approves or denies. `user` comes from a verified token. */
+export async function decideDeviceSession(userCode: unknown, approve: boolean, user: AuthUser) {
+  const s = await loadSession("user_code", normalizeCode(userCode));
+  if (!s) return { success: false, status: "not_found", error: "Code not found. Start sign-in again from the extension." };
+  if (s.expiresAt <= Date.now()) return { success: false, status: "expired", error: "This code has expired." };
+  if (s.status !== "pending") return { success: false, status: s.status, error: `This code was already ${s.status}.` };
+  s.status = approve ? "approved" : "denied";
+  if (approve) s.user = user;
+  await saveSession(s);
+  return { success: true, status: s.status };
+}
+
+/** Step 4 (extension): poll with the PKCE verifier; receives tokens once approved. */
+export async function exchangeDeviceSession(deviceSessionId: unknown, codeVerifier: unknown, isRetry: boolean) {
+  const s = typeof deviceSessionId === "string" ? await loadSession("id", deviceSessionId) : null;
+  if (!s) return { status: "invalid_grant" as const, error: "Unknown device session" };
+  if (s.failedAttempts >= MAX_VERIFIER_FAILURES) return { status: "rate_limited" as const, error: "Too many failed attempts" };
+
+  const challenge = b64url(sha256(typeof codeVerifier === "string" ? codeVerifier : ""));
+  const ok =
+    challenge.length === s.codeChallenge.length && timingSafeEqual(Buffer.from(challenge), Buffer.from(s.codeChallenge));
+
+  if (s.status === "consumed") {
+    // Bounded idempotent retry for a response lost in transit (same verifier only).
+    const inWindow = isRetry && s.redeemedAt && Date.now() - s.redeemedAt < RETRY_WINDOW_MS;
+    if (!inWindow || !ok || !s.user) return { status: "invalid_grant" as const, error: "Code already redeemed" };
+  } else {
+    if (s.expiresAt <= Date.now()) return { status: "expired" as const, error: "Device code expired" };
+    if (s.status === "pending") return { status: "pending" as const, error: "authorization_pending" };
+    if (s.status === "denied") return { status: "denied" as const, error: "access_denied" };
+    if (!ok || !s.user) {
+      s.failedAttempts += 1;
+      await saveSession(s);
+      return { status: "invalid_grant" as const, error: "PKCE verification failed" };
+    }
+    s.status = "consumed";
+    s.redeemedAt = Date.now();
+    await saveSession(s);
+    await registerDevice(s.deviceId, s.user.id, s.clientName);
+  }
+
+  return {
+    status: "success" as const,
+    session: { ...mintTokens(s.user!, s.deviceId), deviceId: s.deviceId, user: s.user!, entitlements: FREE_ENTITLEMENTS },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Devices: refresh + revocation
+// ---------------------------------------------------------------------------
+
+const memRevoked = new Set<string>();
+
+async function registerDevice(deviceId: string, userId: string, clientName: string): Promise<void> {
+  if (!hasDb()) return;
+  await query(
+    `INSERT INTO public.devices (id, user_id, device_name, platform, client_version)
+     VALUES ($1, $2, $3, 'extension', 'unknown')
+     ON CONFLICT (id) DO UPDATE SET last_seen_at = NOW()`,
+    [deviceId, userId, clientName]
   );
-  const signature = base64Url(
-    createHmac("sha256", secret).update(`${header}.${payload}`).digest()
-  );
-  return `kura_at_${header}.${payload}.${signature}`;
 }
 
-export class DeviceAuthManager {
-  private sessions = new Map<string, DeviceSession>();
-  private userCodeMap = new Map<string, string>(); // userCode -> deviceSessionId
+async function isDeviceRevoked(deviceId: string, userId: string): Promise<boolean> {
+  if (!hasDb()) return memRevoked.has(deviceId);
+  const rows = await query<{ revoked: boolean }>(
+    `SELECT revoked FROM public.devices WHERE id = $1 AND user_id = $2`,
+    [deviceId, userId]
+  );
+  return rows[0]?.revoked === true;
+}
 
-  // Active authenticated sessions: accessToken -> ActiveSessionRecord
-  private activeSessions = new Map<string, ActiveSessionRecord>();
-  // Refresh tokens: refreshToken -> RefreshTokenRecord
-  private refreshTokens = new Map<string, RefreshTokenRecord>();
-  // Revoked devices: deviceId -> timestamp
-  private revokedDevices = new Set<string>();
-
-  /**
-   * Cleans up expired sessions. Keeps consumed sessions for 30 seconds for idempotent retry.
-   */
-  public purgeExpired(): void {
-    const now = Date.now();
-    for (const [id, session] of this.sessions.entries()) {
-      const isExpired = session.expiresAt <= now;
-      const isOldConsumed = session.status === "consumed" && (!session.redeemedAt || now - session.redeemedAt > 35_000);
-      if (isExpired || isOldConsumed) {
-        this.userCodeMap.delete(session.userCode);
-        this.sessions.delete(id);
-      }
-    }
-
-    // Clean expired active sessions
-    for (const [token, record] of this.activeSessions.entries()) {
-      if (record.expiresAt <= now) {
-        this.activeSessions.delete(token);
-      }
-    }
+export async function refreshSession(refreshToken: unknown) {
+  if (typeof refreshToken !== "string" || !refreshToken.startsWith("kura_rt_")) {
+    return { success: false as const, error: "Invalid refresh token" };
   }
+  const claims = verifyJwt(refreshToken.slice(8));
+  if (!claims || claims.typ !== "refresh" || !claims.did) return { success: false as const, error: "Invalid or expired refresh token" };
+  if (await isDeviceRevoked(claims.did, claims.sub)) return { success: false as const, error: "Device was signed out" };
+  return { success: true as const, ...mintTokens(userFromClaims(claims), claims.did) };
+}
 
-  /**
-   * Step 1: Extension starts device code authorization.
-   */
-  public createSession(
-    codeChallenge: string,
-    clientName = "KuraCode Extension"
-  ): {
-    deviceSessionId: string;
-    userCode: string;
-    expiresIn: number;
-    interval: number;
-  } {
-    this.purgeExpired();
-
-    if (!codeChallenge || typeof codeChallenge !== "string" || codeChallenge.length < 20) {
-      throw new Error("Invalid code_challenge for PKCE verification");
-    }
-
-    const deviceSessionId = randomBytes(24).toString("hex");
-    let userCode = generateUserCode();
-    while (this.userCodeMap.has(userCode)) {
-      userCode = generateUserCode();
-    }
-
-    const now = Date.now();
-    const expiresIn = 600; // 10 minutes in seconds
-
-    const session: DeviceSession = {
-      deviceSessionId,
-      userCode,
-      codeChallenge,
-      clientName,
-      status: "pending",
-      createdAt: now,
-      expiresAt: now + expiresIn * 1000,
-      failedAttempts: 0,
-      deviceId: `dev_${deviceSessionId.slice(0, 8)}`,
-    };
-
-    this.sessions.set(deviceSessionId, session);
-    this.userCodeMap.set(userCode, deviceSessionId);
-    redisSet(`kura_dev_session:${deviceSessionId}`, session, expiresIn).catch(() => {});
-    redisSet(`kura_user_code:${userCode}`, deviceSessionId, expiresIn).catch(() => {});
-
-    return {
-      deviceSessionId,
-      userCode,
-      expiresIn,
-      interval: 3,
-    };
+/** Signs out the caller's own device; later refreshes fail. */
+export async function revokeDevice(deviceId: string, userId: string): Promise<void> {
+  if (!hasDb()) {
+    memRevoked.add(deviceId);
+    return;
   }
+  // Upsert: sessions minted before devices were registered have no row yet.
+  await query(
+    `INSERT INTO public.devices (id, user_id, device_name, platform, client_version, revoked)
+     VALUES ($1, $2, 'unknown', 'extension', 'unknown', TRUE)
+     ON CONFLICT (id) DO UPDATE SET revoked = TRUE WHERE public.devices.user_id = EXCLUDED.user_id`,
+    [deviceId, userId]
+  );
+}
 
-  /**
-   * Step 2: Web app inspects session by user code.
-   */
-  public getSessionByUserCode(userCode: string): {
-    valid: boolean;
-    userCode: string;
-    clientName?: string;
-    expired: boolean;
-    status: string;
-  } {
-    const normalized = userCode.trim().toUpperCase();
-    const sessionId = this.userCodeMap.get(normalized);
-    if (!sessionId) {
-      return { valid: false, userCode: normalized, expired: true, status: "not_found" };
-    }
-
-    const session = this.sessions.get(sessionId);
-    if (!session) {
-      return { valid: false, userCode: normalized, expired: true, status: "not_found" };
-    }
-
-    const isExpired = session.expiresAt <= Date.now();
-    return {
-      valid: !isExpired && session.status === "pending",
-      userCode: normalized,
-      clientName: session.clientName,
-      expired: isExpired,
-      status: isExpired ? "expired" : session.status,
-    };
-  }
-
-  /**
-   * Step 3: User approves or denies the device authorization request on web.
-   */
-  public approveSession(
-    userCode: string,
-    approve: boolean,
-    user?: { id: string; email: string; name: string; provider: string }
-  ): { success: boolean; status: string; error?: string } {
-    const normalized = userCode.trim().toUpperCase();
-    const sessionId = this.userCodeMap.get(normalized);
-    if (!sessionId) {
-      return { success: false, status: "not_found", error: "Device code not found or expired" };
-    }
-
-    const session = this.sessions.get(sessionId);
-    if (!session) {
-      return { success: false, status: "not_found", error: "Device session not found" };
-    }
-
-    if (session.expiresAt <= Date.now()) {
-      return { success: false, status: "expired", error: "Device authorization session has expired" };
-    }
-
-    if (session.status !== "pending") {
-      return { success: false, status: session.status, error: `Session already ${session.status}` };
-    }
-
-    if (!approve) {
-      session.status = "denied";
-      return { success: true, status: "denied" };
-    }
-
-    if (!user || !user.email) {
-      return { success: false, status: "invalid_user", error: "Valid authenticated user required to approve" };
-    }
-
-    session.status = "approved";
-    session.user = {
-      id: user.id,
-      email: user.email,
-      name: user.name || user.email.split("@")[0],
-      provider: user.provider || "oauth",
-    };
-
-    // Issue stateless HMAC-SHA256 JWT access token
-    const deviceId = session.deviceId || `dev_${sessionId.slice(0, 8)}`;
-    const expiresAt = Date.now() + 3600 * 1000; // 1 hour
-    const accessToken = mintJwtAccessToken(session.user, deviceId, expiresAt);
-    const refreshToken = `kura_rt_${randomBytes(32).toString("hex")}`;
-
-    session.sessionTokens = {
-      accessToken,
-      refreshToken,
-      expiresAt,
-    };
-
-    redisSet(`kura_dev_session:${sessionId}`, session, 600).catch(() => {});
-
-    return { success: true, status: "approved" };
-  }
-
-  /**
-   * Step 4: Extension polls for token with PKCE verifier.
-   * Supports a 30-second bounded idempotent redemption window for retry on dropped connection.
-   */
-  public exchangeToken(
-    deviceSessionId: string,
-    codeVerifier: string,
-    isRetry = false
-  ): {
-    status: "success" | "pending" | "denied" | "expired" | "invalid_grant" | "rate_limited";
-    error?: string;
-    session?: {
-      accessToken: string;
-      refreshToken: string;
-      expiresAt: number;
-      deviceId: string;
-      user: {
-        id: string;
-        email: string;
-        name: string;
-        provider: string;
-      };
-      entitlements: {
-        plan: "free" | "pro" | "team";
-        maxSyncedSnippets: number;
-        cloudSync: boolean;
-      };
-    };
-  } {
-    const session = this.sessions.get(deviceSessionId);
-    if (!session) {
-      return { status: "invalid_grant", error: "Invalid device session ID" };
-    }
-
-    if (session.failedAttempts >= 5) {
-      return { status: "rate_limited", error: "Too many failed verification attempts" };
-    }
-
-    if (session.expiresAt <= Date.now()) {
-      session.status = "expired";
-      return { status: "expired", error: "Device authorization code has expired" };
-    }
-
-    // Idempotent retry window (30 seconds) for the same PKCE verifier when client indicates a retry
-    if (session.status === "consumed") {
-      if (
-        isRetry &&
-        session.redeemedAt &&
-        Date.now() - session.redeemedAt < 30_000 &&
-        session.sessionTokens &&
-        session.user
-      ) {
-        const calculatedChallenge = base64Url(
-          createHash("sha256").update(Buffer.from(codeVerifier, "utf-8")).digest()
-        );
-        if (session.codeChallenge === calculatedChallenge) {
-          return {
-            status: "success",
-            session: {
-              accessToken: session.sessionTokens.accessToken,
-              refreshToken: session.sessionTokens.refreshToken,
-              expiresAt: session.sessionTokens.expiresAt,
-              deviceId: session.deviceId || `dev_${deviceSessionId.slice(0, 8)}`,
-              user: session.user,
-              entitlements: {
-                plan: "free",
-                maxSyncedSnippets: 50,
-                cloudSync: true,
-              },
-            },
-          };
-        }
-      }
-      return { status: "invalid_grant", error: "Session token already exchanged" };
-    }
-
-    if (session.status === "pending") {
-      return { status: "pending", error: "authorization_pending" };
-    }
-
-    if (session.status === "denied") {
-      return { status: "denied", error: "access_denied" };
-    }
-
-    if (session.status !== "approved" || !session.sessionTokens || !session.user) {
-      return { status: "invalid_grant", error: "Session is not approved" };
-    }
-
-    // Verify PKCE codeVerifier against stored codeChallenge using SHA-256
-    const calculatedChallenge = base64Url(
-      createHash("sha256").update(Buffer.from(codeVerifier, "utf-8")).digest()
-    );
-
-    const challengeBuf = Buffer.from(session.codeChallenge, "utf-8");
-    const calculatedBuf = Buffer.from(calculatedChallenge, "utf-8");
-
-    let isMatch = false;
-    if (challengeBuf.length === calculatedBuf.length) {
-      isMatch = timingSafeEqual(challengeBuf, calculatedBuf);
-    }
-
-    if (!isMatch) {
-      session.failedAttempts += 1;
-      return { status: "invalid_grant", error: "PKCE verification mismatch (invalid code_verifier)" };
-    }
-
-    // Mark as consumed with timestamp for idempotent grace window
-    session.status = "consumed";
-    session.redeemedAt = Date.now();
-
-    const deviceId = session.deviceId || `dev_${deviceSessionId.slice(0, 8)}`;
-
-    // Store in active authenticated sessions
-    this.activeSessions.set(session.sessionTokens.accessToken, {
-      accessToken: session.sessionTokens.accessToken,
-      refreshToken: session.sessionTokens.refreshToken,
-      userId: session.user.id,
-      email: session.user.email,
-      name: session.user.name,
-      provider: session.user.provider,
-      deviceId,
-      clientName: session.clientName,
-      expiresAt: session.sessionTokens.expiresAt,
-      lastSeenAt: Date.now(),
-    });
-
-    // Store refresh token
-    this.refreshTokens.set(session.sessionTokens.refreshToken, {
-      refreshToken: session.sessionTokens.refreshToken,
-      accessToken: session.sessionTokens.accessToken,
-      userId: session.user.id,
-      deviceId,
-      expiresAt: Date.now() + 30 * 86400 * 1000, // 30 days
-    });
-
-    return {
-      status: "success",
-      session: {
-        accessToken: session.sessionTokens.accessToken,
-        refreshToken: session.sessionTokens.refreshToken,
-        expiresAt: session.sessionTokens.expiresAt,
-        deviceId,
-        user: session.user,
-        entitlements: {
-          plan: "free",
-          maxSyncedSnippets: 50,
-          cloudSync: true,
-        },
-      },
-    };
-  }
-
-  /**
-   * Validates an access token and returns user and device context.
-   */
-  public validateAccessToken(token: string): {
-    valid: boolean;
-    user?: { id: string; email: string; name: string };
-    deviceId?: string;
-    error?: string;
-  } {
-    if (!token) {
-      return { valid: false, error: "Missing token" };
-    }
-
-    // 1. Check in-memory active session map
-    const record = this.activeSessions.get(token);
-    if (record) {
-      if (this.revokedDevices.has(record.deviceId)) {
-        return { valid: false, error: "Device revoked" };
-      }
-      if (record.expiresAt <= Date.now()) {
-        return { valid: false, error: "Token expired" };
-      }
-      record.lastSeenAt = Date.now();
-      return {
-        valid: true,
-        user: { id: record.userId, email: record.email, name: record.name },
-        deviceId: record.deviceId,
-      };
-    }
-
-    // 2. Mock / Web token fallback for testing & web dashboard
-    if (token.startsWith("mock_") || token.startsWith("web_") || token.startsWith("test_")) {
-      const prefix = token.startsWith("mock_") ? "mock_" : token.startsWith("web_") ? "web_" : "test_";
-      let rest = token.slice(prefix.length);
-      if (rest.endsWith("_token")) {
-        rest = rest.slice(0, -6);
-      }
-      const userId = rest || "user_test_default";
-      const email = `${userId}@kuracode.test`;
-      return {
-        valid: true,
-        user: { id: userId, email, name: userId },
-        deviceId: "dev_web_client",
-      };
-    }
-
-    // 3. JWT verification (stateless HMAC-SHA256 or Supabase Auth JWT)
-    const jwtPayload = token.startsWith("kura_at_") ? token.slice(8) : token;
-    if (jwtPayload.includes(".")) {
-      const parts = jwtPayload.split(".");
-      if (parts.length === 3) {
-        try {
-          const [headerB64, payloadB64, sigB64] = parts;
-          const secret = getJwtSecret();
-          const expectedSig = base64Url(
-            createHmac("sha256", secret).update(`${headerB64}.${payloadB64}`).digest()
-          );
-          const isKuraJwt = sigB64 === expectedSig;
-          const decoded = JSON.parse(Buffer.from(payloadB64, "base64").toString("utf-8"));
-
-          if (isKuraJwt) {
-            if (decoded.exp && decoded.exp * 1000 <= Date.now()) {
-              return { valid: false, error: "Token expired" };
-            }
-            if (decoded.deviceId && this.revokedDevices.has(decoded.deviceId)) {
-              return { valid: false, error: "Device revoked" };
-            }
-            return {
-              valid: true,
-              user: {
-                id: decoded.sub,
-                email: decoded.email || "",
-                name: decoded.name || decoded.email?.split("@")[0] || "User",
-              },
-              deviceId: decoded.deviceId || "dev_extension",
-            };
-          }
-
-          // If it's a Supabase Auth JWT (passed by web app)
-          if (decoded && (decoded.sub || decoded.email)) {
-            const userId = decoded.sub || decoded.id || `user_${decoded.email}`;
-            return {
-              valid: true,
-              user: {
-                id: userId,
-                email: decoded.email || `${userId}@user.kura`,
-                name: decoded.user_metadata?.full_name || decoded.email?.split("@")[0] || "User",
-              },
-              deviceId: "dev_supabase_web",
-            };
-          }
-        } catch {
-          // invalid JWT
-        }
-      }
-    }
-
-    return { valid: false, error: "Invalid or unrecognized token" };
-  }
-
-  /**
-   * Refresh token rotation with a 30s grace window for concurrent/retried refresh requests.
-   */
-  public refreshToken(oldRefreshToken: string): {
-    success: boolean;
-    accessToken?: string;
-    refreshToken?: string;
-    expiresAt?: number;
-    error?: string;
-  } {
-    const record = this.refreshTokens.get(oldRefreshToken);
-    if (!record) {
-      return { success: false, error: "Invalid refresh token" };
-    }
-
-    if (this.revokedDevices.has(record.deviceId)) {
-      return { success: false, error: "Device revoked" };
-    }
-
-    if (record.expiresAt <= Date.now()) {
-      return { success: false, error: "Refresh token expired" };
-    }
-
-    // Grace window: if rotated within last 30 seconds, return the same new access token
-    if (record.rotatedAt && Date.now() - record.rotatedAt < 30_000) {
-      const active = this.activeSessions.get(record.accessToken);
-      if (active) {
-        return {
-          success: true,
-          accessToken: active.accessToken,
-          refreshToken: oldRefreshToken,
-          expiresAt: active.expiresAt,
-        };
-      }
-    }
-
-    // Generate new tokens
-    const newAccessToken = `kura_at_${randomBytes(24).toString("hex")}`;
-    const newRefreshToken = `kura_rt_${randomBytes(32).toString("hex")}`;
-    const expiresAt = Date.now() + 3600 * 1000;
-
-    // Invalidate old access token
-    this.activeSessions.delete(record.accessToken);
-
-    // Save new active session
-    this.activeSessions.set(newAccessToken, {
-      accessToken: newAccessToken,
-      refreshToken: newRefreshToken,
-      userId: record.userId,
-      email: "",
-      name: "",
-      provider: "oauth",
-      deviceId: record.deviceId,
-      clientName: "KuraCode Client",
-      expiresAt,
-      lastSeenAt: Date.now(),
-    });
-
-    // Mark old refresh token as rotated with grace window
-    record.rotatedAt = Date.now();
-    record.accessToken = newAccessToken;
-
-    // Register new refresh token
-    this.refreshTokens.set(newRefreshToken, {
-      refreshToken: newRefreshToken,
-      accessToken: newAccessToken,
-      userId: record.userId,
-      deviceId: record.deviceId,
-      expiresAt: Date.now() + 30 * 86400 * 1000,
-    });
-
-    return {
-      success: true,
-      accessToken: newAccessToken,
-      refreshToken: newRefreshToken,
-      expiresAt,
-    };
-  }
-
-  /**
-   * Revokes a device session.
-   */
-  public revokeDevice(deviceId: string): void {
-    this.revokedDevices.add(deviceId);
-    for (const [token, session] of this.activeSessions.entries()) {
-      if (session.deviceId === deviceId) {
-        this.activeSessions.delete(token);
-      }
-    }
-  }
+/** Test helper: mint a token pair without the device flow. */
+export function mintTokensForTests(user: AuthUser, deviceId = "dev_test") {
+  return mintTokens(user, deviceId);
 }

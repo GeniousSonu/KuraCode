@@ -10,7 +10,7 @@
   },
   "scripts": {
     "start": "node --experimental-strip-types src/server.ts",
-    "build": "esbuild src/vercel.ts --bundle --platform=node --target=node22 --format=esm --outfile=api/index.js --external:@sentry/node --external:@sentry/profiling-node --external:pg-native",
+    "build": "esbuild src/vercel.ts --bundle --platform=node --target=node22 --format=esm --outfile=api/index.js --external:@sentry/node --external:@sentry/profiling-node --external:pg-native \"--banner:js=import { createRequire as __kuraCreateRequire } from 'node:module'; const require = __kuraCreateRequire(import.meta.url);\"",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },

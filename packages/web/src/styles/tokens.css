@@ -26,7 +26,7 @@
   /* Typography Colors */
   --kura-text-primary: #f0f6fc;
   --kura-text-secondary: #8b949e;
-  --kura-text-muted: #6e7681;
+  --kura-text-muted: #848d97; /* ≥4.5:1 on every surface (was #6e7681, 3.3–4.1:1) */
   --kura-text-inverse: #0d1117;
 
   /* Semantic Colors */
