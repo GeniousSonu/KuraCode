@@ -23,6 +23,33 @@ TASK `SYNC-WIN-001` completed full synchronization across Windows 11 and Ubuntu 
 
 ---
 
+## 0.8 Sync v2, Security Hardening & v0.9.0 Production Readiness
+
+Release `v0.9.0` promotes Sync Protocol v2, tenant-isolated SQL sync, verified JWT/Supabase authentication, local-only credential protection, `alarms` background sync, web editing UI, and Supabase keep-alive automation.
+
+### Vercel `kuracode-api` Environment Variables (REQUIRED before API works cleanly):
+Probing `https://api.genioussonu.me/readyz` returned HTTP 503 (`database: not_configured`). In **Vercel Dashboard -> `kuracode-api` -> Settings -> Environment Variables (Production)**:
+1. Verify `JWT_SECRET` is set (32+ random characters; required for extension sign-in & bearer tokens).
+2. Verify `DATABASE_URL` or `SUPABASE_DB_PASSWORD` (with `SUPABASE_PROJECT_REF=iirewsgozaaznncczqba`, `SUPABASE_POOLER_HOST=aws-0-ap-southeast-1.pooler.supabase.com`) is set.
+3. Verify `SUPABASE_URL` + `SUPABASE_ANON_KEY` (or `PUBLIC_SUPABASE_URL` + `PUBLIC_SUPABASE_ANON_KEY`) are set.
+4. Trigger a Production redeployment (automatic on git push if connected, or click **Deployments -> Redeploy**) so `/readyz` returns HTTP 200.
+
+### GitHub Actions Keep-Alive Secrets (`Settings -> Secrets and variables -> Actions`):
+1. Ensure `SUPABASE_DB_PASSWORD` (or `DATABASE_URL`), `PUBLIC_SUPABASE_URL`, and `PUBLIC_SUPABASE_ANON_KEY` are configured so `.github/workflows/supabase-keepalive.yml` keeps Postgres active.
+2. Optionally set `SUPABASE_SERVICE_ROLE_KEY` and `UPTIMEROBOT_HEARTBEAT_URL` for full PostgREST read-back and external dead-man alerts.
+
+### Database Migrations Status:
+- Applied cleanly to Supabase (`iirewsgozaaznncczqba`): `20261214000001_sync_v2.sql`, `20261214000002_keepalive_heartbeat.sql`, and RLS recursion guards.
+
+### Store Packages for v0.9.0:
+- **Chrome Web Store**: Upload `release/kuracode-chrome-0.9.0.zip` (note: declare the `alarms` permission justification in `store/chrome/en/listing.md`).
+- **Microsoft Edge Add-ons**: Upload `release/kuracode-edge-0.9.0.zip`.
+- **Firefox AMO**: Upload `release/kuracode-firefox-0.9.0.zip` and attach `release/kuracode-source-0.9.0.zip`.
+- **Release Notes**:
+  > Sync Protocol v2 with incremental revision cursors and client-clock conflict resolution, automatic 1-hour token refresh and 1-minute MV3 background alarms sync, tenant isolation and credential-pattern local-only protection, and web snippet editing & pinning.
+
+---
+
 ## 0.7 Production Verification & Real Database Persistence (TASK FIX-SYNC-ROOT-001 / v0.8.0)
 
 TASK `FIX-SYNC-ROOT-001` delivers true persistent cloud database synchronization, stateless JWT device session authentication across multi-container serverless runtimes, database RLS recursion fixes, and end-to-end sync health diagnostics (C1..C12).

@@ -1,16 +1,16 @@
 # SOURCE BUILD INSTRUCTIONS FOR MOZILLA AMO REVIEWERS
 
 **Package:** KuraCode  
-**Version:** 0.4.0  
-**Release Tag:** `v0.4.0`  
+**Version:** 0.9.0  
+**Release Tag:** `v0.9.0`  
 
 ---
 
 ## 1. System Requirements & Build Environment
-To reproduce the exact built extension artifacts (`packages/extension/.output/firefox-mv3/` and `release/kuracode-firefox-0.4.0.zip`), ensure your environment matches:
+To reproduce the exact built extension artifacts (`packages/extension/.output/firefox-mv3/` and `release/kuracode-firefox-0.9.0.zip`), ensure your environment matches:
 
 - **Operating System:** Linux (Ubuntu 22.04 / 24.04 LTS, kernel 6.x/7.x), macOS (14 Sonoma / 15 Sequoia), or Windows 11 (WSL2 / PowerShell)
-- **Node.js:** `v22.23.2` (or any modern LTS `>=20.10.0`)
+- **Node.js:** `v22.x` or `v24.x` (any modern LTS `>=20.10.0`)
 - **Package Manager:** `pnpm` version `12.16.1`
 - **Path Requirement:** Run from a workspace path without spaces (e.g., `/tmp/kuracode-build` or `~/builds/kuracode`)
 - **Credentials & API Keys:** **Zero API keys, secrets, or environment variables are required.** The application is offline-first. All service adapters default to offline local fallbacks with zero external network access.
@@ -21,7 +21,7 @@ To reproduce the exact built extension artifacts (`packages/extension/.output/fi
 
 ### Step 1: Unpack the Clean Source Code
 ```bash
-unzip kuracode-source-0.4.0.zip -d kuracode-source
+unzip kuracode-source-0.9.0.zip -d kuracode-source
 cd kuracode-source
 ```
 
@@ -48,7 +48,7 @@ Confirm core assets exist:
 ```bash
 ls -la packages/extension/.output/firefox-mv3/
 # Expected files:
-#  - manifest.json (contains gecko id: kuracode@sahinur.islam, version: 0.4.0)
+#  - manifest.json (contains gecko id: kuracode@sahinur.islam, version: 0.9.0)
 #  - background.js
 #  - content.js
 #  - popup.html & popup.js
@@ -67,7 +67,7 @@ Expected result: **0 errors**.
 ---
 
 ## 3. Toolchain & Bundling Notes
-- **Bundler:** `esbuild` v0.24.2
+- **Bundler:** `esbuild` v0.28.2
   - Config file: `packages/extension/build.mjs`
   - Target: `chrome114` / modern ES (fully compatible with Firefox 115+ ESR)
   - Format: IIFE (required by browser MV3 content scripts)

@@ -22,19 +22,27 @@ async function run() {
   }
 
   const password = process.env.SUPABASE_DB_PASSWORD;
+  const explicitDatabaseUrl = process.env.DATABASE_URL?.trim().replace(/^["']|["']$/g, "");
   const projectRef = process.env.SUPABASE_PROJECT_REF || "iirewsgozaaznncczqba";
+  const poolerHost = process.env.SUPABASE_POOLER_HOST || "aws-0-ap-southeast-1.pooler.supabase.com";
 
-  if (!password) {
-    console.error("SUPABASE_DB_PASSWORD is required in environment or .env.local");
+  if (!password && !explicitDatabaseUrl) {
+    console.error("DATABASE_URL or SUPABASE_DB_PASSWORD is required in environment or .env.local");
     process.exit(1);
   }
 
-  // Try direct host first, then pooler hosts if direct is blocked by IPv4/IPv6
+  // Try explicit URL or regional IPv4 pooler first, then direct IPv6 host and fallback poolers
   const connectionStrings = [
-    `postgresql://postgres:${encodeURIComponent(password)}@db.${projectRef}.supabase.co:5432/postgres`,
-    `postgresql://postgres.${projectRef}:${encodeURIComponent(password)}@aws-0-ap-south-1.pooler.supabase.com:6543/postgres`,
-    `postgresql://postgres.${projectRef}:${encodeURIComponent(password)}@aws-0-ap-south-1.pooler.supabase.com:5432/postgres`,
-    `postgresql://postgres.${projectRef}:${encodeURIComponent(password)}@aws-0-us-east-1.pooler.supabase.com:6543/postgres`,
+    ...(explicitDatabaseUrl ? [explicitDatabaseUrl] : []),
+    ...(password
+      ? [
+          `postgresql://postgres.${projectRef}:${encodeURIComponent(password)}@${poolerHost}:6543/postgres`,
+          `postgresql://postgres.${projectRef}:${encodeURIComponent(password)}@${poolerHost}:5432/postgres`,
+          `postgresql://postgres:${encodeURIComponent(password)}@db.${projectRef}.supabase.co:5432/postgres`,
+          `postgresql://postgres.${projectRef}:${encodeURIComponent(password)}@aws-0-ap-south-1.pooler.supabase.com:6543/postgres`,
+          `postgresql://postgres.${projectRef}:${encodeURIComponent(password)}@aws-0-us-east-1.pooler.supabase.com:6543/postgres`,
+        ]
+      : []),
   ];
 
   let client: pg.Client | null = null;

@@ -30,6 +30,7 @@ KuraCode is the local-first, zero-friction snippet memory for developers. It det
 🔒 PRIVACY & PERMISSIONS
 KuraCode is designed with minimal permissions:
 - activeTab: To access the code snippet on the tab you choose to capture.
+- alarms: To keep signed-in workspaces synced on a 1-minute background schedule (inactive when signed out).
 - storage & unlimitedStorage: To store snippets securely on your computer.
 - contextMenus: Right-click shortcut to capture selections.
 - clipboardWrite: To copy cleaned snippets back to your clipboard.
@@ -46,11 +47,12 @@ Experience clean code snippet capture without friction. Install KuraCode today!
   KuraCode allows software developers to cleanly capture, format, and search code snippets from web pages with their source context.
 - **Permission Justifications:**
   - `activeTab`: Needed to inspect code blocks on the currently focused tab when the user triggers the capture button or keyboard shortcut.
+  - `alarms`: Needed to run a periodic 1-minute cloud-sync alarm in the MV3 background service worker when signed in. Does nothing in local-only mode.
   - `contextMenus`: Needed to provide a right-click menu item "Save selection to KuraCode".
   - `clipboardWrite`: Needed to allow users to copy saved code directly to their system clipboard.
   - `storage` & `unlimitedStorage`: Needed to store code snippets locally on the user's computer.
   - `<all_urls>`: Needed to render the non-intrusive hover Save button on arbitrary developer documentation sites.
 - **Data Usage:**
-  - Does the extension collect user data? **No.**
-  - Does the extension transmit data to external servers? **No.**
+  - Does the extension collect user data? **Only optional cloud sync data when the user explicitly signs in.** Works 100% offline with zero data sent when signed out.
+  - Does the extension run third-party analytics or telemetry? **No.** Snippets flagged as secrets/credentials remain strictly local-only.
   - Does the extension use remote code? **No.**

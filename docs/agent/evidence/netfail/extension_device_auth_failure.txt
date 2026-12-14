@@ -1,12 +1,10 @@
 UI Container Text:
-VERIFICATION CODE
-GN4G-9BXG
-
-Confirm that this code matches the code shown on the approval page in your browser.
-
-Waiting for browser approval...
-Open Approval Page
-Cancel
+Can't reach KuraCode servers
+Check your connection, ad/content blocker, or try again.
+Failed at: connectivity_check
+Retry
+Copy diagnostics
+Need help? Visit KuraCode Support ↗
 
 Console logs:
 

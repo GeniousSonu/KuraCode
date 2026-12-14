@@ -1,6 +1,6 @@
 # KuraCode Synchronization & Environment Audit (TASK SYNC-TEST-UNSTUCK-001)
 
-Date: 2026-11-21T17:15:00Z  
+Date: 2026-12-14T17:15:00Z  
 Host: Windows 11 (`nightshift`)  
 Repository: `G:\Code-Works\KuraCode`  
 Target Remote: `https://github.com/GeniousSonu/KuraCode.git` (`origin/main`)
@@ -17,14 +17,14 @@ Target Remote: `https://github.com/GeniousSonu/KuraCode.git` (`origin/main`)
 | **Git Config: ignorecase** | `true` | `true` | PASS | Case collisions guarded |
 | **Repository Backup** | Verified bundle outside repo | `G:\Code-Works\kuracode-backup-20261121.bundle` | PASS | Verified 11 refs, complete history |
 | **Git FSCK** | 0 corrupt objects | 0 corruptions | PASS | All dangling stashes parked on `recover/*` |
-| **Node.js Toolchain** | 22.x | `v22.14.0` | PASS | Matching engines |
+| **Node.js Toolchain** | 22.x+ | `v24.14.1` | PASS | Compatible LTS/Current |
 | **pnpm Toolchain** | 12.16.1 | `12.16.1` | PASS | Matching packageManager |
 | **Doctor Status** | All checks pass | `pnpm doctor` 100% green | PASS | Hardlinks, cache, and registry verified |
 
 ## 2. Monorepo Status & Git Branches
 
-- **Active Branch**: `main` (commit `e936b22`)
-- **Remote Tracking**: `origin/main` is identical (`e936b22`) — 0 ahead, 0 behind.
+- **Active Branch**: `main` (v0.9.0 release preparation)
+- **Remote Tracking**: Synchronized against `origin/main` (including PR #49 Sync v2, `bea3d60` keep-alive, PR #52 dependency updates).
 - **Working Tree**: Clean (0 uncommitted files, 0 untracked files).
 - **Parked Recovery Branches**:
   - `recover/20261121-bdf5ea0`: Parked dangling stash `bdf5ea0` (safe backup).
@@ -35,12 +35,12 @@ Target Remote: `https://github.com/GeniousSonu/KuraCode.git` (`origin/main`)
 
 | Component | Local Version | Remote Tag / Head | Drift Status | Resolution |
 | :--- | :--- | :--- | :--- | :--- |
-| `packages/extension` | 0.7.0 | `e936b22` (0.7.0) | Synchronized | In sync with origin/main |
-| `packages/web` | 0.7.0 | `e936b22` (0.7.0) | Synchronized | In sync with origin/main |
-| `packages/api` | 0.7.0 | `e936b22` (0.7.0) | Synchronized | Live on api.genioussonu.me |
-| `packages/config` | 0.7.0 | `e936b22` (0.7.0) | Synchronized | In sync with origin/main |
-| `packages/adapters` | 0.7.0 | `e936b22` (0.7.0) | Synchronized | In sync with origin/main |
-| `Supabase DB Schema` | 14 tables | 14 tables | Synchronized | Verified via PostgreSQL pooler |
+| `packages/extension` | 0.9.0 | `v0.9.0` | Synchronized | Sync v2 + `alarms` + token refresh |
+| `packages/web` | 0.9.0 | `v0.9.0` | Synchronized | Live on `app.genioussonu.me` after push |
+| `packages/api` | 0.9.0 | `v0.9.0` | Bundle rebuilt | Live API `/readyz` needs Vercel DB env check |
+| `packages/config` | 0.9.0 | `v0.9.0` | Synchronized | TS 7 node types + DB schema keys added |
+| `packages/adapters` | 0.9.0 | `v0.9.0` | Synchronized | TS 7 node types added |
+| `Supabase DB Schema` | 16 tables | `20261214000002` | Synchronized | `sync_v2` & `keepalive_heartbeat` applied |
 
 ## 4. Conflict & Missing Work Summary
 - Conflicts: 0

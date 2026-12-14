@@ -177,18 +177,28 @@ CREATE INDEX IF NOT EXISTS idx_altcha_challenges_exp ON public.altcha_used_chall
 
 -- Helper: Check if auth.uid() is active member of workspace
 CREATE OR REPLACE FUNCTION public.is_workspace_member(ws_id TEXT)
-RETURNS BOOLEAN AS $$
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+STABLE
+AS $$
 BEGIN
     RETURN EXISTS (
         SELECT 1 FROM public.workspace_members
         WHERE workspace_id = ws_id AND user_id = auth.uid()::text
     );
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER STABLE;
+$$;
 
 -- Helper: Check if auth.uid() has editor+ permissions in workspace
 CREATE OR REPLACE FUNCTION public.can_edit_workspace(ws_id TEXT)
-RETURNS BOOLEAN AS $$
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+STABLE
+AS $$
 BEGIN
     RETURN EXISTS (
         SELECT 1 FROM public.workspace_members
@@ -197,7 +207,25 @@ BEGIN
           AND role IN ('owner', 'admin', 'editor')
     );
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER STABLE;
+$$;
+
+-- Helper: Check if auth.uid() has admin/owner permissions in workspace (prevents 42P17 RLS recursion)
+CREATE OR REPLACE FUNCTION public.is_workspace_admin(ws_id TEXT)
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+STABLE
+AS $$
+BEGIN
+    RETURN EXISTS (
+        SELECT 1 FROM public.workspace_members
+        WHERE workspace_id = ws_id 
+          AND user_id = auth.uid()::text
+          AND role IN ('owner', 'admin')
+    );
+END;
+$$;
 
 -- Atomic Quick-Share Code Claim with FOR UPDATE row locking
 CREATE OR REPLACE FUNCTION public.claim_share_code(p_code TEXT)
@@ -553,21 +581,14 @@ CREATE POLICY workspaces_delete ON public.workspaces
         AND is_personal = FALSE
     );
 
--- Workspace Members RLS
+-- Workspace Members RLS (uses SECURITY DEFINER helpers to prevent 42P17 recursion)
 DROP POLICY IF EXISTS members_select ON public.workspace_members;
 CREATE POLICY members_select ON public.workspace_members
-    FOR SELECT USING (is_workspace_member(workspace_id));
+    FOR SELECT USING (user_id = auth.uid()::text OR is_workspace_member(workspace_id));
 
 DROP POLICY IF EXISTS members_manage ON public.workspace_members;
 CREATE POLICY members_manage ON public.workspace_members
-    FOR ALL USING (
-        EXISTS (
-            SELECT 1 FROM public.workspace_members 
-            WHERE workspace_id = workspace_members.workspace_id 
-              AND user_id = auth.uid()::text 
-              AND role IN ('owner', 'admin')
-        )
-    );
+    FOR ALL USING (is_workspace_admin(workspace_id));
 
 -- Snippets RLS (Enforces complete workspace isolation)
 DROP POLICY IF EXISTS snippets_select ON public.snippets;
@@ -597,7 +618,7 @@ CREATE POLICY snippets_delete ON public.snippets
         (workspace_id IS NULL AND user_id = auth.uid()::text) OR
         (workspace_id IS NOT NULL AND (
             user_id = auth.uid()::text OR 
-            EXISTS (SELECT 1 FROM public.workspace_members WHERE workspace_id = snippets.workspace_id AND user_id = auth.uid()::text AND role IN ('owner', 'admin'))
+            is_workspace_admin(workspace_id)
         ))
     );
 

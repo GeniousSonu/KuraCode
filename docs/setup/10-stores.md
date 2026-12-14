@@ -18,10 +18,10 @@ This guide sets up official developer accounts for the three primary browser ext
 - **Registration Fee:** \$5 one-time developer registration fee.
 - **Two-Step Verification:** Required on the Google developer account.
 - **Initial Submission:**
-  - Package: [`release/kuracode-chrome-0.1.0.zip`](file:///home/dayshift/Pictures/extension%20tool/release/kuracode-chrome-0.1.0.zip)
+  - Package: `release/kuracode-chrome-<version>.zip`
   - Promotional Assets: Use generated assets from `brand/generated/store/` (`chrome-web-store-128.png`, `promo-440x280.png`, `marquee-1400x560.png`).
   - Single-Purpose Description: *"Capture, organize, and collaborate on code snippets with full context."*
-  - Permissions Justifications: Documented in [`docs/STORE_POLICY_AUDIT.md`](file:///home/dayshift/Pictures/extension%20tool/docs/STORE_POLICY_AUDIT.md).
+  - Permissions Justifications: Documented in [`docs/STORE_POLICY_AUDIT.md`](../../docs/STORE_POLICY_AUDIT.md).
 - **Automated Publishing API (OAuth2):**
   - Create a GCP project, enable the **Chrome Web Store API**, generate OAuth Client ID and refresh token per [Chrome Web Store API Docs](https://developer.chrome.com/docs/webstore/using_webstore_api/).
   - Map to GitHub Environment `chrome-web-store`:
@@ -55,7 +55,7 @@ This guide sets up official developer accounts for the three primary browser ext
     -----END PUBLIC KEY-----
     ```
 - **Initial Submission:**
-  - Package: [`release/kuracode-edge-0.2.0.zip`](file:///g:/Code-Works/KuraCode/release/kuracode-edge-0.2.0.zip)
+  - Package: `release/kuracode-edge-<version>.zip`
   - Store Asset: `brand/generated/store/edge-300.png`.
 - **Automated Publishing API:**
   - Go to Partner Center -> Settings -> Developer settings -> API keys.
@@ -74,8 +74,8 @@ This guide sets up official developer accounts for the three primary browser ext
 - **Registration Fee:** Free.
 - **Fixed Gecko ID:** `kuracode@sahinur.islam` (set in `manifest.firefox.json`).
 - **Initial Submission:**
-  - Package: [`release/kuracode-firefox-0.1.0.zip`](file:///home/dayshift/Pictures/extension%20tool/release/kuracode-firefox-0.1.0.zip)
-  - Source Code Archive: [`release/kuracode-source-0.1.0.zip`](file:///home/dayshift/Pictures/extension%20tool/release/kuracode-source-0.1.0.zip) (Clean TypeScript source with build instructions in `SOURCE_BUILD_INSTRUCTIONS.md`).
+  - Package: `release/kuracode-firefox-<version>.zip`
+  - Source Code Archive: `release/kuracode-source-<version>.zip` (Clean TypeScript source with build instructions in `SOURCE_BUILD_INSTRUCTIONS.md`).
 - **Automated Signing & Publishing API:**
   - Go to AMO -> Tools -> Manage API Keys.
   - Generate JWT issuer key and secret.

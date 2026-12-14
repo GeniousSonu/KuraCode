@@ -1,6 +1,6 @@
 {
   "name": "@kuracode/extension",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "private": true,
   "type": "module",
   "description": "KuraCode Chrome extension (Manifest V3) — capture code with context, organized and searchable.",

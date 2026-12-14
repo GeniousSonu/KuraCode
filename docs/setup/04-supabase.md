@@ -26,8 +26,10 @@ You can run the plain SQL migrations either using the Supabase Web SQL Editor or
 1. In the Supabase sidebar, click **SQL Editor**.
 2. Click **+ New query**.
 3. Copy and run in exact order:
-   - File 1: [`supabase/migrations/20261105000001_initial_schema.sql`](file:///home/dayshift/Pictures/extension%20tool/supabase/migrations/20261105000001_initial_schema.sql)
-   - File 2: [`supabase/migrations/20261105000002_rls_policies.sql`](file:///home/dayshift/Pictures/extension%20tool/supabase/migrations/20261105000002_rls_policies.sql)
+   - File 1: [`supabase/migrations/20261105000001_initial_schema.sql`](../../supabase/migrations/20261105000001_initial_schema.sql)
+   - File 2: [`supabase/migrations/20261105000002_rls_policies.sql`](../../supabase/migrations/20261105000002_rls_policies.sql)
+   - File 3: [`supabase/migrations/20261214000001_sync_v2.sql`](../../supabase/migrations/20261214000001_sync_v2.sql)
+   - File 4: [`supabase/migrations/20261214000002_keepalive_heartbeat.sql`](../../supabase/migrations/20261214000002_keepalive_heartbeat.sql)
 4. Confirm message: `Success. No rows returned.`
 
 ### Option B: Supabase CLI

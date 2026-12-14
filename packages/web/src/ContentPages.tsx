@@ -538,7 +538,7 @@ export const ChangelogPage: React.FC<PageProps> = ({ onNavigate }) => {
       onNavigate={onNavigate}
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: 32 }}>
-        {/* v0.3.4 */}
+        {/* v0.9.0 */}
         <section
           style={{
             background: 'var(--bg-surface, #14171c)',
@@ -549,10 +549,83 @@ export const ChangelogPage: React.FC<PageProps> = ({ onNavigate }) => {
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
             <h2 style={{ fontSize: 18, margin: 0, color: 'var(--text-primary, #f1f5f9)' }}>
-              v0.3.4 — Visual Redesign, Design System Unification & Resilient Deployment
+              v0.9.0 — Sync Protocol v2, Security Hardening & Web Workspace Editing
             </h2>
             <span style={{ fontSize: 12, color: '#00b96c', fontWeight: 600 }}>Latest Release</span>
           </div>
+          <p style={{ fontSize: 13, color: 'var(--text-secondary, #94a3b8)', margin: '0 0 16px 0' }}>
+            December 14, 2026
+          </p>
+          <ul style={{ margin: 0, paddingLeft: 20, fontSize: 14, color: 'var(--text-secondary, #94a3b8)', display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <li>
+              <strong>Sync Protocol v2:</strong> Incremental revision cursors, client edit-clock conflict resolution, batched upserts, permanent-delete tombstones, and preserved tags/source URL/page title metadata.
+            </li>
+            <li>
+              <strong>Automatic Background Sync & Token Refresh:</strong> Added MV3 <code>alarms</code> background sync scheduling, proactive 1-hour access-token refresh, and Postgres-backed device sign-in sessions.
+            </li>
+            <li>
+              <strong>Tenant Isolation & Credential Safety:</strong> Strict SQL user scoping on all reads/writes, HS256/Supabase token verification, and local-only pinning for snippets matching credentials.
+            </li>
+            <li>
+              <strong>Web App Editing & Accessibility:</strong> Edit, inspect, and pin snippets directly in the web dashboard, rename or restore workspaces, WCAG AA contrast, and responsive 375px layout.
+            </li>
+          </ul>
+        </section>
+
+        {/* v0.8.0 */}
+        <section
+          style={{
+            background: 'var(--bg-surface, #14171c)',
+            border: '1px solid var(--border-subtle, rgba(255,255,255,0.08))',
+            borderRadius: 8,
+            padding: 24,
+          }}
+        >
+          <h2 style={{ fontSize: 18, margin: '0 0 4px 0', color: 'var(--text-primary, #f1f5f9)' }}>
+            v0.8.0 — PostgreSQL Persistence & Sync Health Diagnostics
+          </h2>
+          <p style={{ fontSize: 13, color: 'var(--text-secondary, #94a3b8)', margin: '0 0 16px 0' }}>
+            November 21, 2026
+          </p>
+          <ul style={{ margin: 0, paddingLeft: 20, fontSize: 14, color: 'var(--text-secondary, #94a3b8)', display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <li>Rebuilt server sync persistence on PostgreSQL and stateless signed device tokens.</li>
+            <li>Added monotonic sync checkpoints and content-free Sync Health Diagnostics export.</li>
+          </ul>
+        </section>
+
+        {/* v0.7.0 */}
+        <section
+          style={{
+            background: 'var(--bg-surface, #14171c)',
+            border: '1px solid var(--border-subtle, rgba(255,255,255,0.08))',
+            borderRadius: 8,
+            padding: 24,
+          }}
+        >
+          <h2 style={{ fontSize: 18, margin: '0 0 4px 0', color: 'var(--text-primary, #f1f5f9)' }}>
+            v0.7.0 — Workspace Isolation & Collection Sync
+          </h2>
+          <p style={{ fontSize: 13, color: 'var(--text-secondary, #94a3b8)', margin: '0 0 16px 0' }}>
+            November 15, 2026
+          </p>
+          <ul style={{ margin: 0, paddingLeft: 20, fontSize: 14, color: 'var(--text-secondary, #94a3b8)', display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <li>Strict per-workspace isolation across extension and web surfaces.</li>
+            <li>Bidirectional propagation for workspace creation, renames, tags, pins, and moves.</li>
+          </ul>
+        </section>
+
+        {/* v0.3.4 */}
+        <section
+          style={{
+            background: 'var(--bg-surface, #14171c)',
+            border: '1px solid var(--border-subtle, rgba(255,255,255,0.08))',
+            borderRadius: 8,
+            padding: 24,
+          }}
+        >
+          <h2 style={{ fontSize: 18, margin: '0 0 4px 0', color: 'var(--text-primary, #f1f5f9)' }}>
+            v0.3.4 — Visual Redesign, Design System Unification & Resilient Deployment
+          </h2>
           <p style={{ fontSize: 13, color: 'var(--text-secondary, #94a3b8)', margin: '0 0 16px 0' }}>
             November 11, 2026
           </p>
@@ -1376,16 +1449,16 @@ export const UpdatePage: React.FC<PageProps> = ({ onNavigate }) => {
           </h2>
           <ul style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 10 }}>
             <li>
-              <strong>Visual Redesign:</strong> Unified design tokens, refined header, and cohesive dark aesthetics across all screens.
+              <strong>Sync Protocol v2 & Background Alarms:</strong> Incremental cursor sync, token refresh before expiry, preserved tags and provenance, and 1-minute MV3 background sync while signed in.
             </li>
             <li>
-              <strong>Quick Save Composer:</strong> Create and tag snippets directly inside the dashboard with `⌘+Enter`.
+              <strong>Tenant Isolation & Credential Guard:</strong> Verified API token auth, strict SQL user scoping, and automatic local-only protection for snippets containing secrets.
             </li>
             <li>
-              <strong>Search Shortcut:</strong> Press `⌘K` or `Ctrl+K` anywhere in the dashboard to jump straight to search.
+              <strong>Web App Snippet Editing & Pinning:</strong> View, edit, and pin snippets, rename or restore workspaces, accessible dialogs, and WCAG AA contrast improvements.
             </li>
             <li>
-              <strong>Safety Protections:</strong> Personal Space is locked against accidental deletion; custom workspaces require typing the workspace name to confirm.
+              <strong>Cleaner & Capture Fixes:</strong> Preserves shell/Python `#` comments and data numbers, prevents blocking saves on concurrent hotkeys, and respects all Options settings.
             </li>
           </ul>
         </section>

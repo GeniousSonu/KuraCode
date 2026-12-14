@@ -277,7 +277,7 @@ function Dashboard({ user, navigate }: { user: User | null; navigate: (p: string
   const syncing = useRef(false);
   const rerun = useRef(false);
   const fullPullDone = useRef(false);
-  const syncTimer = useRef<ReturnType<typeof setTimeout>>();
+  const syncTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const syncNow = useCallback(async (): Promise<void> => {
     if (!user) return;

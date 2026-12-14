@@ -12,7 +12,11 @@ var __require = /* @__PURE__ */ ((x) => typeof require !== "undefined" ? require
   throw Error('Dynamic require of "' + x + '" is not supported');
 });
 var __commonJS = (cb, mod) => function __require2() {
-  return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+  try {
+    return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+  } catch (e) {
+    throw mod = 0, e;
+  }
 };
 var __export = (target, all) => {
   for (var name in all)
@@ -246,9 +250,9 @@ return result
   }
 });
 
-// ../../node_modules/.pnpm/@upstash+ratelimit@2.2.1_@upstash+redis@1.41.0/node_modules/@upstash/ratelimit/dist/index.js
+// ../../node_modules/.pnpm/@upstash+ratelimit@2.2.4_@upstash+redis@1.41.1/node_modules/@upstash/ratelimit/dist/index.js
 var require_dist2 = __commonJS({
-  "../../node_modules/.pnpm/@upstash+ratelimit@2.2.1_@upstash+redis@1.41.0/node_modules/@upstash/ratelimit/dist/index.js"(exports, module) {
+  "../../node_modules/.pnpm/@upstash+ratelimit@2.2.4_@upstash+redis@1.41.1/node_modules/@upstash/ratelimit/dist/index.js"(exports, module) {
     "use strict";
     var __defProp3 = Object.defineProperty;
     var __getOwnPropDesc2 = Object.getOwnPropertyDescriptor;
@@ -358,7 +362,7 @@ var require_dist2 = __commonJS({
         this.cache.set(key, value);
       }
       get(key) {
-        return this.cache.get(key) || null;
+        return this.cache.get(key) ?? null;
       }
       incr(key, incrementAmount = 1) {
         let value = this.cache.get(key) ?? 0;
@@ -403,17 +407,7 @@ var require_dist2 = __commonJS({
       }
       return result;
     }
-    var safeEval = async (ctx, script, keys, args) => {
-      try {
-        return await ctx.redis.evalsha(script.hash, keys, args);
-      } catch (error62) {
-        if (`${error62}`.includes("NOSCRIPT")) {
-          return await ctx.redis.eval(script.script, keys, args);
-        }
-        throw error62;
-      }
-    };
-    var fixedWindowLimitScript = `#!lua flags=allow-key-locking
+    var fixedWindowLimitScript = `
   local key           = KEYS[1]
   local dynamicLimitKey = KEYS[2]  -- optional: key for dynamic limit in redis
   local tokens        = tonumber(ARGV[1])  -- default limit
@@ -438,7 +432,7 @@ var require_dist2 = __commonJS({
 
   return {r, effectiveLimit}
 `;
-    var fixedWindowRemainingTokensScript = `#!lua flags=allow-key-locking
+    var fixedWindowRemainingTokensScript = `
   local key = KEYS[1]
   local dynamicLimitKey = KEYS[2]  -- optional: key for dynamic limit in redis
   local tokens = tonumber(ARGV[1])  -- default limit
@@ -460,7 +454,7 @@ var require_dist2 = __commonJS({
   
   return {effectiveLimit - usedTokens, effectiveLimit}
 `;
-    var slidingWindowLimitScript = `#!lua flags=allow-key-locking
+    var slidingWindowLimitScript = `
   local currentKey  = KEYS[1]           -- identifier including prefixes
   local previousKey = KEYS[2]           -- key of the previous bucket
   local dynamicLimitKey = KEYS[3]       -- optional: key for dynamic limit in redis
@@ -504,7 +498,7 @@ var require_dist2 = __commonJS({
   end
   return {effectiveLimit - ( newValue + requestsInPreviousWindow ), effectiveLimit}
 `;
-    var slidingWindowRemainingTokensScript = `#!lua flags=allow-key-locking
+    var slidingWindowRemainingTokensScript = `
   local currentKey  = KEYS[1]           -- identifier including prefixes
   local previousKey = KEYS[2]           -- key of the previous bucket
   local dynamicLimitKey = KEYS[3]       -- optional: key for dynamic limit in redis
@@ -538,7 +532,7 @@ var require_dist2 = __commonJS({
   local usedTokens = requestsInPreviousWindow + requestsInCurrentWindow
   return {effectiveLimit - usedTokens, effectiveLimit}
 `;
-    var tokenBucketLimitScript = `#!lua flags=allow-key-locking
+    var tokenBucketLimitScript = `
   local key         = KEYS[1]           -- identifier including prefixes
   local dynamicLimitKey = KEYS[2]       -- optional: key for dynamic limit in redis
   local maxTokens   = tonumber(ARGV[1]) -- default maximum number of tokens
@@ -596,7 +590,7 @@ var require_dist2 = __commonJS({
   return {remaining, refilledAt + interval, effectiveLimit}
 `;
     var tokenBucketIdentifierNotFound = -1;
-    var tokenBucketRemainingTokensScript = `#!lua flags=allow-key-locking
+    var tokenBucketRemainingTokensScript = `
   local key         = KEYS[1]
   local dynamicLimitKey = KEYS[2]       -- optional: key for dynamic limit in redis
   local maxTokens   = tonumber(ARGV[1]) -- default maximum number of tokens
@@ -618,7 +612,7 @@ var require_dist2 = __commonJS({
         
   return {tonumber(bucket[2]), tonumber(bucket[1]), effectiveLimit}
 `;
-    var cachedFixedWindowLimitScript = `#!lua flags=allow-key-locking
+    var cachedFixedWindowLimitScript = `
   local key     = KEYS[1]
   local window  = ARGV[1]
   local incrementBy   = ARGV[2] -- increment rate per request at a given value, default is 1
@@ -632,7 +626,7 @@ var require_dist2 = __commonJS({
       
   return r
 `;
-    var cachedFixedWindowRemainingTokenScript = `#!lua flags=allow-key-locking
+    var cachedFixedWindowRemainingTokenScript = `
   local key = KEYS[1]
   local tokens = 0
 
@@ -642,7 +636,7 @@ var require_dist2 = __commonJS({
   end
   return tokens
 `;
-    var fixedWindowLimitScript2 = `#!lua flags=allow-key-locking
+    var fixedWindowLimitScript2 = `
 	local key           = KEYS[1]
 	local id            = ARGV[1]
 	local window        = ARGV[2]
@@ -658,7 +652,7 @@ var require_dist2 = __commonJS({
 
 	return fields
 `;
-    var fixedWindowRemainingTokensScript2 = `#!lua flags=allow-key-locking
+    var fixedWindowRemainingTokensScript2 = `
       local key = KEYS[1]
       local tokens = 0
 
@@ -666,7 +660,7 @@ var require_dist2 = __commonJS({
 
       return fields
     `;
-    var slidingWindowLimitScript2 = `#!lua flags=allow-key-locking
+    var slidingWindowLimitScript2 = `
 	local currentKey    = KEYS[1]           -- identifier including prefixes
 	local previousKey   = KEYS[2]           -- key of the previous bucket
 	local tokens        = tonumber(ARGV[1]) -- tokens per window
@@ -703,7 +697,7 @@ var require_dist2 = __commonJS({
 	end
 	return {currentFields, previousFields, true}
 `;
-    var slidingWindowRemainingTokensScript2 = `#!lua flags=allow-key-locking
+    var slidingWindowRemainingTokensScript2 = `
 	local currentKey    = KEYS[1]           -- identifier including prefixes
 	local previousKey   = KEYS[2]           -- key of the previous bucket
 	local now         	= ARGV[1]           -- current timestamp in milliseconds
@@ -729,6 +723,11 @@ var require_dist2 = __commonJS({
     var resetScript = `
       local pattern = KEYS[1]
 
+      -- When given, a key is only deleted if it is this text followed by a
+      -- window number. Keys of other identifiers which start with the same
+      -- text also match the pattern, and are left alone.
+      local start = ARGV[1] or ""
+
       -- Initialize cursor to start from 0
       local cursor = "0"
 
@@ -743,52 +742,64 @@ var require_dist2 = __commonJS({
           local keys = scan_result[2]
 
           for i=1, #keys do
-          redis.call('DEL', keys[i])
+            local key = keys[i]
+            if start == "" or (string.sub(key, 1, #start) == start and string.match(string.sub(key, #start + 1), "^%d+$")) then
+              redis.call('DEL', key)
+            end
           end
 
       -- Continue scanning until cursor is 0 (end of keyspace)
       until cursor == "0"
     `;
+    var KEY_LOCKING_SHEBANG = "#!lua flags=allow-key-locking";
     var SCRIPTS = {
       singleRegion: {
         fixedWindow: {
           limit: {
             script: fixedWindowLimitScript,
-            hash: "b2efc02798c8e9b471a10f9b1d5745db89923ff3"
+            hash: "b2efc02798c8e9b471a10f9b1d5745db89923ff3",
+            keyLocking: true
           },
           getRemaining: {
             script: fixedWindowRemainingTokensScript,
-            hash: "823cb2a5a902d69681244f5e28e5ebb8f2a89edd"
+            hash: "823cb2a5a902d69681244f5e28e5ebb8f2a89edd",
+            keyLocking: true
           }
         },
         slidingWindow: {
           limit: {
             script: slidingWindowLimitScript,
-            hash: "74740bb3d7792848093cdef586b6b6037c455fd6"
+            hash: "74740bb3d7792848093cdef586b6b6037c455fd6",
+            keyLocking: true
           },
           getRemaining: {
             script: slidingWindowRemainingTokensScript,
-            hash: "7ca36169e0fc9caedd81b4eef8e99854c157f9b5"
+            hash: "7ca36169e0fc9caedd81b4eef8e99854c157f9b5",
+            keyLocking: true
           }
         },
         tokenBucket: {
           limit: {
             script: tokenBucketLimitScript,
-            hash: "d60be5bd3d83482ae229309f1f7425424f891204"
+            hash: "d60be5bd3d83482ae229309f1f7425424f891204",
+            keyLocking: true
           },
           getRemaining: {
             script: tokenBucketRemainingTokensScript,
-            hash: "40daf4a441df736f5c99f8b77bbe176c909e5de4"
+            hash: "40daf4a441df736f5c99f8b77bbe176c909e5de4",
+            keyLocking: true
           }
         },
         cachedFixedWindow: {
           limit: {
             script: cachedFixedWindowLimitScript,
-            hash: "1861a700bafe96c833a483af6b1c28a8897cfdb0"
+            hash: "1861a700bafe96c833a483af6b1c28a8897cfdb0",
+            keyLocking: true
           },
           getRemaining: {
             script: cachedFixedWindowRemainingTokenScript,
-            hash: "eb82f0e853d2fc9a236fa9bfbe704fda6ac2fc36"
+            hash: "eb82f0e853d2fc9a236fa9bfbe704fda6ac2fc36",
+            keyLocking: true
           }
         }
       },
@@ -796,32 +807,101 @@ var require_dist2 = __commonJS({
         fixedWindow: {
           limit: {
             script: fixedWindowLimitScript2,
-            hash: "e04b753a75909b7f99aae4c04cf8869a8de02a9e"
+            hash: "e04b753a75909b7f99aae4c04cf8869a8de02a9e",
+            keyLocking: true
           },
           getRemaining: {
             script: fixedWindowRemainingTokensScript2,
-            hash: "e066c8ce3eaca142b0894ad1541e0a58c9924819"
+            hash: "e066c8ce3eaca142b0894ad1541e0a58c9924819",
+            keyLocking: true
           }
         },
         slidingWindow: {
           limit: {
             script: slidingWindowLimitScript2,
-            hash: "aeb4d8f381e8dafc8e69041baae1324d254ded44"
+            hash: "aeb4d8f381e8dafc8e69041baae1324d254ded44",
+            keyLocking: true
           },
           getRemaining: {
             script: slidingWindowRemainingTokensScript2,
-            hash: "87828c1088f6a8d1f512a434ea330189982a1c0a"
+            hash: "87828c1088f6a8d1f512a434ea330189982a1c0a",
+            keyLocking: true
           }
         }
       }
     };
     var RESET_SCRIPT = {
       script: resetScript,
-      hash: "54bd274ddc59fb3be0f42deee2f64322a10e2b50"
+      hash: "2456e0596b0cba036df5871178532f4b28305d5c",
+      // scans keys by pattern, so it can't declare them all
+      keyLocking: false
+    };
+    var upstashClients = /* @__PURE__ */ new WeakMap();
+    var UPSTASH_HOST_SUFFIXES = [".upstash.io", ".kv.vercel-storage.com"];
+    var isUpstashRedis = (redis) => {
+      const known = upstashClients.get(redis);
+      if (known !== void 0)
+        return known;
+      let upstash2 = false;
+      try {
+        const baseUrl2 = redis.client?.baseUrl;
+        if (typeof baseUrl2 === "string") {
+          const { hostname: hostname3 } = new URL(baseUrl2);
+          upstash2 = UPSTASH_HOST_SUFFIXES.some((suffix) => hostname3.endsWith(suffix));
+        }
+      } catch {
+      }
+      upstashClients.set(redis, upstash2);
+      return upstash2;
+    };
+    var safeEval = async (ctx, script, keys, args) => {
+      if (!isUpstashRedis(ctx.redis)) {
+        return await ctx.redis.eval(script.script, keys, args);
+      }
+      try {
+        return await ctx.redis.evalsha(script.hash, keys, args);
+      } catch (error62) {
+        if (`${error62}`.includes("NOSCRIPT")) {
+          const source = script.keyLocking ? `${KEY_LOCKING_SHEBANG}${script.script}` : script.script;
+          return await ctx.redis.eval(source, keys, args);
+        }
+        throw error62;
+      }
     };
     var DenyListExtension = "denyList";
     var IpDenyListKey = "ipDenyList";
     var IpDenyListStatusKey = "ipDenyListStatus";
+    var ANALYTICS_TABLE = "events";
+    var RESERVED_KEYS = /* @__PURE__ */ new Set([
+      DYNAMIC_LIMIT_KEY_SUFFIX.slice(1),
+      [DenyListExtension, "all"].join(":"),
+      [DenyListExtension, IpDenyListKey].join(":"),
+      IpDenyListStatusKey
+    ]);
+    var ANALYTICS_KEY = new RegExp(String.raw`^${ANALYTICS_TABLE}:\d+$`);
+    var RESERVED_RESET_IDENTIFIERS = /* @__PURE__ */ new Set([
+      DYNAMIC_LIMIT_KEY_SUFFIX.split(":")[1],
+      DenyListExtension,
+      ANALYTICS_TABLE
+    ]);
+    var reserved = (identifier) => new Error(`"${identifier}" is reserved and can't be used as an identifier`);
+    var assertKeyIsFree = (prefix, key) => {
+      const start = `${prefix}:`;
+      const identifier = key.startsWith(start) ? key.slice(start.length) : key;
+      if (RESERVED_KEYS.has(identifier) || ANALYTICS_KEY.test(identifier)) {
+        throw reserved(identifier);
+      }
+    };
+    var assertResetIsFree = (identifier) => {
+      const value = String(identifier);
+      if (RESERVED_RESET_IDENTIFIERS.has(value)) {
+        throw reserved(value);
+      }
+    };
+    var escapePattern = (value) => value.replaceAll(
+      /[*?[\\\]]/g,
+      (character) => character === "\\" ? String.raw`[\\]` : `\\${character}`
+    );
     var checkDenyListScript = `
   -- Checks if values provideed in ARGV are present in the deny lists.
   -- This is done using the allDenyListsKey below.
@@ -1089,6 +1169,9 @@ var require_dist2 = __commonJS({
           if (res.success) {
             break;
           }
+          if (res.reason === "denyList") {
+            break;
+          }
           if (res.reset === 0) {
             throw new Error("This should not happen");
           }
@@ -1104,7 +1187,8 @@ var require_dist2 = __commonJS({
        * @see node_modules/@upstash/ratelimit/docs/methods.mdx
        */
       resetUsedTokens = async (identifier) => {
-        const pattern = [this.prefix, identifier].join(":");
+        assertResetIsFree(identifier);
+        const pattern = this.getKey(identifier);
         await this.limiter().resetTokens(this.ctx, pattern);
       };
       /**
@@ -1118,7 +1202,7 @@ var require_dist2 = __commonJS({
        * @see node_modules/@upstash/ratelimit/docs/methods.mdx
        */
       getRemaining = async (identifier) => {
-        const pattern = [this.prefix, identifier].join(":");
+        const pattern = this.getKey(identifier);
         return await this.limiter().getRemaining(this.ctx, pattern);
       };
       /**
@@ -1287,7 +1371,7 @@ var require_dist2 = __commonJS({
         return { dynamicLimit: result === null ? null : Number(result) };
       };
     };
-    var VERSION3 = "2.2.1";
+    var VERSION3 = "2.2.4";
     var taggedClients = /* @__PURE__ */ new WeakSet();
     var getSafeEnv = () => typeof process === "object" && process && typeof process.env === "object" ? process.env : {};
     var addTelemetry = (redis, enableTelemetry = true) => {
@@ -1497,13 +1581,14 @@ var require_dist2 = __commonJS({
             };
           },
           async resetTokens(ctx, identifier) {
-            const pattern = [identifier, "*"].join(":");
+            const pattern = [escapePattern(identifier), "*"].join(":");
+            const start = `${identifier}:`;
             if (ctx.cache) {
               ctx.cache.pop(identifier);
             }
             await Promise.all(
               ctx.regionContexts.map((regionContext) => {
-                safeEval(regionContext, RESET_SCRIPT, [pattern], [null]);
+                safeEval(regionContext, RESET_SCRIPT, [pattern], [start]);
               })
             );
           }
@@ -1675,13 +1760,14 @@ var require_dist2 = __commonJS({
             };
           },
           async resetTokens(ctx, identifier) {
-            const pattern = [identifier, "*"].join(":");
+            const pattern = [escapePattern(identifier), "*"].join(":");
+            const start = `${identifier}:`;
             if (ctx.cache) {
               ctx.cache.pop(identifier);
             }
             await Promise.all(
               ctx.regionContexts.map((regionContext) => {
-                safeEval(regionContext, RESET_SCRIPT, [pattern], [null]);
+                safeEval(regionContext, RESET_SCRIPT, [pattern], [start]);
               })
             );
           }
@@ -1792,7 +1878,8 @@ var require_dist2 = __commonJS({
             };
           },
           async resetTokens(ctx, identifier) {
-            const pattern = [identifier, "*"].join(":");
+            const pattern = [escapePattern(identifier), "*"].join(":");
+            const start = `${identifier}:`;
             if (ctx.cache) {
               ctx.cache.pop(identifier);
             }
@@ -1800,7 +1887,7 @@ var require_dist2 = __commonJS({
               ctx,
               RESET_SCRIPT,
               [pattern],
-              [null]
+              [start]
             );
           }
         });
@@ -1889,7 +1976,8 @@ var require_dist2 = __commonJS({
             };
           },
           async resetTokens(ctx, identifier) {
-            const pattern = [identifier, "*"].join(":");
+            const pattern = [escapePattern(identifier), "*"].join(":");
+            const start = `${identifier}:`;
             if (ctx.cache) {
               ctx.cache.pop(identifier);
             }
@@ -1897,7 +1985,7 @@ var require_dist2 = __commonJS({
               ctx,
               RESET_SCRIPT,
               [pattern],
-              [null]
+              [start]
             );
           }
         });
@@ -1921,6 +2009,7 @@ var require_dist2 = __commonJS({
         const intervalDuration = ms2(interval);
         return () => ({
           async limit(ctx, identifier, rate) {
+            assertKeyIsFree(ctx.prefix, identifier);
             const now = Date.now();
             const incrementBy = rate ?? 1;
             if (ctx.cache && incrementBy > 0) {
@@ -1960,6 +2049,7 @@ var require_dist2 = __commonJS({
             };
           },
           async getRemaining(ctx, identifier) {
+            assertKeyIsFree(ctx.prefix, identifier);
             const dynamicLimitKeys = ctx.dynamicLimits ? [`${ctx.prefix}${DYNAMIC_LIMIT_KEY_SUFFIX}`] : [];
             const [remainingTokens, refilledAt, effectiveLimit] = await safeEval(
               ctx,
@@ -1976,7 +2066,8 @@ var require_dist2 = __commonJS({
             };
           },
           async resetTokens(ctx, identifier) {
-            const pattern = identifier;
+            assertKeyIsFree(ctx.prefix, identifier);
+            const pattern = escapePattern(identifier);
             if (ctx.cache) {
               ctx.cache.pop(identifier);
             }
@@ -1984,7 +2075,7 @@ var require_dist2 = __commonJS({
               ctx,
               RESET_SCRIPT,
               [pattern],
-              [null]
+              [""]
             );
           }
         });
@@ -2098,12 +2189,13 @@ var require_dist2 = __commonJS({
             const bucket = Math.floor(Date.now() / windowDuration);
             const key = [identifier, bucket].join(":");
             ctx.cache.pop(key);
-            const pattern = [identifier, "*"].join(":");
+            const pattern = [escapePattern(identifier), "*"].join(":");
+            const start = `${identifier}:`;
             await safeEval(
               ctx,
               RESET_SCRIPT,
               [pattern],
-              [null]
+              [start]
             );
           }
         });
@@ -2463,9 +2555,9 @@ var require_index_cjs = __commonJS({
       }
       safeUnwrap() {
         const value = this.value;
-        return function* () {
+        return (function* () {
           return value;
-        }();
+        })();
       }
       _unsafeUnwrap(_) {
         return this.value;
@@ -2524,10 +2616,10 @@ var require_index_cjs = __commonJS({
       }
       safeUnwrap() {
         const error62 = this.error;
-        return function* () {
+        return (function* () {
           yield err4(error62);
           throw new Error("Do not use this generator out of `safeTry`");
-        }();
+        })();
       }
       _unsafeUnwrap(config2) {
         throw createNeverThrowError("Called `_unsafeUnwrap` on an Err", this, config2);
@@ -5898,8 +5990,8 @@ var require_split2 = __commonJS({
     "use strict";
     var { Transform } = __require("stream");
     var { StringDecoder } = __require("string_decoder");
-    var kLast = Symbol("last");
-    var kDecoder = Symbol("decoder");
+    var kLast = /* @__PURE__ */ Symbol("last");
+    var kDecoder = /* @__PURE__ */ Symbol("decoder");
     function transform2(chunk, enc, cb) {
       let list;
       if (this.overflow) {
@@ -9692,7 +9784,7 @@ var _safeParseAsync = (_Err) => async (schema, value, _ctx) => {
 var safeParseAsync = /* @__PURE__ */ _safeParseAsync($ZodRealError);
 var COMPILE_INVALID = /* @__PURE__ */ Symbol.for("zod.compile.invalid");
 var COMPILE_FALLBACK = /* @__PURE__ */ Symbol.for("zod.compile.fallback");
-var validate = (schema, value, _ctx) => {
+var validate = ((schema, value, _ctx) => {
   const validator = schema._zod.bag.validator;
   if (validator !== void 0) {
     if (validator(value) !== COMPILE_INVALID)
@@ -9701,7 +9793,7 @@ var validate = (schema, value, _ctx) => {
       return false;
   }
   return validateFallback(schema, value, _ctx);
-};
+});
 function validateFallback(schema, value, _ctx) {
   const ctx = _ctx ? { ..._ctx, async: false, abortEarly: true } : { async: false, abortEarly: true };
   const fallbackRun = schema._zod.bag.fallbackRun;
@@ -20810,8 +20902,8 @@ function registry() {
 var globalRegistry = globalThis.__zod_globalRegistry;
 
 // ../../node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/compile.js
-var INVALID = Symbol.for("zod.compile.invalid");
-var FALLBACK_FLAG = Symbol.for("zod.compile.fallback");
+var INVALID = /* @__PURE__ */ Symbol.for("zod.compile.invalid");
+var FALLBACK_FLAG = /* @__PURE__ */ Symbol.for("zod.compile.fallback");
 var ZodCompileAsyncError = class extends Error {
   constructor(message = "z.compile does not support async refinements, transforms, or checks") {
     super(message);
@@ -21075,6 +21167,7 @@ function generateChecks(doc, ctx, schema, accessor) {
         break;
       }
       default: {
+        void def;
         throw new ZodCompileUnsupportedError(`check type ${def.check}`);
       }
     }
@@ -21146,6 +21239,7 @@ function generateNumberFormatCheck(doc, def, accessor) {
       doc.write(`if (!Number.isFinite(${accessor})) return INVALID;`);
       break;
     default: {
+      void format;
       throw new ZodCompileUnsupportedError(`number format ${format}`);
     }
   }
@@ -21162,6 +21256,7 @@ function generateBigIntFormatCheck(doc, def, accessor) {
       doc.write(`if (${accessor} < 0n || ${accessor} > 18446744073709551615n) return INVALID;`);
       break;
     default: {
+      void format;
       throw new ZodCompileUnsupportedError(`bigint format ${format}`);
     }
   }
@@ -21367,6 +21462,7 @@ function generateStringFormatCheck(doc, ctx, def, accessor, needsValue = true) {
       break;
     }
     default: {
+      void format;
       throw new ZodCompileUnsupportedError(`string format ${format}`);
     }
   }
@@ -21495,6 +21591,7 @@ function generateCheck(doc, ctx, schema, accessor, needsValue = true) {
       typeAccessor = generateCatchCheck(doc, ctx, schema, accessor);
       break;
     default: {
+      void type;
       throw new ZodCompileUnsupportedError(`schema type ${type}`);
     }
   }
@@ -23422,7 +23519,7 @@ function _stringbool(Classes, _params) {
     type: "pipe",
     in: stringSchema,
     out: booleanSchema,
-    transform: (input2, payload) => {
+    transform: ((input2, payload) => {
       let data = input2;
       if (params.case !== "sensitive")
         data = data.toLowerCase();
@@ -23441,14 +23538,14 @@ function _stringbool(Classes, _params) {
         });
         return {};
       }
-    },
-    reverseTransform: (input2, _payload) => {
+    }),
+    reverseTransform: ((input2, _payload) => {
       if (input2 === true) {
         return truthyArray[0] || "true";
       } else {
         return falsyArray[0] || "false";
       }
-    },
+    }),
     error: params.error
   });
   codec2._zod.bag.truthy = truthyArray;
@@ -24594,7 +24691,7 @@ var nonoptionalProcessor = (schema, ctx, _json, params) => {
   const seen = ctx.seen.get(schema);
   seen.ref = def.innerType;
 };
-var UNREPRESENTABLE_DEFAULT = Symbol();
+var UNREPRESENTABLE_DEFAULT = /* @__PURE__ */ Symbol();
 function serializeDefaultValue(value, schema, ctx, json2, params) {
   let unrepresentable = false;
   const serialized = JSON.stringify(value, (_, val) => {
@@ -27358,7 +27455,7 @@ function fromJSONSchema(schema, params) {
 }
 
 // ../../node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/visit.js
-var RESOLVING = Symbol("z.visit/resolving");
+var RESOLVING = /* @__PURE__ */ Symbol("z.visit/resolving");
 function visit(schema, fnOrHandlers) {
   const fn = typeof fnOrHandlers === "function" ? fnOrHandlers : (node2, rewritten) => {
     const h = fnOrHandlers[node2._zod.def.type];
@@ -27629,8 +27726,13 @@ var ServerConfigSchema = external_exports.object({
   GITHUB_CLIENT_SECRET: external_exports.string().min(1).optional(),
   GITLAB_CLIENT_SECRET: external_exports.string().min(1).optional(),
   MICROSOFT_CLIENT_SECRET: external_exports.string().min(1).optional(),
-  // Supabase privileged keys (bypasses RLS)
+  // Supabase privileged keys & direct database configuration (server-only)
   SUPABASE_SERVICE_ROLE_KEY: external_exports.string().min(1).optional(),
+  DATABASE_URL: external_exports.string().min(1).optional(),
+  SUPABASE_DB_PASSWORD: external_exports.string().min(1).optional(),
+  DATABASE_CA_CERT: external_exports.string().min(1).optional(),
+  SUPABASE_PROJECT_REF: external_exports.string().min(1).optional(),
+  SUPABASE_POOLER_HOST: external_exports.string().min(1).optional(),
   // Resend API key for transactional emails
   RESEND_API_KEY: external_exports.string().min(1).optional(),
   EMAIL_FROM_ADDRESS: external_exports.string().email().default("notifications@kuracode.app"),
@@ -27928,7 +28030,7 @@ function isAllowedDeviceAuthOrigin(origin, config2) {
   return isAllowedFirstPartyOrigin(origin, config2);
 }
 
-// ../../node_modules/.pnpm/@upstash+redis@1.41.0/node_modules/@upstash/redis/chunk-CGMWROAN.mjs
+// ../../node_modules/.pnpm/@upstash+redis@1.41.1/node_modules/@upstash/redis/chunk-HJPPKKDO.mjs
 var __defProp2 = Object.defineProperty;
 var __export2 = (target, all) => {
   for (var name in all)
@@ -27963,7 +28065,7 @@ var UpstashJSONParseError = class extends UpstashError {
 };
 var MAX_BUFFER_SIZE = 1024 * 1024;
 
-// ../../node_modules/.pnpm/@upstash+redis@1.41.0/node_modules/@upstash/redis/nodejs.mjs
+// ../../node_modules/.pnpm/@upstash+redis@1.41.1/node_modules/@upstash/redis/nodejs.mjs
 var BUILD = /* @__PURE__ */ Symbol("build");
 var TextFieldBuilder = class _TextFieldBuilder {
   _noTokenize;
@@ -28127,7 +28229,7 @@ if (typeof atob === "undefined") {
 // ../config/src/upstash.ts
 var import_ratelimit = __toESM(require_dist2(), 1);
 
-// ../../node_modules/.pnpm/@upstash+qstash@2.12.2/node_modules/@upstash/qstash/chunk-QZWHOQRG.mjs
+// ../../node_modules/.pnpm/@upstash+qstash@2.13.0/node_modules/@upstash/qstash/chunk-YEDZVUOH.mjs
 var import_neverthrow = __toESM(require_index_cjs(), 1);
 var import_neverthrow2 = __toESM(require_index_cjs(), 1);
 var import_neverthrow3 = __toESM(require_index_cjs(), 1);
@@ -28252,7 +28354,7 @@ var MockMailCatcher = class {
   }
 };
 
-// ../../node_modules/.pnpm/altcha-lib@2.8.0/node_modules/altcha-lib/dist/esm/v1/helpers.js
+// ../../node_modules/.pnpm/altcha-lib@2.10.0/node_modules/altcha-lib/dist/esm/v1/helpers.js
 var encoder = new TextEncoder();
 
 // ../adapters/src/error-reporter/sentry-adapter.ts
@@ -28276,7 +28378,7 @@ function scrubErrorPayload(data) {
 }
 
 // src/version.ts
-var API_SERVER_VERSION = "0.8.0";
+var API_SERVER_VERSION = "0.9.0";
 
 // src/sentry.ts
 import * as Sentry from "@sentry/node";
@@ -28942,6 +29044,7 @@ var HttpError = class extends Error {
     super(message);
     this.status = status;
   }
+  status;
 };
 function readJson(req) {
   return new Promise((resolve, reject) => {
