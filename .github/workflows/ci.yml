@@ -57,7 +57,7 @@ jobs:
         run: node scripts/web-ext-lint.mjs packages/extension/.output/firefox-mv3
 
       - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
+        run: pnpm --filter @kuracode/extension exec playwright install --with-deps chromium
 
       - name: Playwright E2E Scenarios & Redesign Measurement
         run: xvfb-run --auto-servernum pnpm --filter @kuracode/extension e2e
