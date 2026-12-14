@@ -67,7 +67,10 @@ This document defines the production hosting, database, authentication, real-tim
         workspace_id IN (SELECT workspace_id FROM workspace_members WHERE user_id = auth.uid())
       );
     ```
-- **Limit Behavior:** Projects pause after 7 days of inactivity (prevented via automated nightly ping workflow); excess usage soft-capped.
+- **Limit Behavior:** Projects pause after 7 days without sufficient *user database activity*; excess usage soft-capped.
+  Mitigated by `.github/workflows/supabase-keepalive.yml`, which writes to `public.keepalive_heartbeat`
+  three times a day and fails if the gap since the last beat exceeds 120h. Note that an HTTP ping alone
+  does not count — the request has to reach Postgres. See `docs/setup/04-supabase.md`.
 - **Upgrade Path:** Supabase Pro (\$25/month for 8GB database, 250GB bandwidth, 100k MAUs).
 - **Environment Variables:**
   - `SUPABASE_URL`

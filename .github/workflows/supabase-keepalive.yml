@@ -1,0 +1,184 @@
+# Keeps the Supabase Free plan project out of the inactivity pause set.
+#
+# Supabase pauses a Free plan project that does not receive sufficient *user
+# database activity* over a rolling 7-day window, so this writes a real row to
+# public.keepalive_heartbeat rather than pinging a URL.
+#
+# This is deliberately its OWN workflow and not a step in nightly.yml. The
+# nightly gate fails for reasons that have nothing to do with the database (a
+# new CVE in a dev dependency, a flaky browser download), and for five weeks it
+# did exactly that. A keep-alive attached to it would have been dead the whole
+# time. Nothing here installs browsers, builds, or runs a test suite: the fewer
+# reasons this job has to fail, the better it does its one job.
+#
+# Three runs a day against a 7-day window means ~21 chances to register
+# activity before a pause could occur, so a run can fail repeatedly without
+# consequence.
+name: Supabase Keep-Alive
+
+on:
+  schedule:
+    # Three times daily at jittered minutes. Deliberately avoids :00 (when
+    # scheduled jobs queue up globally and get delayed) and 14:00-17:00 UTC,
+    # which is the 06:00-09:00 Pacific window where Actions is most congested.
+    - cron: '17 2 * * *'
+    - cron: '41 10 * * *'
+    - cron: '53 21 * * *'
+  workflow_dispatch:
+    inputs:
+      check_only:
+        description: 'Report status without writing a heartbeat'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  issues: write
+
+# Never let two beats overlap; a queued run is pointless once a newer one is in
+# flight, so the older one is dropped rather than cancelled mid-write.
+concurrency:
+  group: supabase-keepalive
+  cancel-in-progress: false
+
+jobs:
+  keepalive:
+    name: Database Keep-Alive & Health Probe
+    runs-on: ubuntu-latest
+    # A fork has none of the secrets and must not fail or alert on this.
+    if: github.repository == 'GeniousSonu/KuraCode'
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.16.1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      # The script needs the `pg` driver, which lives in the root manifest.
+      # --ignore-scripts skips the workspace's build hooks: nothing is compiled
+      # here, and it keeps the install from depending on native toolchains.
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Write heartbeat and probe health
+        id: beat
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+          SUPABASE_POOLER_HOST: ${{ secrets.SUPABASE_POOLER_HOST }}
+          PUBLIC_SUPABASE_URL: ${{ secrets.PUBLIC_SUPABASE_URL }}
+          PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.PUBLIC_SUPABASE_ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          UPTIMEROBOT_HEARTBEAT_URL: ${{ secrets.UPTIMEROBOT_HEARTBEAT_URL }}
+          KEEPALIVE_SOURCE: github-actions
+        run: |
+          node --experimental-strip-types scripts/supabase-keepalive.ts \
+            ${{ inputs.check_only && '--check' || '' }}
+
+      # One open issue, reused. The nightly workflow's unconditional
+      # issues.create left 45 open copies of the same alert, which is how a real
+      # outage ends up invisible. This finds the existing open alert and
+      # comments on it instead, and only opens a new one when none is open.
+      - name: Alert on failure
+        if: failure()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const MARKER = '<!-- kuracode:supabase-keepalive -->';
+            const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const body = [
+              MARKER,
+              '### Supabase keep-alive run failed',
+              '',
+              `The scheduled keep-alive did not complete on ${new Date().toISOString().split('T')[0]}.`,
+              '',
+              'Supabase pauses a Free plan project after 7 consecutive days without',
+              'sufficient user database activity. A single failure is not urgent, since',
+              'the job runs three times a day, but repeated failures are: once the gap',
+              'passes 120h the run fails on the gap check itself.',
+              '',
+              `- Failing run: ${runUrl}`,
+              '- Check current status locally: `pnpm supabase:keepalive:check`',
+              '',
+              'Common causes: a rotated `SUPABASE_DB_PASSWORD`, a changed pooler host or',
+              'project ref, or the project already being paused (resume it from the',
+              'Supabase dashboard, which also restores activity).',
+            ].join('\n');
+
+            const { data: open } = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+              labels: 'supabase-keepalive',
+              per_page: 100,
+            });
+            const existing = open.find((i) => !i.pull_request && i.body && i.body.includes(MARKER));
+
+            if (existing) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: existing.number,
+                body: `Keep-alive failed again. ${runUrl}`,
+              });
+              core.notice(`Commented on existing alert #${existing.number}`);
+              return;
+            }
+
+            // The label may not exist yet; create it once, ignore if it does.
+            await github.rest.issues.createLabel({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              name: 'supabase-keepalive',
+              color: 'b60205',
+              description: 'Supabase free-tier keep-alive failures',
+            }).catch(() => {});
+
+            const { data: created } = await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: '[SUPABASE] Keep-alive failing — project is at risk of being paused',
+              body,
+              labels: ['bug', 'supabase-keepalive'],
+            });
+            core.notice(`Opened alert #${created.number}`);
+
+      # Close the alert once a run succeeds again, so the issue tracks current
+      # state instead of becoming another permanent open row.
+      - name: Resolve alert on success
+        if: success()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const MARKER = '<!-- kuracode:supabase-keepalive -->';
+            const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const { data: open } = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+              labels: 'supabase-keepalive',
+              per_page: 100,
+            }).catch(() => ({ data: [] }));
+
+            for (const issue of open.filter((i) => !i.pull_request && i.body && i.body.includes(MARKER))) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issue.number,
+                body: `Keep-alive succeeded again; closing. ${runUrl}`,
+              });
+              await github.rest.issues.update({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issue.number,
+                state: 'closed',
+                state_reason: 'completed',
+              });
+            }

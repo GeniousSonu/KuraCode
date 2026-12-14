@@ -51,6 +51,8 @@
     "bump": "node --experimental-strip-types scripts/bump-version.ts",
     "version:sync": "node --experimental-strip-types scripts/sync-version.ts",
     "release:check": "node --experimental-strip-types scripts/release-check.ts",
+    "supabase:keepalive": "node --experimental-strip-types scripts/supabase-keepalive.ts",
+    "supabase:keepalive:check": "node --experimental-strip-types scripts/supabase-keepalive.ts --check",
     "release:dry": "pnpm version:sync && pnpm build && pnpm brand:check && pnpm test && pnpm release:check && node scripts/package.mjs"
   },
   "packageManager": "pnpm@12.16.1",
