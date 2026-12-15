@@ -28,6 +28,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The inline Save button now works on sites that render code in shadow DOM.** It only looked at
+  `<pre>` blocks in the main document, so sites built from web components got no button at all.
+  On MDN, every example sits inside `<mdn-code-example>`, and 0 of 18 blocks on a typical page had a
+  Save button. Open shadow roots are now scanned and watched for new code. Closed ones stay untouched.
 - **Sync protocol v2 (server, extension, web).** Last-writer-wins on the client's edit clock instead of
   server time. Incremental pulls by revision cursor. Batched upserts. Tags, source URL and page title
   now persist; previously they were wiped on every sync. Permanent deletes propagate as tombstones
