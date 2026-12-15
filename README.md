@@ -1,4 +1,4 @@
-# KuraCode — Code Snippet Capture & Collaboration
+# KuraCode — Code Snippet Capture & Collaboration tool
 
 [![CI Quality Gate](https://github.com/GeniousSonu/KuraCode/actions/workflows/ci.yml/badge.svg)](https://github.com/GeniousSonu/KuraCode/actions/workflows/ci.yml)
 [![Latest Release](https://img.shields.io/github/v/release/GeniousSonu/KuraCode?color=00b96c)](https://github.com/GeniousSonu/KuraCode/releases/latest)
