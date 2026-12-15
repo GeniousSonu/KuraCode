@@ -1,6 +1,6 @@
 {
   "name": "@kuracode/api",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "private": true,
   "type": "module",
   "description": "KuraCode local dev, mock OIDC, mail catcher, and edge API",
