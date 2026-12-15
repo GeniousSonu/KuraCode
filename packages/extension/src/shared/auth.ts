@@ -83,6 +83,9 @@ export class AuthConnectivityError extends Error {
  */
 let lastSuccessfulApiBase: string | null = null;
 
+/** A serverless cold start plus database connect takes seconds; 2s aborted real production sign-ins. */
+const API_TIMEOUT_MS = 10_000;
+
 export function getLastSuccessfulApiBase(): string | null {
   return lastSuccessfulApiBase;
 }
@@ -113,7 +116,7 @@ export async function checkAuthConnectivity(apiBase = getApiBaseUrl()): Promise<
 }> {
   try {
     const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
-    const timeoutId = controller ? setTimeout(() => controller.abort(), 2000) : null;
+    const timeoutId = controller ? setTimeout(() => controller.abort(), API_TIMEOUT_MS) : null;
 
     let res: Response;
     try {
@@ -455,7 +458,7 @@ export async function startDeviceCodeFlow(clientName?: string): Promise<DeviceLo
 
   for (const candidate of candidates) {
     const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-    const timer = ctrl ? setTimeout(() => ctrl.abort(), 2000) : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), API_TIMEOUT_MS) : null;
     try {
       const res = await fetch(`${candidate}/api/auth/device/code`, {
         method: "POST",
