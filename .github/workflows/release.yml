@@ -57,6 +57,9 @@ jobs:
       - name: Clean environment (wipe stale outputs)
         run: bash scripts/clean.sh
 
+      - name: Install Playwright Chromium # verify.sh ends with the e2e suite
+        run: pnpm --filter @kuracode/extension exec playwright install --with-deps chromium
+
       - name: Full Quality Gate from Scratch
         run: bash scripts/verify.sh
 
