@@ -27,7 +27,7 @@ import {
   toggleHostDisabled,
   type InlineSettings,
 } from '../shared/inline-settings';
-import { placeInlineButton, setButtonLabel, type PlacementResult } from './placement-engine';
+import { placeInlineButton, setButtonLabel, UI_CONTAINER_ATTR, type PlacementResult } from './placement-engine';
 import { validatePlacementSafety } from './collision-guard';
 import { buildPageDiagnostic } from './diagnostic';
 import { applyCaptureSettings, getSettings } from '../shared/settings';
@@ -46,6 +46,33 @@ const activeBlocks = new WeakMap<HTMLElement, ActiveBlockRecord>();
 let currentSettings: InlineSettings | null = null;
 let mutationRafId = 0;
 let streamingDebounceTimer: number | null = null;
+let observer: MutationObserver | null = null;
+const observedShadowRoots = new WeakSet<ShadowRoot>();
+const OBSERVE_OPTIONS: MutationObserverInit = { childList: true, subtree: true, characterData: true };
+
+/**
+ * Every <pre> on the page, including those inside open shadow roots: web-component
+ * sites (e.g. MDN's <mdn-code-example>) render code there, out of document.querySelectorAll's reach.
+ * Shadow roots found here are observed too, so code rendered into them later is picked up.
+ * ponytail: walks every element per scan (scans are debounced); track roots incrementally if it shows in profiles.
+ */
+function findCodeBlocks(): HTMLElement[] {
+  const pres: HTMLElement[] = [];
+  const visit = (root: Document | ShadowRoot) => {
+    pres.push(...root.querySelectorAll<HTMLElement>('pre'));
+    for (const el of root.querySelectorAll('*')) {
+      const shadow = el.shadowRoot;
+      if (!shadow || el.hasAttribute(UI_CONTAINER_ATTR)) continue; // our own button hosts hold no code
+      if (observer && !observedShadowRoots.has(shadow)) {
+        observedShadowRoots.add(shadow);
+        observer.observe(shadow, OBSERVE_OPTIONS);
+      }
+      visit(shadow);
+    }
+  };
+  visit(document);
+  return pres;
+}
 
 function autoTitle(code: string): string {
   const first = code
@@ -258,8 +285,7 @@ function scanAndInstrument(): void {
   if (!currentSettings || !isInlineEnabledForHost(currentSettings, location.hostname)) {
     return;
   }
-  const pres = document.querySelectorAll<HTMLElement>('pre');
-  pres.forEach((pre) => instrumentBlock(pre, currentSettings!));
+  findCodeBlocks().forEach((pre) => instrumentBlock(pre, currentSettings!));
 }
 
 /**
@@ -277,7 +303,7 @@ function handleMutations(): void {
 }
 
 function startMutationObserver(): void {
-  const observer = new MutationObserver((records) => {
+  observer = new MutationObserver((records) => {
     let hasRelevantChange = false;
     for (const record of records) {
       if (record.target instanceof HTMLElement && record.target.closest(`[${ATTR_INSTRUMENTED}]`)) {
@@ -291,11 +317,7 @@ function startMutationObserver(): void {
     if (hasRelevantChange) handleMutations();
   });
 
-  observer.observe(document.body || document.documentElement, {
-    childList: true,
-    subtree: true,
-    characterData: true,
-  });
+  observer.observe(document.body || document.documentElement, OBSERVE_OPTIONS);
 }
 
 /** The current selection, including text selected inside inputs and textareas. */
@@ -347,7 +369,7 @@ chrome.runtime.onMessage.addListener((message: unknown, _sender, sendResponse) =
       const isNowDisabled = await toggleHostDisabled(targetHost);
       currentSettings = await getInlineSettings();
       if (isNowDisabled) {
-        document.querySelectorAll<HTMLElement>('pre').forEach(removeBlockUI);
+        findCodeBlocks().forEach(removeBlockUI);
       } else {
         scanAndInstrument();
       }
@@ -360,7 +382,7 @@ chrome.runtime.onMessage.addListener((message: unknown, _sender, sendResponse) =
     void (async () => {
       currentSettings = await getInlineSettings();
       if (!isInlineEnabledForHost(currentSettings, location.hostname)) {
-        document.querySelectorAll<HTMLElement>('pre').forEach(removeBlockUI);
+        findCodeBlocks().forEach(removeBlockUI);
       } else {
         scanAndInstrument();
       }
@@ -389,12 +411,12 @@ if (!(window as unknown as { __kuracode?: boolean }).__kuracode) {
     currentSettings = await getInlineSettings();
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', () => {
-        scanAndInstrument();
         startMutationObserver();
+        scanAndInstrument();
       });
     } else {
-      scanAndInstrument();
       startMutationObserver();
+      scanAndInstrument();
     }
   })();
 }

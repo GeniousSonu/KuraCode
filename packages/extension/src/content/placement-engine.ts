@@ -21,7 +21,7 @@ export interface PlacementResult {
   shadowRoot: ShadowRoot;
 }
 
-const UI_CONTAINER_ATTR = 'data-kuracode-inline';
+export const UI_CONTAINER_ATTR = 'data-kuracode-inline';
 
 const SHARED_CSS = `
   :host {
