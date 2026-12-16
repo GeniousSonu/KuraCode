@@ -6,7 +6,7 @@
   Capture, clean, and organize code from any website with source context intact.
 - **Category:** Developer tools
 - **Support Contact URL:** https://app.genioussonu.me/support
-- **Support Email:** talk2sahinur@gmail.com
+- **Support Email:** info@wefik.in
 - **Privacy Policy URL:** https://app.genioussonu.me/privacy
 
 ---

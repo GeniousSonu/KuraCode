@@ -69,5 +69,5 @@ Because your data is under your control:
 ## 7. Contact & Inquiries
 For questions regarding this privacy policy or KuraCode practices:
 - **Product Hub & Web App:** [https://app.genioussonu.me](https://app.genioussonu.me)
-- **Support & Security:** `support@kuracode.app`
+- **Support & Security:** `info@wefik.in`
 - **Maintainer:** SK SAHINUR ISLAM

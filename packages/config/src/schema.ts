@@ -11,7 +11,7 @@ export const PublicConfigSchema = z.object({
   HUB_BASE_URL: z.string().url().default("https://app.genioussonu.me"),
   API_BASE_URL: z.string().url().default("https://api.genioussonu.me"),
   STATUS_URL: z.string().url().default("https://status.genioussonu.me"),
-  SUPPORT_EMAIL: z.string().email().default("talk2sahinur@gmail.com"),
+  SUPPORT_EMAIL: z.string().email().default("info@wefik.in"),
 
   PUBLIC_APP_URL: z.string().url().default("https://app.genioussonu.me"),
   PUBLIC_API_URL: z.string().url().default("http://localhost:3000"),

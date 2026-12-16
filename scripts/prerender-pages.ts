@@ -153,7 +153,7 @@ const pages: PageConfig[] = [
       <section style="background: var(--bg-surface, #14171c); border: 1px solid var(--border-subtle, rgba(255,255,255,0.08)); border-radius: 8px; padding: 24px;">
         <h2 style="font-size: 16px; margin: 0 0 12px 0;">Local-First & Explicit Actions Only</h2>
         <p style="margin: 0 0 12px 0; font-size: 14px; color: var(--text-secondary, #94a3b8);">All snippets, tags, and settings remain on your local device. We never listen to or log your clipboard in the background. Zero analytics or advertising scripts are loaded.</p>
-        <p style="margin: 0; font-size: 14px; color: var(--text-secondary, #94a3b8);">Questions? Contact <a href="mailto:talk2sahinur@gmail.com" style="color: #00b96c;">talk2sahinur@gmail.com</a>.</p>
+        <p style="margin: 0; font-size: 14px; color: var(--text-secondary, #94a3b8);">Questions? Contact <a href="mailto:info@wefik.in" style="color: #00b96c;">info@wefik.in</a>.</p>
       </section>
     `,
   },
@@ -179,7 +179,7 @@ const pages: PageConfig[] = [
     body: `
       <section style="background: var(--bg-surface, #14171c); border: 1px solid var(--border-subtle, rgba(255,255,255,0.08)); border-radius: 8px; padding: 24px;">
         <h2 style="font-size: 16px; margin: 0 0 12px 0;">Contact Support</h2>
-        <p style="margin: 0 0 16px 0; font-size: 14px; color: var(--text-secondary, #94a3b8);">Encountered an issue or have a question? Email support directly at <a href="mailto:talk2sahinur@gmail.com" style="color: #00b96c;">talk2sahinur@gmail.com</a>.</p>
+        <p style="margin: 0 0 16px 0; font-size: 14px; color: var(--text-secondary, #94a3b8);">Encountered an issue or have a question? Email support directly at <a href="mailto:info@wefik.in" style="color: #00b96c;">info@wefik.in</a>.</p>
       </section>
     `,
   },
@@ -204,7 +204,7 @@ const pages: PageConfig[] = [
     body: `
       <section style="background: var(--bg-surface, #14171c); border: 1px solid var(--border-subtle, rgba(255,255,255,0.08)); border-radius: 8px; padding: 24px;">
         <h2 style="font-size: 16px; margin: 0 0 12px 0;">Reporting Vulnerabilities</h2>
-        <p style="margin: 0; font-size: 14px; color: var(--text-secondary, #94a3b8);">To report a vulnerability responsibly, email <a href="mailto:talk2sahinur@gmail.com" style="color: #00b96c;">talk2sahinur@gmail.com</a>.</p>
+        <p style="margin: 0; font-size: 14px; color: var(--text-secondary, #94a3b8);">To report a vulnerability responsibly, email <a href="mailto:info@wefik.in" style="color: #00b96c;">info@wefik.in</a>.</p>
       </section>
     `,
   },
@@ -239,7 +239,7 @@ const pages: PageConfig[] = [
           <li><strong>Browser Support:</strong> Chromium 114+ (Chrome, Edge, Brave, Opera, Arc) and Firefox 115+.</li>
           <li><strong>Storage Architecture:</strong> 100% local by default; optional cloud sync via PostgreSQL/Supabase with Row-Level Security.</li>
           <li><strong>Privacy Guarantee:</strong> Zero analytics trackers, zero advertising scripts, and zero clipboard logging.</li>
-          <li><strong>Contact:</strong> Direct engineering inquiries to <a href="mailto:talk2sahinur@gmail.com" style="color: #00b96c;">talk2sahinur@gmail.com</a>.</li>
+          <li><strong>Contact:</strong> Direct engineering inquiries to <a href="mailto:info@wefik.in" style="color: #00b96c;">info@wefik.in</a>.</li>
         </ul>
       </section>
     `,
@@ -330,7 +330,7 @@ for (const p of pages) {
           "url": "https://app.genioussonu.me",
           "contactPoint": {
             "@type": "ContactPoint",
-            "email": "talk2sahinur@gmail.com",
+            "email": "info@wefik.in",
             "contactType": "technical support",
           },
         },

@@ -1,4 +1,4 @@
-Contact: mailto:talk2sahinur@gmail.com
+Contact: mailto:info@wefik.in
 Expires: 2027-12-14T00:00:00.000Z
 Preferred-Languages: en
 Canonical: https://app.genioussonu.me/.well-known/security.txt

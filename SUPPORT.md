@@ -15,7 +15,7 @@ Before contacting support, check the official documentation:
 ## 2. Technical Support & Inquiries
 - **Bug Reports & Site Adapter Failures:** If a code block on a website fails to clean or capture properly, email support detailing your browser, OS, and URL.
 - **Feature Requests:** Suggest improvements or workflow integrations directly to our team.
-- **Direct Email:** Contact `talk2sahinur@gmail.com`. Include browser name, extension version, and steps to reproduce.
+- **Direct Email:** Contact `info@wefik.in`. Include browser name, extension version, and steps to reproduce.
 
 ---
 

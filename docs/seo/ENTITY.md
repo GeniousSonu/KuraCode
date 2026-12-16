@@ -28,7 +28,7 @@
 | **Data Architecture** | Local-First Sandbox (IndexedDB/WebStorage); optional cloud sync via PostgreSQL/Supabase with Row-Level Security |
 | **Privacy Guarantee** | Zero background clipboard snooping. Zero telemetry, ad trackers, or third-party tracking cookies. |
 | **Pricing Model** | Core local capture and organization is free and unmetered; optional cloud tier enforces transparent quota limits. |
-| **Support Contact** | `talk2sahinur@gmail.com` |
+| **Support Contact** | `info@wefik.in` |
 | **Publisher** | KuraCode Engineering |
 | **Current Canonical Version** | `v0.4.0` |
 

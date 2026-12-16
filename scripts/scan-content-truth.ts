@@ -5,7 +5,7 @@
  * across public site, extension, web app, published builds, and documentation.
  *
  * Enforces:
- * 1. The ONLY support email everywhere is talk2sahinur@gmail.com
+ * 1. The ONLY support email everywhere is SUPPORT_EMAIL from packages/config (info@wefik.in)
  * 2. Zero banned terms (case-insensitive): lorem, ipsum, coming soon, stay tuned,
  *    placeholder, TBD, TBC, to be confirmed, supercharge, game-changing, etc.
  * 3. Zero fake response promises (e.g. "within 48 hours")
@@ -15,6 +15,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { SUPPORT_EMAIL } from "../packages/config/src/urls.ts";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -35,7 +36,7 @@ const BANNED_PATTERNS: { pattern: RegExp; reason: string }[] = [
   { pattern: /\bwithin\s+\d+\s+hours\b/i, reason: "Banned unverified response time promise" },
 ];
 
-const ALLOWED_SUPPORT_EMAIL = "talk2sahinur@gmail.com";
+const ALLOWED_SUPPORT_EMAIL = SUPPORT_EMAIL;
 
 let errors = 0;
 
@@ -119,6 +120,9 @@ for (const f of filesToScan) {
 
 // Scan store listing markdown
 scanDirectory(path.join(root, "store"), [".md"]);
+
+// Scan the product homepage (kuracode.wefik.world) sources
+scanDirectory(path.join(root, "packages/home/src"), [".astro", ".ts", ".md", ".css"]);
 
 // Verify security.txt exists and has canonical email
 const secTxtPath = path.join(root, "packages/web/public/.well-known/security.txt");
