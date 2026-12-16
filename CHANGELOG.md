@@ -4,6 +4,86 @@ All notable changes to KuraCode will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.0](https://github.com/GeniousSonu/KuraCode/compare/kuracode-v0.9.1...kuracode-v0.10.0) (2026-12-16)
+
+
+### Features
+
+* activate Upstash Redis rate limiting and JWT config ([f96d2e2](https://github.com/GeniousSonu/KuraCode/commit/f96d2e29552d8df613a872e3f4824e99db293864))
+* add GitHub OAuth client ID to Vercel, app & config ([978063a](https://github.com/GeniousSonu/KuraCode/commit/978063a92eda40a402443485687bd622bec55280))
+* **api:** initialize sentry with node profiling and test verification ([50be679](https://github.com/GeniousSonu/KuraCode/commit/50be67934cf8e5472fbaf29004ad94b74d73b855))
+* **api:** standalone vercel deployment & pre-bundled serverless handlers ([b4bb4d4](https://github.com/GeniousSonu/KuraCode/commit/b4bb4d4bc8e0c2df70480f136209d6e2955a0bba))
+* configure Edge Partner Center API publishing credentials ([d7605cd](https://github.com/GeniousSonu/KuraCode/commit/d7605cd3936345e9e38c62e0690cb13ebed4dbc1))
+* configure GitHub OAuth client secret across environments ([f0b9fa4](https://github.com/GeniousSonu/KuraCode/commit/f0b9fa477fec7db7110b74189006b9c6f56160bf))
+* configure Microsoft Edge Add-ons store and extension identity ([1cbe24e](https://github.com/GeniousSonu/KuraCode/commit/1cbe24e6f806b1cc3952019a0606019b1a365425))
+* consolidate web app and downloads on app.genioussonu.me ([8f87c59](https://github.com/GeniousSonu/KuraCode/commit/8f87c5925602e7373b90bd0cebbb571c8598a056))
+* **content:** enforce CONTENT-TRUTH-001 factual purity and support email unification ([74bcb3f](https://github.com/GeniousSonu/KuraCode/commit/74bcb3f3a4bf6f3aa1551edc5ecf7cbc272dd6fc))
+* **core:** make KuraCode credential-ready with config layer and adapters ([e9bb3b3](https://github.com/GeniousSonu/KuraCode/commit/e9bb3b36b3ebb4990cf4cdf25d9ebc38fdf09406))
+* **deploy:** configure vercel monorepo, upstash & supabase integrations ([bc2d403](https://github.com/GeniousSonu/KuraCode/commit/bc2d4035898a58863b281c88513be19891b8b447))
+* **deploy:** deploy packages/web to vercel, verify live production endpoint & attach custom domain ([cd2021a](https://github.com/GeniousSonu/KuraCode/commit/cd2021a4c6b15837315f2147b42f1460563b19ef))
+* **design:** fix defects D1-D14 and redesign popup with zero-border typography ([e6d545d](https://github.com/GeniousSonu/KuraCode/commit/e6d545d0a5024410e8364897d528dbf86b549c9c))
+* **desktop:** desktop companion native core, sync conformance suite, and sqlite benchmark ([8b042ac](https://github.com/GeniousSonu/KuraCode/commit/8b042ac167f9a0d0927a66641436d0511f7b5530))
+* dual-host resilient API client and server-enforced workspace deletion (v0.3.3) ([8353d37](https://github.com/GeniousSonu/KuraCode/commit/8353d37692f2b9a1e4b5b9e42673058e75a68cec))
+* eradicate static fake health, dynamic health guards & pre-render site pages ([d83dbe7](https://github.com/GeniousSonu/KuraCode/commit/d83dbe76f0d529f30068d70e5505db38219ca91e))
+* fix google oauth branding, redesign download, purge repo links ([5e9635c](https://github.com/GeniousSonu/KuraCode/commit/5e9635ca995632faf81429d95c6648c56115f0e8))
+* **home:** keyboard shortcuts section from the approved plan ([b48b687](https://github.com/GeniousSonu/KuraCode/commit/b48b687de540486f2ff2b60301550eedac400f57))
+* **home:** product homepage for kuracode.wefik.world ([9999542](https://github.com/GeniousSonu/KuraCode/commit/999954244c6658a8a036c5567dec80b09e14a77c))
+* **infra:** keep the Supabase free-tier project out of the pause set ([bea3d60](https://github.com/GeniousSonu/KuraCode/commit/bea3d604be3409ea96c721a2c92df244058c441a))
+* integrate ALTCHA, Sentry, UptimeRobot, downloads & SQL schema ([113b370](https://github.com/GeniousSonu/KuraCode/commit/113b37059c1d35dc8df4bb0558002d1164eb83a9))
+* **integrations:** setup google oauth, apply supabase rls & update web app ([42ee845](https://github.com/GeniousSonu/KuraCode/commit/42ee845e4588d4001cf66ca4c6e04c37dd23837d))
+* **integrations:** setup sentry agent plugin & integrate altcha pow captcha ([5d4dc87](https://github.com/GeniousSonu/KuraCode/commit/5d4dc874cc748e61edc9cfced7f8528265237d0e))
+* **M6:** brand asset integration — generator, sizes, wiring, checks [T-027] ([ad9a60e](https://github.com/GeniousSonu/KuraCode/commit/ad9a60e240471b16a86423c0911c846f253ecec5))
+* move web app to kuracode host and configure hub release contract ([633657b](https://github.com/GeniousSonu/KuraCode/commit/633657b73dd4ea7abfa861d83687c1467d0c685b))
+* **pipeline:** automated release engineering pipeline and anti-stale hygiene ([bc0aa9b](https://github.com/GeniousSonu/KuraCode/commit/bc0aa9b2407ac93deb75bcae2d28faeafe172557))
+* **release:** full packaging + self-update system [T-029] ([df9dcda](https://github.com/GeniousSonu/KuraCode/commit/df9dcdaf535750a54a2dc6a7f95075e857e01a25))
+* **release:** repo foundations, single-source versioning & multi-store publish ([f42caba](https://github.com/GeniousSonu/KuraCode/commit/f42cabae4003b264faf06b6532f4ef4037906ac0))
+* **release:** v0.3.4 web app visual redesign, design system unification, and store release packages ([f5accf0](https://github.com/GeniousSonu/KuraCode/commit/f5accf01d4d9685e58fd4048c3c86bc347188a0b))
+* **release:** v0.4.0 master release with real api, e2e auth, hostui safety, and workspace deletion ([e6e50b3](https://github.com/GeniousSonu/KuraCode/commit/e6e50b3c768da098fc97fda9492ec16e2497d5c6))
+* **ui:** senior popup redesign, auth/sync/clipboard core modules & feature registry ([26531c2](https://github.com/GeniousSonu/KuraCode/commit/26531c29b1da3f5ff22f5f6ed3f22d44eff2d1b2))
+* unified snippet model (MODEL-001) and trash retention (v0.3.0) ([24fe24c](https://github.com/GeniousSonu/KuraCode/commit/24fe24c7de9f42dc8f3da626ec5d390582ccf26b))
+* **uptimerobot:** add mcp server config and support api key verification ([f33975d](https://github.com/GeniousSonu/KuraCode/commit/f33975dbb63deb2d0d044493215654e634e68998))
+* **web:** add security headers, local-only mode, and custom domain docs ([e466b65](https://github.com/GeniousSonu/KuraCode/commit/e466b65d122f70550c54d8ceaad4e6512da5a076))
+* **web:** integrate firebase web sdk and google analytics in web dashboard ([00be508](https://github.com/GeniousSonu/KuraCode/commit/00be5085d4688e199c2548971891a686f39af32e))
+
+
+### Bug Fixes
+
+* **api:** configure vercel outputDirectory public and fallback endpoint ([4b40a30](https://github.com/GeniousSonu/KuraCode/commit/4b40a308147c25bd074f1d909594a73089bf03aa))
+* **api:** deploy standalone api, move domain to kuracode-api, purge web rewrites ([dd0f6c5](https://github.com/GeniousSonu/KuraCode/commit/dd0f6c5bd9b963a26efcd7ad1a3d3b7ae3548907))
+* **auth:** fail-closed auth, remove mock identity, add RFC 8628 device flow (v0.3.1) ([cddf891](https://github.com/GeniousSonu/KuraCode/commit/cddf891c837c25beda43222c34ff64982ded7299))
+* **auth:** resolve Firefox device-code error and scope CORS (FIX-DEVICECODE-001) ([b76646b](https://github.com/GeniousSonu/KuraCode/commit/b76646b9283d516343c1719dc66101a4bebb093e))
+* **auth:** resolve network error on sign-in, add preflight checks, and fix CORS (FIX-NETFAIL-001) ([c69bd35](https://github.com/GeniousSonu/KuraCode/commit/c69bd353cfb944d8c72efdfb9ae9f2a0ad05a976))
+* **auth:** unified persistent session and bidirectional sync (FIX-SESSION-SYNC-001) ([c461e99](https://github.com/GeniousSonu/KuraCode/commit/c461e992f4ba9c7b5467bb8347f1d34c1f5e3ff4))
+* **build:** pnpm install + dual chrome/firefox build targets + verify/doctor/demo, package scripts [T-028] ([e8f37d8](https://github.com/GeniousSonu/KuraCode/commit/e8f37d88544c363f3128fcd2d87d60c0b3901e36))
+* **ci:** repair unparseable pr-comment workflow ([c30e222](https://github.com/GeniousSonu/KuraCode/commit/c30e2220200ed46bc585a3c496ca796005b8864f))
+* **ci:** resolve playwright from the package that depends on it ([0e0c26a](https://github.com/GeniousSonu/KuraCode/commit/0e0c26ad98a1375a19386f314b41ddc18e7ffd82))
+* **ci:** stop release workflow failing at startup ([80eb229](https://github.com/GeniousSonu/KuraCode/commit/80eb2299f757080bc601ce7b546329dab48f0e3d))
+* **core:** fix bugs BUG-1..3, reset typography, and isolate workspaces ([4fd2868](https://github.com/GeniousSonu/KuraCode/commit/4fd2868e0f216fecfcef9ffabfc2bbdb9dc41b8d))
+* **deploy:** stop the stale repo-root Vercel projects failing ([891123e](https://github.com/GeniousSonu/KuraCode/commit/891123e61b4294be02dfef595d070e83522a0ca6))
+* **e2e:** point extension fixture at .output/chrome-mv3 (was stale ../dist) [T-028] ([184f363](https://github.com/GeniousSonu/KuraCode/commit/184f3630cdb38c4d84f5db93c832b262fc5c5494))
+* **extension:** capture code blocks rendered inside shadow DOM ([6956118](https://github.com/GeniousSonu/KuraCode/commit/69561180ada4365e3689bbdcc77cd4a7d331b562))
+* **extension:** eliminate inline Save button collision on host code blocks and release v0.3.5 ([4101676](https://github.com/GeniousSonu/KuraCode/commit/41016760cff7b6bd2cd54ecb7ea9b177767a5d73))
+* **extension:** remove forbidden key field from manifest.edge.json for Edge store compliance ([3c94325](https://github.com/GeniousSonu/KuraCode/commit/3c94325046d6244daf0eea409ae7931c94363a50))
+* **extension:** request sidePanel so the side panel actually opens ([69bb4e7](https://github.com/GeniousSonu/KuraCode/commit/69bb4e7607631276e1e8a9495999fa29bc449385))
+* **extension:** stop aborting sign-in on a cold-starting API ([0e9ac8d](https://github.com/GeniousSonu/KuraCode/commit/0e9ac8d546164fdaf5cbc6436056ddf2c8c62978))
+* **home:** close two gaps the plan audit found ([fd57d6f](https://github.com/GeniousSonu/KuraCode/commit/fd57d6fcd5439d1b3854920e75d3a0a52b7ca468))
+* **home:** keyboard and small-screen fixes from the accessibility review ([118bb84](https://github.com/GeniousSonu/KuraCode/commit/118bb849901bfd6fcec42aabfd7a3f44279699b2))
+* **infra:** keep-alive works before its migration is applied ([4950169](https://github.com/GeniousSonu/KuraCode/commit/49501698560e1c24d36acc890d286215ec60296a))
+* **lint:** remove unused fileURLToPath import in crx3.mjs ([9009d7f](https://github.com/GeniousSonu/KuraCode/commit/9009d7fbd212d8d1d66daeb050a9190072ae5b5f))
+* **options:** make every Options setting change real behavior ([af08aa5](https://github.com/GeniousSonu/KuraCode/commit/af08aa5b08071f97e036a0e8868e30e9b0018f85))
+* **options:** make every Options setting change real behavior ([bebda4f](https://github.com/GeniousSonu/KuraCode/commit/bebda4f0184b95bd0de7d02dca1772951e70c2a7))
+* **recover:** crash recovery verification, fail-closed auth, and clean release v0.3.1 ([48f9f4e](https://github.com/GeniousSonu/KuraCode/commit/48f9f4e43f411627fe1f62a73047aeae2abc3173))
+* **release:** guard web-ext lint against Chrome target, regenerate artifacts [T-030] ([d9213a3](https://github.com/GeniousSonu/KuraCode/commit/d9213a315af72ff621c8aef1038b2fb9dc237da7))
+* **release:** unblock the tagged release gate ([3f45cb5](https://github.com/GeniousSonu/KuraCode/commit/3f45cb52bb971b2dae351f13a4e61177093ee582))
+* **release:** upgrade package.mjs for archiver v8 and update v0.9.0 artifacts ([30f8f99](https://github.com/GeniousSonu/KuraCode/commit/30f8f99973549d3ed2ae9584e1a28beb2879521e))
+* **release:** use inflateRawSync in package validator [T-029] ([50bdda0](https://github.com/GeniousSonu/KuraCode/commit/50bdda082fc6bbe93029f5fe02f1cd5537faa9d6))
+* repair red CI/nightly pipeline and clear high-severity advisories ([66ae7fa](https://github.com/GeniousSonu/KuraCode/commit/66ae7fa176da3168f9bfd3df9874a432ffc66ad8))
+* **sync:** real database persistence, stateless jwt session, and sync diagnostics (v0.8.0) ([7ebcb0e](https://github.com/GeniousSonu/KuraCode/commit/7ebcb0eb9e29bb9a07d8b1f9248b08b9c849a28f))
+* **sync:** sync v2, security and UI fixes from review ([4b68202](https://github.com/GeniousSonu/KuraCode/commit/4b6820240ef71b54ba8d3e61309892fcd5b05926))
+* **sync:** workspace isolation and automatic bidirectional sync (v0.7.0) ([e936b22](https://github.com/GeniousSonu/KuraCode/commit/e936b22319c2e098a37069cf85152b14c2c507ca))
+* **types:** resolve problems tab diagnostics across e2e and workspace ([308b7e3](https://github.com/GeniousSonu/KuraCode/commit/308b7e3c650b82eadb773e58697c6631c9c449d2))
+* **web:** resolve dashboard design and functional issues BUG-01 through BUG-14 ([46ead96](https://github.com/GeniousSonu/KuraCode/commit/46ead960e4ea37a7e7b3df79c6c6c87765d586ab))
+
 ## [0.9.1] - 2026-12-15
 
 ### Fixed
@@ -439,4 +519,3 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Multi-Store Extension Packaging:**
   - Automated release packages for Chrome MV3, Microsoft Edge Add-ons, and Mozilla Firefox AMO.
   - Clean `web-ext lint` with zero errors and CycloneDX SBOM generation.
-
