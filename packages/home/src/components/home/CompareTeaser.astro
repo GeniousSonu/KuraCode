@@ -43,12 +43,22 @@ const ICON = { yes: "check", no: "cross", partial: "minus", unknown: "minus" } a
         </tbody>
       </table>
     </div>
+    <div class="fits" data-reveal>
+      <h3>When another tool fits better</h3>
+      <ul>
+        {TOOLS.filter((t) => t.bestFor).map((t) => <li><strong>{t.name}:</strong> {t.bestFor}</li>)}
+      </ul>
+    </div>
     <p class="more" data-reveal><a class="btn btn-ghost" href="/compare">See the full comparison and sources <Icon name="arrow" /></a></p>
   </div>
 </section>
 
 <style>
   .compare { border-top: 1px solid var(--line); }
+  .fits { margin-top: 2rem; max-width: 860px; }
+  .fits h3 { font-size: 1.05rem; margin-bottom: 0.75rem; }
+  .fits ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.5rem; color: var(--text-2); font-size: 0.94rem; }
+  .fits strong { color: var(--text); font-weight: 600; }
   .table-scroll { border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); }
   table { width: 100%; min-width: 860px; border-collapse: separate; border-spacing: 0; font-size: 0.9rem; }
   caption { caption-side: bottom; text-align: left; padding: 0.9rem 1rem; color: var(--text-3); font-size: 0.82rem; border-top: 1px solid var(--line); }

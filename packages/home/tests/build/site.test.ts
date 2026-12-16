@@ -9,6 +9,7 @@ import { parseHTML } from "linkedom";
 import { CONTACT_EMAIL, DOWNLOADS, NOINDEX_PATHS, SITE_URL, WEB_APP_URL } from "../../src/lib/site.ts";
 import { BRAND_ASSETS, BRAND_ZIP } from "../../src/data/brand.ts";
 import { SHORTCUTS } from "../../src/data/shortcuts.ts";
+import { TOOLS } from "../../src/data/comparison.ts";
 
 const DIST = new URL("../../dist/", import.meta.url).pathname;
 const SUMS = new URL("../../../web/public/downloads/SHA256SUMS.txt", import.meta.url).pathname;
@@ -30,7 +31,7 @@ const meta = (d: Document, sel: string) => d.querySelector(sel)?.getAttribute("c
 const BANNED = [
   /\blorem\b/i, /\bipsum\b/i, /\bcoming\s+soon\b/i, /\bstay\s+tuned\b/i, /\bto\s+be\s+confirmed\b/i, /\bTBD\b/, /\bTBC\b/,
   /\bwill\s+be\s+added\b/i, /\bsupercharge\b/i, /\bgame-changing\b/i, /\bcutting-edge\b/i, /\bwithin\s+\d+\s+hours\b/i,
-  /\bopen[\s-]source\b/i, /github\.com\/GeniousSonu/i,
+  /\bonce\s+[^.]{0,30}\b(?:live|published)\b/i, /\bopen[\s-]source\b/i, /github\.com\/GeniousSonu/i,
 ];
 
 describe("every page", () => {
@@ -168,6 +169,13 @@ describe("homepage", () => {
       expect(text, s.action).toContain(s.action);
       expect(text, s.win).toContain(s.win);
       expect(text, s.mac).toContain(s.mac);
+    }
+  });
+
+  it("says on the homepage when another tool fits better", () => {
+    const text = doc("/").querySelector("#compare")!.textContent!.replace(/\s+/g, " ");
+    for (const t of TOOLS.filter((t) => t.bestFor)) {
+      expect(text, t.name).toContain(t.bestFor!);
     }
   });
 
