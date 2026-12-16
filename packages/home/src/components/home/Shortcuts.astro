@@ -1,0 +1,47 @@
+---
+import { SHORTCUTS, type Shortcut } from "../../data/shortcuts.ts";
+const GROUPS: { title: string; items: Shortcut[] }[] = [
+  { title: "On any web page", items: SHORTCUTS.filter((s) => s.where === "page") },
+  { title: "In your KuraCode library", items: SHORTCUTS.filter((s) => s.where === "library") },
+];
+---
+<section id="shortcuts" class="section keys">
+  <div class="container layout">
+    <div class="section-head">
+      <p class="eyebrow" data-reveal>Keyboard shortcuts</p>
+      <h2 data-reveal>Save and find code without the mouse.</h2>
+      <p class="muted" data-reveal>Change the save shortcut any time in your browser's extension shortcut settings.</p>
+    </div>
+    <div class="groups" data-stagger>
+      {GROUPS.map((g) => (
+        <div class="group">
+          <h3>{g.title}</h3>
+          <dl>
+            {g.items.map((s) => (
+              <div class="row">
+                <dt>{s.action}</dt>
+                <dd>
+                  <kbd>{s.win}</kbd>
+                  {s.mac !== s.win && <><span class="or">Mac</span><kbd>{s.mac}</kbd></>}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      ))}
+    </div>
+  </div>
+</section>
+
+<style>
+  .keys { border-top: 1px solid var(--line); }
+  .layout { display: grid; gap: 2rem; }
+  @media (min-width: 960px) { .layout { grid-template-columns: 0.8fr 1.2fr; gap: 4rem; } .section-head { position: sticky; top: calc(var(--header-h) + 2rem); align-self: start; } }
+  .groups { display: grid; gap: 2rem; min-width: 0; }
+  h3 { font-size: 0.85rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-2); margin-bottom: 0.6rem; }
+  dl { margin: 0; border-top: 1px solid var(--line); }
+  .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 1rem; padding: 0.8rem 0; border-bottom: 1px solid var(--line); }
+  dt { color: var(--text); }
+  dd { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+  .or { font-size: 0.75rem; color: var(--text-3); }
+</style>

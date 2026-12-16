@@ -8,6 +8,7 @@ import { join, relative } from "node:path";
 import { parseHTML } from "linkedom";
 import { CONTACT_EMAIL, DOWNLOADS, NOINDEX_PATHS, SITE_URL, WEB_APP_URL } from "../../src/lib/site.ts";
 import { BRAND_ASSETS, BRAND_ZIP } from "../../src/data/brand.ts";
+import { SHORTCUTS } from "../../src/data/shortcuts.ts";
 
 const DIST = new URL("../../dist/", import.meta.url).pathname;
 const SUMS = new URL("../../../web/public/downloads/SHA256SUMS.txt", import.meta.url).pathname;
@@ -157,6 +158,17 @@ describe("homepage", () => {
     expect(app?.offers?.price).toBe("0");
     expect(app?.publisher?.name).toBe("Wefik");
     expect(blocks.some((b) => b["@type"] === "FAQPage")).toBe(true);
+  });
+
+  it.each(["/", "/docs"])("%s lists every keyboard shortcut", (path) => {
+    const section = doc(path).querySelector("#shortcuts");
+    expect(section).not.toBeNull();
+    const text = section!.textContent!.replace(/\s+/g, " ");
+    for (const s of SHORTCUTS) {
+      expect(text, s.action).toContain(s.action);
+      expect(text, s.win).toContain(s.win);
+      expect(text, s.mac).toContain(s.mac);
+    }
   });
 
   it("dates and sources its competitor comparison", () => {

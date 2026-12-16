@@ -1,5 +1,6 @@
 ---
 import Page from "../layouts/Page.astro";
+import { SHORTCUTS } from "../data/shortcuts.ts";
 ---
 <Page
   title="KuraCode docs: capture, organize and sync snippets"
@@ -145,26 +146,13 @@ import Page from "../layouts/Page.astro";
           </tr>
         </thead>
         <tbody>
-          <tr>
-            <td>Capture selected text</td>
-            <td><kbd>Ctrl+Shift+S</kbd></td>
-            <td><kbd>Cmd+Shift+S</kbd></td>
-          </tr>
-          <tr>
-            <td>Focus search (in popup)</td>
-            <td><kbd>/</kbd></td>
-            <td><kbd>/</kbd></td>
-          </tr>
-          <tr>
-            <td>Clear search / close panel</td>
-            <td><kbd>Esc</kbd></td>
-            <td><kbd>Esc</kbd></td>
-          </tr>
-          <tr>
-            <td>Open Settings</td>
-            <td><kbd>Ctrl+,</kbd></td>
-            <td><kbd>Cmd+,</kbd></td>
-          </tr>
+          {SHORTCUTS.map((s) => (
+            <tr>
+              <td>{s.action}</td>
+              <td><kbd>{s.win}</kbd></td>
+              <td><kbd>{s.mac}</kbd></td>
+            </tr>
+          ))}
         </tbody>
       </table>
     </div>
