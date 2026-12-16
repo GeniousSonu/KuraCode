@@ -22,6 +22,11 @@ const path = Astro.url.pathname.replace(/\.html$/, "");
       <WefikMark size={20} />
       <span>a Wefik product</span>
     </a>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="primary-nav" data-menu-toggle>
+      <span class="visually-hidden">Menu</span>
+      <Icon name="menu" class="i-open" />
+      <Icon name="close" class="i-close" />
+    </button>
     <nav id="primary-nav" class="nav" aria-label="Primary" data-nav>
       <ul>
         {NAV.map((item) => (
@@ -31,11 +36,6 @@ const path = Astro.url.pathname.replace(/\.html$/, "");
       <a class="btn btn-primary nav-cta" href="/download"><Icon name="download" />Download</a>
       <a class="endorse-mobile" href="https://wefik.in" rel="noopener"><WefikMark size={20} /><span>a Wefik product</span></a>
     </nav>
-    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="primary-nav" data-menu-toggle>
-      <span class="visually-hidden">Menu</span>
-      <Icon name="menu" class="i-open" />
-      <Icon name="close" class="i-close" />
-    </button>
   </div>
 </header>
 
@@ -54,7 +54,7 @@ const path = Astro.url.pathname.replace(/\.html$/, "");
     border: 1px solid var(--line); color: var(--text-2); font-size: 0.78rem; text-decoration: none; white-space: nowrap;
   }
   .endorse:hover { border-color: rgba(163, 230, 53, 0.45); color: var(--text); }
-  .nav { margin-left: auto; display: flex; align-items: center; gap: 1.6rem; }
+  .nav { margin-left: auto; display: flex; order: 2; align-items: center; gap: 1.6rem; }
   .nav ul { display: flex; gap: 1.5rem; list-style: none; margin: 0; padding: 0; }
   .nav ul a { text-decoration: none; color: var(--text-2); font-size: 0.93rem; font-weight: 500; transition: color 0.15s; }
   .nav ul a:hover, .nav ul a[aria-current="page"] { color: var(--text); }

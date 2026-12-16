@@ -117,6 +117,8 @@ kbd {
 .btn-ghost { border-color: var(--line-strong); color: var(--text); background: rgba(255, 255, 255, 0.02); }
 .btn-ghost:hover { border-color: rgba(255, 255, 255, 0.3); background: rgba(255, 255, 255, 0.05); }
 .btn svg { width: 18px; height: 18px; flex: none; }
+/* Long labels may wrap on the narrowest phones instead of widening the page. */
+@media (max-width: 420px) { .btn { white-space: normal; text-align: center; } }
 
 .card {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.025), rgba(255, 255, 255, 0) 40%), var(--surface);
@@ -137,7 +139,7 @@ kbd {
 .prose strong { color: var(--text); font-weight: 600; }
 .prose ul, .prose ol { padding-left: 1.2em; }
 .prose li + li { margin-top: 0.45em; }
-.prose code { font-size: 0.9em; padding: 0.1em 0.35em; border-radius: 4px; background: var(--surface-2); color: var(--text); }
+.prose code { overflow-wrap: anywhere; font-size: 0.9em; padding: 0.1em 0.35em; border-radius: 4px; background: var(--surface-2); color: var(--text); }
 .prose pre { padding: 1rem 1.2rem; border-radius: var(--radius); background: var(--code-bg); border: 1px solid var(--line); overflow-x: auto; line-height: 1.55; font-size: 0.88rem; }
 .prose pre code { background: none; padding: 0; }
 .prose table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }

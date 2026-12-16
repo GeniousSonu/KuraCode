@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 const VIEWPORTS = [
+  { name: "small phone", width: 320, height: 640 },
   { name: "phone", width: 375, height: 812 },
   { name: "tablet", width: 768, height: 1024 },
   { name: "desktop", width: 1440, height: 900 },
@@ -26,6 +27,14 @@ for (const vp of VIEWPORTS) {
   });
 }
 
+for (const path of PAGES.slice(1)) {
+  test(`${path} fits the smallest phone screen`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(path);
+    await noHorizontalOverflow(page);
+  });
+}
+
 test("keyboard users can skip straight to the content", async ({ page }) => {
   await page.goto("/");
   await page.keyboard.press("Tab");
@@ -43,6 +52,8 @@ test("the phone menu opens and closes from the keyboard", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
   await expect(page.getByRole("navigation", { name: /primary/i }).getByRole("link", { name: /compare/i })).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("navigation", { name: /primary/i }).getByRole("link").first()).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
 });
