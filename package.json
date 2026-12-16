@@ -3,7 +3,7 @@
   "version": "0.9.1",
   "private": true,
   "type": "module",
-  "description": "KuraCode — code snippet capture & collaboration (Chrome extension + web app).",
+  "description": "KuraCode \u2014 code snippet capture & collaboration (Chrome extension + web app).",
   "scripts": {
     "brand:build": "node --experimental-strip-types scripts/build-icons.ts",
     "brand:check": "node scripts/check-brand.mjs",
@@ -18,6 +18,9 @@
     "typecheck": "pnpm --filter @kuracode/config typecheck && pnpm --filter @kuracode/adapters typecheck && pnpm --filter @kuracode/api typecheck && pnpm --filter @kuracode/extension typecheck && pnpm --filter @kuracode/web typecheck",
     "dev:extension": "pnpm --filter @kuracode/extension dev",
     "dev:web": "pnpm --filter @kuracode/web dev",
+    "dev:home": "pnpm --filter @kuracode/home dev",
+    "build:home": "pnpm --filter @kuracode/home build",
+    "test:home": "pnpm --filter @kuracode/home test && pnpm --filter @kuracode/home test:build",
     "package:extension": "pnpm --filter @kuracode/extension package",
     "demo": "node scripts/server-demo.mjs",
     "demo:build": "pnpm build:chrome && node scripts/server-demo.mjs",

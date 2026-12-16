@@ -1,0 +1,225 @@
+/**
+ * Checks the built site (dist/) — exactly what ships. Run `pnpm build` first.
+ */
+import { describe, expect, it } from "vitest";
+import { createHash } from "node:crypto";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join, relative } from "node:path";
+import { parseHTML } from "linkedom";
+import { CONTACT_EMAIL, DOWNLOADS, NOINDEX_PATHS, SITE_URL, WEB_APP_URL } from "../../src/lib/site.ts";
+import { BRAND_ASSETS, BRAND_ZIP } from "../../src/data/brand.ts";
+
+const DIST = new URL("../../dist/", import.meta.url).pathname;
+const SUMS = new URL("../../../web/public/downloads/SHA256SUMS.txt", import.meta.url).pathname;
+
+const PAGES = [
+  "/", "/download", "/compare", "/docs", "/changelog", "/privacy", "/terms", "/permissions",
+  "/security", "/data", "/support", "/about", "/demo", "/asset-library", "/welcome", "/update", "/review", "/404",
+];
+
+const fileFor = (path: string) => join(DIST, path === "/" ? "index.html" : `${path.slice(1)}.html`);
+const htmlFiles = (dir: string): string[] =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? htmlFiles(join(dir, e.name)) : e.name.endsWith(".html") ? [join(dir, e.name)] : [],
+  );
+const doc = (path: string) => parseHTML(readFileSync(fileFor(path), "utf8")).document;
+const meta = (d: Document, sel: string) => d.querySelector(sel)?.getAttribute("content") ?? "";
+
+// Same rules as scripts/scan-content-truth.ts, plus the public-repository policy (DECISIONS.md section 7).
+const BANNED = [
+  /\blorem\b/i, /\bipsum\b/i, /\bcoming\s+soon\b/i, /\bstay\s+tuned\b/i, /\bto\s+be\s+confirmed\b/i, /\bTBD\b/, /\bTBC\b/,
+  /\bwill\s+be\s+added\b/i, /\bsupercharge\b/i, /\bgame-changing\b/i, /\bcutting-edge\b/i, /\bwithin\s+\d+\s+hours\b/i,
+  /\bopen[\s-]source\b/i, /github\.com\/GeniousSonu/i,
+];
+
+describe("every page", () => {
+  it.each(PAGES)("%s is built", (path) => {
+    expect(existsSync(fileFor(path)), fileFor(path)).toBe(true);
+  });
+
+  it.each(PAGES)("%s has complete, valid search and social metadata", (path) => {
+    const d = doc(path);
+    expect(d.documentElement.getAttribute("lang")).toBe("en");
+    expect(d.querySelectorAll("h1")).toHaveLength(1);
+    const title = d.querySelector("title")?.textContent ?? "";
+    expect(title.length).toBeGreaterThan(10);
+    expect(title.length).toBeLessThanOrEqual(60);
+    const description = meta(d, 'meta[name="description"]');
+    expect(description.length).toBeGreaterThanOrEqual(50);
+    expect(description.length).toBeLessThanOrEqual(160);
+    if (path !== "/404") {
+      const canonical = d.querySelector('link[rel="canonical"]')?.getAttribute("href");
+      expect(canonical).toBe(path === "/" ? `${SITE_URL}/` : `${SITE_URL}${path}`);
+      expect(meta(d, 'meta[property="og:url"]')).toBe(canonical);
+    }
+    expect(meta(d, 'meta[property="og:title"]')).toBe(title);
+    expect(meta(d, 'meta[property="og:image"]')).toMatch(/^https:\/\/kuracode\.wefik\.world\/.+\.png$/);
+    expect(meta(d, 'meta[name="twitter:card"]')).toBe("summary_large_image");
+    expect(meta(d, 'meta[name="viewport"]')).toContain("width=device-width");
+    for (const s of d.querySelectorAll('script[type="application/ld+json"]')) {
+      expect(() => JSON.parse(s.textContent ?? "")).not.toThrow();
+    }
+  });
+
+  it.each(PAGES)("%s is indexable unless it's an extension or reviewer page", (path) => {
+    const robots = meta(doc(path), 'meta[name="robots"]');
+    if (NOINDEX_PATHS.includes(path)) expect(robots).toContain("noindex");
+    else expect(robots).not.toContain("noindex");
+  });
+
+  it.each(PAGES)("%s has a skip link, a main landmark, and alt text on every image", (path) => {
+    const d = doc(path);
+    expect(d.querySelector('a[href="#main"]')).not.toBeNull();
+    expect(d.querySelector("main#main")).not.toBeNull();
+    for (const img of d.querySelectorAll("img")) expect(img.hasAttribute("alt"), img.outerHTML).toBe(true);
+  });
+
+  it.each(PAGES)("%s credits Wefik and gives the contact address", (path) => {
+    const footer = doc(path).querySelector("footer");
+    expect(footer?.textContent).toMatch(/© \d{4} Wefik\. All rights reserved\./);
+    expect(footer?.querySelector('a[href="https://wefik.in"]')).not.toBeNull();
+    expect(footer?.querySelector(`a[href="mailto:${CONTACT_EMAIL}"]`)).not.toBeNull();
+  });
+});
+
+describe("whole site", () => {
+  const files = existsSync(DIST) ? htmlFiles(DIST) : [];
+
+  it("found every built page (so the checks below aren't vacuous)", () => {
+    expect(files.length).toBeGreaterThanOrEqual(PAGES.length);
+  });
+
+  it("contains no banned phrases, open-source claims or repository links", () => {
+    const hits = files.flatMap((f) => {
+      const text = readFileSync(f, "utf8");
+      return BANNED.filter((re) => re.test(text)).map((re) => `${relative(DIST, f)}: ${re}`);
+    });
+    expect(hits).toEqual([]);
+  });
+
+  it("has no broken internal links or anchors", () => {
+    const broken: string[] = [];
+    for (const f of files) {
+      const d = parseHTML(readFileSync(f, "utf8")).document;
+      for (const a of d.querySelectorAll("a[href]")) {
+        const href = a.getAttribute("href")!;
+        if (href.startsWith("#")) {
+          if (href.length > 1 && !d.getElementById(href.slice(1))) broken.push(`${relative(DIST, f)} -> ${href}`);
+          continue;
+        }
+        if (!href.startsWith("/")) continue;
+        const [pathPart, hash] = href.split("#");
+        const target = pathPart === "/" ? "index.html" : pathPart.slice(1);
+        const candidates = [target, `${target}.html`, join(target, "index.html")].map((t) => join(DIST, t));
+        const hit = candidates.find((c) => existsSync(c) && !c.endsWith("/"));
+        if (!hit) broken.push(`${relative(DIST, f)} -> ${href}`);
+        else if (hash && hit.endsWith(".html") && !parseHTML(readFileSync(hit, "utf8")).document.getElementById(hash)) {
+          broken.push(`${relative(DIST, f)} -> ${href} (missing #${hash})`);
+        }
+      }
+    }
+    expect(broken).toEqual([]);
+  });
+
+  it("only links out to Wefik, the web app, browsers' own pages and cited sources", () => {
+    const allowed = [/^https:\/\/(www\.)?wefik\.(in|world)\b/, new RegExp(`^${WEB_APP_URL.replace(/\./g, "\\.")}\\b`), /^mailto:/];
+    const offenders: string[] = [];
+    for (const f of files) {
+      const d = parseHTML(readFileSync(f, "utf8")).document;
+      for (const a of d.querySelectorAll("a[href^='http'], a[href^='mailto:']")) {
+        const href = a.getAttribute("href")!;
+        if (href.startsWith(SITE_URL)) continue;
+        if (a.closest("[data-sources]")) continue; // comparison citations
+        if (!allowed.some((re) => re.test(href))) offenders.push(`${relative(DIST, f)} -> ${href}`);
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it("loads no third-party scripts, styles or fonts while analytics is unset", () => {
+    const external: string[] = [];
+    for (const f of files) {
+      const d = parseHTML(readFileSync(f, "utf8")).document;
+      for (const el of d.querySelectorAll("script[src], link[rel='stylesheet'], link[rel='preload']")) {
+        const url = el.getAttribute("src") ?? el.getAttribute("href") ?? "";
+        if (/^https?:/.test(url)) external.push(`${relative(DIST, f)} -> ${url}`);
+      }
+      if (/googletagmanager|google-analytics|gtag\(/.test(readFileSync(f, "utf8"))) external.push(`${relative(DIST, f)}: analytics code`);
+    }
+    expect(external).toEqual([]);
+  });
+});
+
+describe("homepage", () => {
+  it("describes the product as free software published by Wefik", () => {
+    const blocks = [...doc("/").querySelectorAll('script[type="application/ld+json"]')].map((s) => JSON.parse(s.textContent!));
+    const app = blocks.find((b) => b["@type"] === "SoftwareApplication");
+    expect(app?.offers?.price).toBe("0");
+    expect(app?.publisher?.name).toBe("Wefik");
+    expect(blocks.some((b) => b["@type"] === "FAQPage")).toBe(true);
+  });
+
+  it("dates and sources its competitor comparison", () => {
+    const table = doc("/").querySelector("table[data-comparison]");
+    expect(table).not.toBeNull();
+    expect(table?.querySelector("caption")?.textContent).toMatch(/as of [A-Z][a-z]+ \d{4}/i);
+    expect(doc("/compare").querySelectorAll("[data-sources] a[href^='https://']").length).toBeGreaterThanOrEqual(5);
+  });
+});
+
+describe("asset library", () => {
+  it("links a download for every brand file, each served by the site", () => {
+    const d = doc("/asset-library");
+    for (const f of BRAND_ASSETS.flatMap((a) => a.files)) {
+      expect(d.querySelector(`a[href="${f.href}"][download]`), f.href).not.toBeNull();
+      expect(existsSync(join(DIST, f.href)), f.href).toBe(true);
+    }
+  });
+
+  it("packs every brand file into one zip", () => {
+    const zip = readFileSync(join(DIST, BRAND_ZIP.href));
+    expect(zip.subarray(0, 2).toString()).toBe("PK");
+    for (const f of BRAND_ASSETS.flatMap((a) => a.files)) expect(zip.includes(f.href.split("/").pop()!), f.href).toBe(true);
+  });
+});
+
+describe("site files", () => {
+  it("ships the 1200x630 social card every page points to", () => {
+    const image = new URL(meta(doc("/"), 'meta[property="og:image"]')).pathname;
+    const png = readFileSync(join(DIST, image));
+    expect(png.subarray(1, 4).toString()).toBe("PNG");
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
+  });
+
+  it("serves robots.txt pointing at the sitemap", () => {
+    const robots = readFileSync(join(DIST, "robots.txt"), "utf8");
+    expect(robots).toContain(`Sitemap: ${SITE_URL}/sitemap-index.xml`);
+    expect(existsSync(join(DIST, "sitemap-index.xml"))).toBe(true);
+  });
+
+  it("lists indexable pages in the sitemap and leaves the rest out", () => {
+    const xml = readdirSync(DIST).filter((f) => /^sitemap-\d+\.xml$/.test(f)).map((f) => readFileSync(join(DIST, f), "utf8")).join("");
+    for (const p of PAGES.filter((p) => !NOINDEX_PATHS.includes(p))) {
+      expect(xml).toContain(`<loc>${p === "/" ? `${SITE_URL}/` : `${SITE_URL}${p}`}</loc>`);
+    }
+    for (const p of NOINDEX_PATHS) expect(xml).not.toContain(`<loc>${SITE_URL}${p}</loc>`);
+  });
+
+  it("publishes security.txt with the Wefik contact and a future expiry", () => {
+    const txt = readFileSync(join(DIST, ".well-known/security.txt"), "utf8");
+    expect(txt).toContain(`Contact: mailto:${CONTACT_EMAIL}`);
+    expect(txt).toContain(`Canonical: ${SITE_URL}/.well-known/security.txt`);
+    const expires = Date.parse(/^Expires: (.+)$/m.exec(txt)?.[1] ?? "");
+    expect(expires).toBeGreaterThan(Date.now());
+  });
+
+  it("serves every download byte-for-byte as checksummed in the release", () => {
+    const sums = Object.fromEntries(
+      readFileSync(SUMS, "utf8").trim().split("\n").map((l) => l.trim().split(/\s+/)).map(([h, f]) => [f, h]),
+    );
+    for (const d of DOWNLOADS) {
+      const bytes = readFileSync(join(DIST, "downloads", d.file));
+      expect(createHash("sha256").update(bytes).digest("hex"), d.file).toBe(sums[d.file]);
+    }
+  });
+});

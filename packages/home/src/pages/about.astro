@@ -1,0 +1,39 @@
+---
+import Page from "../layouts/Page.astro";
+import { WEFIK, CONTACT_EMAIL, BROWSERS } from "../lib/site.ts";
+---
+<Page
+  title="About KuraCode, the code snippet saver by Wefik"
+  description="KuraCode is a browser extension by Wefik that saves code from web pages with its source URL and context, stored locally on your device."
+  path="/about"
+  heading="About KuraCode"
+  lead="A browser extension that saves code from any web page, with the source, cleaned and ready to use."
+>
+  <div class="prose">
+    <h2>What KuraCode is</h2>
+    <p>KuraCode is a browser extension that captures code from web pages and stores it in a local, searchable library on your device. When you save a snippet, KuraCode removes gutter line numbers and terminal prompts, records where the code came from (URL, page title, nearest heading), and assigns a generated title.</p>
+    <p>The library works without an account or internet connection. Signing in with Google or GitHub adds optional sync across your browsers.</p>
+
+    <h2>Why it exists</h2>
+    <p>Code copied from documentation, AI chat answers, and Stack Overflow loses its source as soon as it reaches the clipboard. Pasting it into a notes file preserves the text but not the context. KuraCode keeps the source URL, the section heading, and the timestamp alongside every snippet, so you can find it again and know where it came from.</p>
+
+    <h2>Who makes it</h2>
+    <p>KuraCode is built by <a href={WEFIK.agencyUrl}>{WEFIK.name}</a>, a web design and development studio based in {WEFIK.location}. You can see more of their work at <a href={WEFIK.storeUrl}>{WEFIK.storeUrl}</a>.</p>
+
+    <h2>Supported browsers</h2>
+    <ul>
+      {Object.values(BROWSERS).map(b => (
+        <li>{b.label} {b.minVersion} or newer</li>
+      ))}
+    </ul>
+    <p>The browser store listings (Chrome Web Store, Edge Add-ons, Firefox AMO) are not published yet. The extension is available from the <a href="/download">download page</a>.</p>
+
+    <h2>How storage works</h2>
+    <p>Snippets are stored in your browser's extension storage, on your device. The extension uses the <code>unlimitedStorage</code> permission so your library is not capped at the default browser limit.</p>
+    <p>When you sign in, snippets sync to KuraCode's cloud. Snippets that look like credentials (API keys, tokens, passwords) are blocked from sync and stay on your device only.</p>
+    <p>You can export your entire library at any time as JSON or Markdown. Deleting a workspace keeps it recoverable for 14 days; after that it is removed. The personal workspace cannot be deleted.</p>
+
+    <h2>Contact</h2>
+    <p>For support, bug reports, or questions, email <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.</p>
+  </div>
+</Page>

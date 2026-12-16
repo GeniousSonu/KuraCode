@@ -68,6 +68,13 @@ viewer once the backend ships.
 | `src/App.tsx`           | Library dashboard UI          |
 | `src/main.tsx`          | Entry                         |
 
+### `packages/home` — product homepage (kuracode.wefik.world)
+
+Static Astro site with every public page: home, download, docs, compare, changelog,
+privacy, terms, permissions, security and support. Needs Node 24. See
+[`packages/home/README.md`](packages/home/README.md) for commands, tests and the
+Vercel/DNS setup (`pnpm dev:home`, `pnpm build:home`, `pnpm test:home`).
+
 ## Run it in 5 minutes
 
 Prereqs: **Node 20/22** and **pnpm** (this repo pins `pnpm@12.16.1`).

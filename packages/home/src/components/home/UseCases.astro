@@ -1,0 +1,35 @@
+---
+import Icon, { type IconName } from "../Icon.astro";
+const CASES: { icon: IconName; where: string; what: string }[] = [
+  { icon: "chat", where: "AI chat answers", what: "Keep the one good answer from a long conversation, with a link back to it." },
+  { icon: "book", where: "Official docs", what: "Save the example that finally made an API click, under the heading it came from." },
+  { icon: "hash", where: "Q&A threads", what: "Keep the accepted fix with the thread it came from, not just the code." },
+  { icon: "code", where: "READMEs and code views", what: "Install steps and config blocks, saved before the README changes." },
+  { icon: "terminal", where: "Tutorials and runbooks", what: "Commands saved without the $ prompts, ready to paste into a terminal." },
+  { icon: "globe", where: "Internal wikis", what: "Works on any page with a code block, including ones behind your company sign-in." },
+];
+---
+<section class="section uses">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow" data-reveal>Where it helps</p>
+      <h2 data-reveal>Wherever you read code, you can keep it.</h2>
+    </div>
+    <ul class="grid" data-stagger>
+      {CASES.map((c) => (
+        <li><span class="icon"><Icon name={c.icon} size={20} /></span><div><h3>{c.where}</h3><p>{c.what}</p></div></li>
+      ))}
+    </ul>
+  </div>
+</section>
+
+<style>
+  .uses { border-top: 1px solid var(--line); }
+  .grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; grid-template-columns: 1fr; border-top: 1px solid var(--line); }
+  @media (min-width: 760px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 1100px) { .grid { grid-template-columns: repeat(3, 1fr); } }
+  li { display: flex; gap: 1rem; padding: 1.6rem 1.2rem 1.6rem 0; border-bottom: 1px solid var(--line); }
+  .icon { flex: none; color: var(--brand-light); margin-top: 0.15rem; }
+  h3 { font-size: 1.05rem; margin-bottom: 0.35rem; }
+  p { color: var(--text-2); font-size: 0.94rem; }
+</style>

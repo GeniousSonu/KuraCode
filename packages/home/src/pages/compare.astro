@@ -1,0 +1,241 @@
+---
+import Page from "../layouts/Page.astro";
+import { COMPARISON_AS_OF, TOOLS, ROWS } from "../data/comparison.ts";
+import { CONTACT_EMAIL } from "../lib/site.ts";
+import type { Verdict } from "../data/comparison.ts";
+
+function verdictLabel(v: Verdict): string {
+  switch (v) {
+    case "yes": return "Yes";
+    case "no": return "No";
+    case "partial": return "Partly";
+    case "unknown": return "Not documented";
+  }
+}
+
+function verdictClass(v: Verdict): string {
+  switch (v) {
+    case "yes": return "v-yes";
+    case "no": return "v-no";
+    case "partial": return "v-part";
+    case "unknown": return "v-unk";
+  }
+}
+
+// KuraCode is first
+const kuracode = TOOLS[0];
+const competitors = TOOLS.slice(1);
+---
+
+<Page
+  title="Compare code snippet tools · KuraCode"
+  description="Honest, sourced comparison of KuraCode against Pieces, Cacher, massCode, GitHub Gist and Notion Web Clipper for saving code from web pages."
+  path="/compare"
+  heading="Compare snippet tools"
+  lead="A sourced, feature-by-feature comparison. All competitor data is taken from public documentation and pricing pages checked in December 2026."
+  crumb="Compare"
+  wide
+>
+  <section class="cmp-section">
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Comparison table">
+      <table data-comparison>
+        <caption>Compared as of {COMPARISON_AS_OF}</caption>
+        <thead>
+          <tr>
+            <th scope="col" class="row-label-col">Feature</th>
+            {TOOLS.map((t) => (
+              <th scope="col" class:list={["tool-col", { "tool-kura": t.name === "KuraCode" }]}>
+                {t.name}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {ROWS.map((row) => (
+            <tr>
+              <th scope="row">{row.label}</th>
+              {TOOLS.map((t) => {
+                const cell = t.cells[row.key];
+                return (
+                  <td class:list={["cell", verdictClass(cell.v), { "cell-kura": t.name === "KuraCode" }]}>
+                    {row.key !== "price" && <span class="verdict-label">{verdictLabel(cell.v)}</span>}
+                    {cell.note && <span class:list={["cell-note", { "price-note": row.key === "price" }]}>{cell.note}</span>}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="how-checked prose">
+      <h2 id="how-we-checked">How we checked</h2>
+      <p>
+        Each row is based on each vendor's public documentation and pricing pages, checked in December 2026.
+        "Not documented" means the vendor's public docs do not confirm the feature — it is not a claim that
+        the feature is absent. If you notice an error, write to <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+      </p>
+    </div>
+  </section>
+
+  <section class="cmp-section">
+    <h2 id="per-tool">Tool details</h2>
+    <div class="tool-cards" data-sources>
+      {competitors.map((tool) => (
+        <article class="card tool-card">
+          <header class="tool-card-head">
+            <h3>{tool.name}</h3>
+          </header>
+          <p class="tool-summary">{tool.summary}</p>
+          {tool.bestFor && (
+            <p class="tool-best"><strong>Better fit when:</strong> {tool.bestFor}</p>
+          )}
+          {tool.sources.length > 0 && (
+            <ul class="source-list">
+              {tool.sources.map((s) => (
+                <li>
+                  <a href={s.url} target="_blank" rel="noopener noreferrer">{s.label}</a>
+                </li>
+              ))}
+            </ul>
+          )}
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section class="cmp-section prose">
+    <h2 id="kuracode-different">Where KuraCode is different</h2>
+    <ul>
+      <li>
+        <strong>Saves from any page via a browser extension.</strong> KuraCode captures code from any web page — documentation, tutorials, Stack Overflow — directly in Chrome, Edge, and Firefox, with the source URL and nearest heading kept alongside the snippet.
+      </li>
+      <li>
+        <strong>Local-first with optional sync.</strong> Snippets are stored in browser storage on your device without an account. Sync is opt-in and only activates after you sign in.
+      </li>
+      <li>
+        <strong>Credential-like snippets stay off the cloud.</strong> KuraCode runs a heuristic check on each snippet before sync. Anything that looks like it may contain credentials is kept local only and never uploaded.
+      </li>
+      <li>
+        <strong>Free.</strong> There is no paid plan. KuraCode is free for all users.
+      </li>
+    </ul>
+  </section>
+</Page>
+
+<style>
+  .cmp-section { margin-bottom: clamp(2.5rem, 2rem + 3vw, 4rem); }
+  .cmp-section h2 { font-size: var(--step-2); margin-bottom: 1.2rem; scroll-margin-top: calc(var(--header-h) + 24px); }
+
+  /* Comparison table */
+  table[data-comparison] {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+    min-width: 680px;
+  }
+  caption {
+    text-align: left;
+    font-size: 0.82rem;
+    color: var(--text-3);
+    font-family: var(--font-mono);
+    padding-bottom: 0.6rem;
+    caption-side: top;
+  }
+  .row-label-col {
+    min-width: 200px;
+    max-width: 240px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--text-2);
+    background: var(--bg);
+    position: sticky;
+    left: 0;
+    z-index: 1;
+  }
+  .tool-col { min-width: 150px; text-align: center; }
+  .tool-kura { color: var(--brand-light); }
+
+  thead th {
+    padding: 0.6rem 0.8rem;
+    border-bottom: 1px solid var(--line-strong);
+    font-weight: 600;
+    font-size: 0.88rem;
+    white-space: nowrap;
+  }
+  tbody tr:nth-child(even) { background: rgba(255,255,255,0.015); }
+  tbody th, tbody td {
+    padding: 0.65rem 0.8rem;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  tbody th {
+    font-weight: 400;
+    color: var(--text-2);
+    background: var(--bg);
+    position: sticky;
+    left: 0;
+    font-size: 0.88rem;
+  }
+
+  .cell { text-align: center; }
+  .cell-kura { background: rgba(0, 185, 108, 0.04); }
+  .verdict-label {
+    display: inline-block;
+    font-size: 0.82rem;
+    font-weight: 600;
+    padding: 0.1em 0.5em;
+    border-radius: 4px;
+  }
+  .v-yes .verdict-label   { color: var(--brand-light); background: var(--brand-tint); }
+  .v-no .verdict-label    { color: var(--danger); background: rgba(239,107,107,0.1); }
+  .v-part .verdict-label  { color: var(--action); background: rgba(230,181,92,0.1); }
+  .v-unk .verdict-label   { color: var(--text-3); background: rgba(255,255,255,0.04); }
+  .cell-note {
+    display: block;
+    font-size: 0.78rem;
+    color: var(--text-3);
+    margin-top: 0.25rem;
+    line-height: 1.35;
+  }
+
+  /* Tool cards */
+  .tool-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+    gap: 1rem;
+  }
+  .tool-card { padding: 1.25rem; }
+  .tool-card-head { margin-bottom: 0.6rem; }
+  .tool-card h3 { font-size: var(--step-1); }
+  .tool-summary { font-size: 0.9rem; color: var(--text-2); margin-bottom: 0.6rem; }
+  .tool-best { font-size: 0.88rem; color: var(--text-2); border-left: 2px solid var(--brand-line); padding-left: 0.75rem; margin-top: 0.6rem; }
+  .source-list {
+    list-style: none;
+    padding: 0;
+    margin: 0.75rem 0 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  .source-list li { font-size: 0.8rem; }
+  .source-list a {
+    color: var(--brand-light);
+    text-underline-offset: 2px;
+    text-decoration: underline;
+    text-decoration-color: var(--brand-line);
+  }
+  .source-list a:hover { text-decoration-color: var(--brand-light); }
+
+  .how-checked { margin-top: 1.5rem; }
+
+  @media (max-width: 600px) {
+    .tool-col { min-width: 120px; }
+    .row-label-col { min-width: 160px; max-width: 180px; }
+    thead th, tbody th, tbody td { padding: 0.5rem 0.6rem; }
+    .cell-note { display: none; }
+  }
+  .price-note { color: var(--text); font-size: 0.85rem; }
+  .cell-kura .price-note { color: var(--brand-light); font-weight: 600; }
+</style>

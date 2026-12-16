@@ -1,0 +1,133 @@
+---
+import StepVisual from "./StepVisual.astro";
+
+const STEPS = [
+  { kind: "save", title: "Hover a code block. Press Save.",
+    body: "A Save button appears on code blocks as you hover. It sits beside the page's own copy button, and it isn't added where it would cover the page's controls. It also works on sites that render code inside web components, like MDN." },
+  { kind: "shortcut", title: "Or select anything and press the shortcut.",
+    body: "Select code or a command anywhere, even inside a text field, then press Ctrl+Shift+S (⌘⇧S on a Mac) or right-click and choose Save selection to KuraCode. You can change the shortcut in your browser's extension settings." },
+  { kind: "clean", title: "It's cleaned as it's saved.",
+    body: "Line-number gutters and shell prompts like $ and > are stripped, and indentation is kept, so what you paste later runs. KuraCode also detects the language." },
+  { kind: "context", title: "It remembers where it came from.",
+    body: "Every snippet keeps its source URL, page title, site, the nearest heading and the time you saved it. Months later you can still go back to the page that explained it." },
+  { kind: "find", title: "Find it again from the toolbar.",
+    body: "Open KuraCode, press / and type. Search covers titles, code, language, sites and tags. Pin what you use daily, group snippets by project, and keep workspaces apart." },
+  { kind: "sync", title: "Sync only if you want to.",
+    body: "Sign in with Google or GitHub to sync your library between browsers. Without an account, everything stays on this device. Snippets that look like credentials are never synced." },
+] as const;
+---
+<section id="how" class="section how" data-how>
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow" data-reveal>How it works</p>
+      <h2 data-reveal>From a code block to your library in one click.</h2>
+      <p class="lead" data-reveal>No copying into a notes app, no lost tabs. Save it once, with its source, and find it when you need it.</p>
+    </div>
+
+    <div class="story">
+      <ol class="steps">
+        {STEPS.map((s, i) => (
+          <li class="step" data-step={i}>
+            <span class="num">{String(i + 1).padStart(2, "0")}</span>
+            <h3>{s.title}</h3>
+            <p>{s.body}</p>
+            <div class="inline-vis"><StepVisual kind={s.kind} /></div>
+          </li>
+        ))}
+      </ol>
+      <div class="stage" aria-hidden="true">
+        <div class="stage-inner">
+          <div class="rail"><span data-rail></span></div>
+          {STEPS.map((s, i) => (
+            <div class="panel" data-panel={i}><StepVisual kind={s.kind} /></div>
+          ))}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { onMotion } from "../../scripts/motion.ts";
+
+  onMotion(({ gsap, ScrollTrigger }) => {
+    const section = document.querySelector<HTMLElement>("[data-how]");
+    if (!section) return;
+    const mm = gsap.matchMedia();
+
+    mm.add("(min-width: 1024px)", () => {
+      section.classList.add("is-story");
+      const panels = gsap.utils.toArray<HTMLElement>("[data-panel]", section);
+      const steps = gsap.utils.toArray<HTMLElement>("[data-step]", section);
+      let current = -1;
+
+      const show = (i: number) => {
+        if (i === current) return;
+        current = i;
+        steps.forEach((s, j) => s.classList.toggle("active", j === i));
+        panels.forEach((p, j) => {
+          gsap.to(p, { autoAlpha: j === i ? 1 : 0, y: j === i ? 0 : j < i ? -24 : 24, duration: 0.5, ease: "power3.out", overwrite: true });
+        });
+        const panel = panels[i];
+        if (panel?.querySelector("[data-clean]")) {
+          gsap.fromTo(panel.querySelectorAll("[data-gutter], [data-prompt]"), { opacity: 0.9 }, { opacity: 0.15, duration: 0.9, delay: 0.3, stagger: 0.05 });
+        }
+        const typed = panel?.querySelector<HTMLElement>("[data-typed]");
+        if (typed) {
+          const word = "slug";
+          const state = { n: 0 };
+          gsap.to(state, { n: word.length, duration: 0.6, delay: 0.2, ease: "none", onUpdate: () => { typed.textContent = word.slice(0, Math.round(state.n)); } });
+        }
+      };
+
+      gsap.set(panels, { autoAlpha: 0, y: 24 });
+      show(0);
+      const triggers = steps.map((step, i) =>
+        ScrollTrigger.create({ trigger: step, start: "top 55%", end: "bottom 55%", onToggle: (self) => self.isActive && show(i) }),
+      );
+      const rail = gsap.fromTo("[data-rail]", { scaleY: 0 }, {
+        scaleY: 1, ease: "none",
+        scrollTrigger: { trigger: section.querySelector(".steps"), start: "top 55%", end: "bottom 55%", scrub: true },
+      });
+
+      return () => {
+        section.classList.remove("is-story");
+        triggers.forEach((t) => t.kill());
+        rail.scrollTrigger?.kill();
+        gsap.set(panels, { clearProps: "all" });
+        steps.forEach((s) => s.classList.remove("active"));
+      };
+    });
+  });
+</script>
+
+<style>
+  .how { border-top: 1px solid var(--line); }
+  .story { position: relative; }
+  .steps { list-style: none; margin: 0; padding: 0; display: grid; gap: clamp(3rem, 2rem + 4vw, 5rem); }
+  .step { display: grid; gap: 0.75rem; max-width: 560px; }
+  .num { font-family: var(--font-mono); font-size: var(--step--1); color: var(--brand-light); letter-spacing: 0.08em; }
+  .step h3 { font-size: var(--step-2); letter-spacing: -0.025em; line-height: 1.2; color: var(--text); }
+  .step p { color: var(--text-2); }
+  .inline-vis { margin-top: 0.75rem; }
+  .stage { display: none; }
+  @media (min-width: 1024px) {
+    .how:not(:global(.is-story)) .step { max-width: none; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); column-gap: 4rem; align-items: center; }
+    .how:not(:global(.is-story)) .step > :not(.inline-vis) { grid-column: 1; }
+    .how:not(:global(.is-story)) .inline-vis { grid-column: 2; grid-row: 1 / span 3; margin: 0; }
+  }
+
+  /* Desktop story mode: enabled by JS only when motion is allowed. */
+  @media (min-width: 1024px) {
+    .how:global(.is-story) .story { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 4rem; }
+    .how:global(.is-story) .steps { gap: 0; padding-block: 8vh 30vh; }
+    .how:global(.is-story) .step { min-height: 62vh; align-content: center; opacity: 0.35; transition: opacity 0.4s var(--ease-out); }
+    .how:global(.is-story) .step:global(.active) { opacity: 1; }
+    .how:global(.is-story) .inline-vis { display: none; }
+    .how:global(.is-story) .stage { display: block; }
+    .stage-inner { position: sticky; top: calc(50vh - 190px); height: 380px; }
+    .panel { position: absolute; inset: 0 0 0 2.5rem; display: grid; align-content: center; }
+    .rail { position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--line); border-radius: 2px; overflow: hidden; }
+    .rail span { position: absolute; inset: 0; background: linear-gradient(var(--brand-light), var(--brand)); transform-origin: top; }
+  }
+</style>

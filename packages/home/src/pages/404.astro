@@ -1,0 +1,92 @@
+---
+import Page from "../layouts/Page.astro";
+import Icon from "../components/Icon.astro";
+---
+
+<Page
+  title="Page not found · KuraCode"
+  description="The page you requested does not exist on kuracode.wefik.world. Find what you need from the links below."
+  path="/404"
+  heading="Page not found"
+  lead="That URL does not exist. Here are some places to try instead."
+  noindex={true}
+>
+
+  <nav class="links-grid" aria-label="Helpful links">
+    <a class="tile" href="/">
+      <Icon name="layers" size={22} aria-hidden="true" />
+      <div>
+        <strong>Home</strong>
+        <p class="muted">Overview of KuraCode</p>
+      </div>
+    </a>
+
+    <a class="tile" href="/download">
+      <Icon name="download" size={22} aria-hidden="true" />
+      <div>
+        <strong>Download</strong>
+        <p class="muted">Install the extension</p>
+      </div>
+    </a>
+
+    <a class="tile" href="/docs">
+      <Icon name="book" size={22} aria-hidden="true" />
+      <div>
+        <strong>Docs</strong>
+        <p class="muted">How to use KuraCode</p>
+      </div>
+    </a>
+
+    <a class="tile" href="/support">
+      <Icon name="chat" size={22} aria-hidden="true" />
+      <div>
+        <strong>Support</strong>
+        <p class="muted">Get help</p>
+      </div>
+    </a>
+  </nav>
+
+</Page>
+
+<style>
+  .links-grid {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+    margin-top: 0.5rem;
+  }
+
+  .tile {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    padding: 1.25rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    text-decoration: none;
+    transition: border-color 0.15s, background 0.15s;
+  }
+
+  .tile:hover {
+    border-color: var(--line-strong);
+    background: var(--surface-2);
+  }
+
+  .tile svg {
+    color: var(--brand);
+    flex: none;
+    margin-top: 0.1em;
+  }
+
+  .tile strong {
+    display: block;
+    color: var(--text);
+    font-weight: 600;
+    margin-bottom: 0.2rem;
+  }
+
+  .tile .muted {
+    font-size: 0.875rem;
+  }
+</style>

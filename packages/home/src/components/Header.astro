@@ -1,0 +1,81 @@
+---
+import LogoMark from "./LogoMark.astro";
+import WefikMark from "./WefikMark.astro";
+import Icon from "./Icon.astro";
+
+const NAV = [
+  { href: "/#how", label: "How it works" },
+  { href: "/#features", label: "Features" },
+  { href: "/compare", label: "Compare" },
+  { href: "/privacy", label: "Privacy" },
+  { href: "/docs", label: "Docs" },
+];
+const path = Astro.url.pathname.replace(/\.html$/, "");
+---
+<header class="site-header" data-header>
+  <div class="container bar">
+    <a class="brand" href="/" aria-label="KuraCode home">
+      <LogoMark size={30} />
+      <span class="wordmark">KuraCode</span>
+    </a>
+    <a class="endorse" href="https://wefik.in" rel="noopener">
+      <WefikMark size={20} />
+      <span>a Wefik product</span>
+    </a>
+    <nav id="primary-nav" class="nav" aria-label="Primary" data-nav>
+      <ul>
+        {NAV.map((item) => (
+          <li><a href={item.href} aria-current={path === item.href ? "page" : undefined}>{item.label}</a></li>
+        ))}
+      </ul>
+      <a class="btn btn-primary nav-cta" href="/download"><Icon name="download" />Download</a>
+      <a class="endorse-mobile" href="https://wefik.in" rel="noopener"><WefikMark size={20} /><span>a Wefik product</span></a>
+    </nav>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="primary-nav" data-menu-toggle>
+      <span class="visually-hidden">Menu</span>
+      <Icon name="menu" class="i-open" />
+      <Icon name="close" class="i-close" />
+    </button>
+  </div>
+</header>
+
+<style>
+  .site-header {
+    position: sticky; top: 0; z-index: 50; height: var(--header-h);
+    background: rgba(12, 13, 16, 0.72); backdrop-filter: saturate(160%) blur(14px); -webkit-backdrop-filter: saturate(160%) blur(14px);
+    border-bottom: 1px solid transparent; transition: border-color 0.3s;
+  }
+  .site-header.scrolled { border-bottom-color: var(--line); }
+  .bar { height: 100%; display: flex; align-items: center; gap: 1.25rem; }
+  .brand { display: inline-flex; align-items: center; gap: 0.6rem; text-decoration: none; }
+  .wordmark { font-weight: 700; font-size: 1.08rem; letter-spacing: -0.025em; }
+  .endorse {
+    display: none; align-items: center; gap: 0.45rem; padding: 0.25rem 0.6rem 0.25rem 0.5rem; border-radius: 999px;
+    border: 1px solid var(--line); color: var(--text-2); font-size: 0.78rem; text-decoration: none; white-space: nowrap;
+  }
+  .endorse:hover { border-color: rgba(163, 230, 53, 0.45); color: var(--text); }
+  .nav { margin-left: auto; display: flex; align-items: center; gap: 1.6rem; }
+  .nav ul { display: flex; gap: 1.5rem; list-style: none; margin: 0; padding: 0; }
+  .nav ul a { text-decoration: none; color: var(--text-2); font-size: 0.93rem; font-weight: 500; transition: color 0.15s; }
+  .nav ul a:hover, .nav ul a[aria-current="page"] { color: var(--text); }
+  .nav-cta { min-height: 38px; padding: 0.45rem 0.9rem; font-size: 0.9rem; }
+  .menu-btn { display: none; margin-left: auto; width: 44px; height: 44px; border-radius: var(--radius); border: 1px solid var(--line-strong); background: none; align-items: center; justify-content: center; cursor: pointer; }
+  .menu-btn :global(.i-close) { display: none; }
+  .menu-btn[aria-expanded="true"] :global(.i-open) { display: none; }
+  .menu-btn[aria-expanded="true"] :global(.i-close) { display: block; }
+  @media (min-width: 1080px) { .endorse { display: inline-flex; } }
+  .endorse-mobile { display: none; align-items: center; justify-content: center; gap: 0.5rem; color: var(--text-2); font-size: 0.85rem; text-decoration: none; padding-top: 0.25rem; }
+  @media (max-width: 880px) {
+    .menu-btn { display: inline-flex; }
+    .nav {
+      position: fixed; inset: var(--header-h) 0 auto 0; flex-direction: column; align-items: stretch; gap: 1rem;
+      padding: 1.25rem var(--gutter) 1.75rem; background: rgba(12, 13, 16, 0.97); border-bottom: 1px solid var(--line);
+      visibility: hidden; opacity: 0; transform: translateY(-8px); transition: opacity 0.2s, transform 0.2s var(--ease-out), visibility 0.2s;
+    }
+    .nav.open { visibility: visible; opacity: 1; transform: none; }
+    .nav ul { flex-direction: column; gap: 0; }
+    .nav ul a { display: block; padding: 0.85rem 0; font-size: 1.05rem; border-bottom: 1px solid var(--line); }
+    .nav-cta { min-height: 46px; }
+    .endorse-mobile { display: inline-flex; }
+  }
+</style>

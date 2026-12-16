@@ -1,0 +1,5 @@
+Contact: mailto:info@wefik.in
+Expires: 2027-12-15T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://kuracode.wefik.world/.well-known/security.txt
+Policy: https://kuracode.wefik.world/security

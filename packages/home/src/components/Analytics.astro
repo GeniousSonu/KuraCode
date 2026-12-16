@@ -1,0 +1,24 @@
+---
+/**
+ * Google Tag Manager / GA4 with Consent Mode v2 defaults (everything denied).
+ * Renders nothing unless PUBLIC_GTM_ID or PUBLIC_GA_ID is set at build time (see src/lib/analytics.ts).
+ * A consent banner must call gtag('consent','update',{...}) before anything is stored.
+ */
+import { analyticsConfig, CONSENT_DEFAULTS } from "../lib/analytics.ts";
+const config = analyticsConfig(import.meta.env);
+const consent = JSON.stringify(CONSENT_DEFAULTS);
+---
+{config && (
+  <>
+    <script is:inline set:html={`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('consent','default',${consent});`} />
+    {config.gtmId && (
+      <script is:inline set:html={`(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${config.gtmId}');`} />
+    )}
+    {config.gaId && !config.gtmId && (
+      <>
+        <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${config.gaId}`}></script>
+        <script is:inline set:html={`gtag('js',new Date());gtag('config','${config.gaId}');`} />
+      </>
+    )}
+  </>
+)}

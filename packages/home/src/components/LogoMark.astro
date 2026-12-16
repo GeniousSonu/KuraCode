@@ -1,0 +1,28 @@
+---
+/** The KuraCode mark, inlined from brand/source/kuracode-icon.svg (never recolor or add effects). */
+interface Props { size?: number; class?: string; title?: string }
+const { size = 28, class: className, title } = Astro.props;
+const id = `km${Math.random().toString(36).slice(2, 8)}`;
+---
+<svg
+  class={className}
+  width={size}
+  height={size * 0.8}
+  viewBox="450 25 1070 850"
+  role={title ? "img" : undefined}
+  aria-hidden={title ? undefined : "true"}
+  aria-label={title}
+>
+  <defs>
+    <linearGradient id={`${id}a`} x1="0" y1="0" x2="0.9" y2="1"><stop offset="0" stop-color="#08e88a" /><stop offset="0.52" stop-color="#00b96c" /><stop offset="1" stop-color="#087348" /></linearGradient>
+    <linearGradient id={`${id}b`} x1="0.1" y1="0" x2="0.9" y2="1"><stop offset="0" stop-color="#00e98c" /><stop offset="0.48" stop-color="#37f6a6" /><stop offset="1" stop-color="#00c979" /></linearGradient>
+    <linearGradient id={`${id}c`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0be58d" /><stop offset="1" stop-color="#20efa0" /></linearGradient>
+    <linearGradient id={`${id}d`} x1="0" y1="0" x2="0.9" y2="1"><stop offset="0" stop-color="#00854f" /><stop offset="1" stop-color="#00613f" /></linearGradient>
+    <linearGradient id={`${id}e`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#00e889" /><stop offset="0.55" stop-color="#00d77e" /><stop offset="1" stop-color="#009d63" /></linearGradient>
+  </defs>
+  <path d="M467 42 H644 V804 H467 Z" fill={`url(#${id}a)`} />
+  <path d="M1029 36 L1100 101 L560 583 L490 522 Z" fill={`url(#${id}b)`} />
+  <path d="M490 522 L560 583 L943 793 L868 862 Z" fill={`url(#${id}c)`} />
+  <path d="M1110 113 L1190 180 L837 505 L1142 789 L1059 862 L677 506 Z" fill={`url(#${id}d)`} />
+  <path d="M1207 205 L1504 496 L1199 784 L1124 716 L1352 496 L1128 279 Z" fill={`url(#${id}e)`} />
+</svg>

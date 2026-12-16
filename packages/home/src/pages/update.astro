@@ -1,0 +1,101 @@
+---
+import Page from "../layouts/Page.astro";
+import { PRODUCT_VERSION } from "../lib/site.ts";
+import { readFileSync } from "node:fs";
+
+// Read the top changelog section at build time
+const CHANGELOG_PATH = new URL("../../../../../CHANGELOG.md", import.meta.url).pathname;
+const changelog = readFileSync(CHANGELOG_PATH, "utf8");
+
+// Extract the top version section (between first ## [...] and second ## [...])
+const sections = changelog.split(/^## \[/m).slice(1);
+const topSection = sections[0] ?? "";
+const topLines = topSection.split("\n");
+const versionDateLine = topLines[0] ?? ""; // e.g. "0.9.1] - 2026-12-15"
+const releaseDate = versionDateLine.match(/\d{4}-\d{2}-\d{2}/)?.[0] ?? "";
+
+// Parse subsections (### Fixed, ### Security, etc.) from top section
+interface Subsection {
+  title: string;
+  items: string[];
+}
+const subsections: Subsection[] = [];
+let current: Subsection | null = null;
+for (const line of topLines.slice(1)) {
+  if (line.startsWith("### ")) {
+    if (current) subsections.push(current);
+    current = { title: line.slice(4).trim(), items: [] };
+  } else if (current && line.startsWith("- ")) {
+    // Collect the first sentence of each bullet (up to first period or end)
+    const text = line.slice(2).replace(/\*\*/g, "").trim();
+    current.items.push(text);
+  }
+}
+if (current) subsections.push(current);
+---
+
+<Page
+  title={`What's new in v${PRODUCT_VERSION} · KuraCode`}
+  description={`KuraCode v${PRODUCT_VERSION} release notes. See what changed and read the full changelog.`}
+  path="/update"
+  heading={`What's new in v${PRODUCT_VERSION}`}
+  lead={releaseDate ? `Released ${releaseDate}.` : undefined}
+  noindex={true}
+>
+
+  {subsections.length > 0 ? subsections.map((sec) => (
+    <section class="change-section" aria-labelledby={`sec-${sec.title.toLowerCase().replace(/\s+/g, "-")}`}>
+      <h2 id={`sec-${sec.title.toLowerCase().replace(/\s+/g, "-")}`}>{sec.title}</h2>
+      <ul class="change-list">
+        {sec.items.map((item) => (
+          <li>{item}</li>
+        ))}
+      </ul>
+    </section>
+  )) : (
+    <p class="muted">Release notes for v{PRODUCT_VERSION} are available in the <a href="/changelog">full changelog</a>.</p>
+  )}
+
+  <div class="cta-row">
+    <a class="btn btn-ghost" href="/changelog">Full changelog</a>
+  </div>
+
+</Page>
+
+<style>
+  .change-section {
+    margin-bottom: 2rem;
+    padding-bottom: 2rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .change-section:last-of-type {
+    border-bottom: none;
+  }
+
+  .change-section h2 {
+    font-size: var(--step-1);
+    margin-bottom: 0.9rem;
+    color: var(--text);
+  }
+
+  .change-list {
+    margin: 0;
+    padding-left: 1.25rem;
+    display: grid;
+    gap: 0.55rem;
+    color: var(--text-2);
+    font-size: 0.95rem;
+  }
+
+  .change-list li::marker {
+    color: var(--brand);
+  }
+
+  .cta-row {
+    margin-top: 2rem;
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+</style>

@@ -1,0 +1,72 @@
+---
+import LogoMark from "./LogoMark.astro";
+import WefikMark from "./WefikMark.astro";
+import { CONTACT_EMAIL, COPYRIGHT, PRODUCT_VERSION, WEB_APP_URL, WEFIK } from "../lib/site.ts";
+
+const COLUMNS = [
+  { title: "Product", links: [
+    { href: "/download", label: "Download" },
+    { href: "/docs", label: "Docs" },
+    { href: "/demo", label: "Try it on sample code" },
+    { href: "/changelog", label: "Changelog" },
+    { href: "/asset-library", label: "Brand assets" },
+    { href: "/compare", label: "Compare" },
+    { href: WEB_APP_URL, label: "Web app" },
+  ] },
+  { title: "Trust", links: [
+    { href: "/privacy", label: "Privacy policy" },
+    { href: "/permissions", label: "Permissions explained" },
+    { href: "/data", label: "Your data" },
+    { href: "/security", label: "Security" },
+    { href: "/terms", label: "Terms of service" },
+  ] },
+  { title: "Help", links: [
+    { href: "/support", label: "Support" },
+    { href: "/about", label: "About KuraCode" },
+    { href: `mailto:${CONTACT_EMAIL}`, label: CONTACT_EMAIL },
+  ] },
+];
+---
+<footer class="site-footer">
+  <div class="container">
+    <div class="top">
+      <div class="intro">
+        <a class="brand" href="/"><LogoMark size={28} /><span>KuraCode</span></a>
+        <p class="muted">Save code from any web page with where it came from. Cleaned, searchable, and kept on your device.</p>
+        <div class="wefik">
+          <a class="wefik-link" href={WEFIK.agencyUrl} rel="noopener"><WefikMark size={26} /><span>A Wefik product</span></a>
+          <p>Wefik is a web design and development studio in {WEFIK.location}. More tools at <a href={WEFIK.storeUrl} rel="noopener">wefik.world</a>.</p>
+        </div>
+      </div>
+      {COLUMNS.map((col) => (
+        <nav aria-label={col.title} class="col">
+          <h2>{col.title}</h2>
+          <ul>{col.links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}</ul>
+        </nav>
+      ))}
+    </div>
+    <div class="bottom">
+      <p>{COPYRIGHT}</p>
+      <p>KuraCode v{PRODUCT_VERSION} · Chrome 114+ · Edge 114+ · Firefox 115+</p>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .site-footer { border-top: 1px solid var(--line); padding-block: clamp(3.5rem, 3rem + 3vw, 5.5rem) 2rem; background: var(--bg-raised); }
+  .top { display: grid; gap: 2.5rem; grid-template-columns: 1fr; }
+  @media (min-width: 720px) { .top { grid-template-columns: 1.6fr repeat(3, 1fr); } }
+  .brand { display: inline-flex; align-items: center; gap: 0.6rem; font-weight: 700; letter-spacing: -0.02em; text-decoration: none; font-size: 1.05rem; }
+  .intro { display: grid; gap: 1rem; align-content: start; max-width: 380px; }
+  .intro > p { font-size: 0.93rem; }
+  .wefik { margin-top: 0.5rem; padding: 1rem; border: 1px solid var(--line); border-radius: var(--radius); display: grid; gap: 0.5rem; }
+  .wefik-link { display: inline-flex; align-items: center; gap: 0.55rem; font-weight: 600; text-decoration: none; }
+  .wefik-link:hover span { color: var(--wefik-lime); }
+  .wefik p { font-size: 0.85rem; color: var(--text-2); }
+  .wefik p a { color: var(--wefik-lime); text-underline-offset: 3px; }
+  .col h2 { font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; font-family: var(--font-mono); color: var(--text-3); font-weight: 500; margin-bottom: 1rem; }
+  .col ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.65rem; }
+  .col a { color: var(--text-2); text-decoration: none; font-size: 0.93rem; overflow-wrap: anywhere; }
+  .col a:hover { color: var(--text); }
+  .bottom { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 0.75rem 2rem; justify-content: space-between; font-size: 0.85rem; color: var(--text-3); }
+</style>
