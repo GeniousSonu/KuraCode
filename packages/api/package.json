@@ -17,8 +17,8 @@
   "dependencies": {
     "@kuracode/adapters": "workspace:*",
     "@kuracode/config": "workspace:*",
-    "@sentry/node": "^11.26.0",
-    "@sentry/profiling-node": "^11.26.0",
+    "@sentry/node": "^11.27.0",
+    "@sentry/profiling-node": "^11.27.0",
     "altcha-lib": "^2.10.0",
     "pg": "^8.13.1"
   },
