@@ -33,7 +33,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: chrome-web-store
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: release-artifacts
           path: release
@@ -70,7 +70,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: edge-addons
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: release-artifacts
           path: release
@@ -101,7 +101,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: firefox-amo
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: release-artifacts
           path: release
@@ -139,7 +139,7 @@ jobs:
     needs: [publish-chrome, publish-edge, publish-firefox]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Generate Website Update Notes
         run: |
