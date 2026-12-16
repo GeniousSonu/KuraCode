@@ -23,6 +23,7 @@ This document provides a comprehensive policy self-audit verifying that KuraCode
   - Zero Background Clipboard Recording: KuraCode does not request persistent `clipboardRead` in its manifest and does not run background clipboard watchers. Clipboard reads occur exclusively during transient user gestures (such as clicking the '+ Save clipboard' button).
   - `storage` & `unlimitedStorage`: Used solely for local snippet and preference persistence in browser storage (`chrome.storage.local`).
   - `alarms`: Periodic 1-minute background sync wakeup in the MV3 worker while signed in. Does nothing when signed out.
+  - `sidePanel` (Chrome and Edge only): Registers the existing library page (`sidepanel.html`) as the extension's side panel; opened only by the user. Reads no page content and shows no install warning.
   - Authentication: Uses RFC 8628 device-code flow approved on the web app; session tokens are stored strictly in `chrome.storage.local` (no `identity` permission needed).
   - `<all_urls>` / Content Script Matching: Limited strictly to injecting the scoped shadow-DOM Save button on `<pre>` elements without altering host DOM styles.
 

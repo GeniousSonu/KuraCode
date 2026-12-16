@@ -17,7 +17,8 @@
     "contextMenus",
     "clipboardWrite",
     "storage",
-    "unlimitedStorage"
+    "unlimitedStorage",
+    "sidePanel"
   ],
   "host_permissions": [
     "<all_urls>"

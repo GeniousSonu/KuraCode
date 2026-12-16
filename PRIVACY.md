@@ -40,9 +40,11 @@ KuraCode requests only the minimal permissions required for functionality:
 | Permission | Purpose / Justification |
 | :--- | :--- |
 | `activeTab` | Read code blocks and selection on the currently active tab only when you interact (click button, hotkey, or context menu). |
+| `alarms` | Wake the background worker once a minute to sync your library while you are signed in. It does nothing when you are signed out. |
 | `contextMenus` | Provide a "Save selection to KuraCode" entry in the browser's right-click context menu. |
 | `clipboardWrite` | Allow you to copy cleaned snippets back to your system clipboard from the extension UI. |
 | `storage` & `unlimitedStorage` | Store your snippets and tags locally without arbitrary browser quota limits. |
+| `sidePanel` (Chrome and Edge) | Show your KuraCode library in the browser's side panel when you choose to open it there. It reads nothing from the pages you visit. |
 | `host_permissions: ["<all_urls>"]` | Allow the content script to display the optional inline "Save" button on code blocks across developer documentation sites and technical web pages. |
 
 ---

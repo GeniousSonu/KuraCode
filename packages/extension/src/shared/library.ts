@@ -57,10 +57,13 @@ import {
   MSG_TRIGGER_SYNC,
 } from "./messages";
 import { getSyncStatus } from "./sync-client";
+import { openSidePanel } from "./side-panel";
 
 export interface LibraryOptions {
   title?: string;
   clipboardSave?: boolean;
+  /** Show a header button that opens this library in the browser side panel (Chrome/Edge popup only). */
+  sidePanelButton?: boolean;
 }
 
 async function writeClipboard(text: string): Promise<void> {
@@ -129,6 +132,9 @@ export function createSvgIcon(name: string, size = 14): SVGSVGElement {
       break;
     case "share":
       path = "M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M16 6l-4-4-4 4M12 2v13";
+      break;
+    case "side-panel":
+      path = "M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z M15 4v16";
       break;
     case "close":
       path = "M18 6L6 18M6 6l12 12";
@@ -419,6 +425,25 @@ export async function renderLibrary(
     showToast(`Sync status: ${syncStatus.toUpperCase()} • Zero uncommitted conflicts`, "info");
   });
   headerControls.append(syncBtn);
+
+  // 1b. Open in side panel (Chrome/Edge; Firefox has no chrome.sidePanel, so no button there)
+  if (_opts.sidePanelButton && typeof chrome !== "undefined" && typeof chrome.sidePanel?.open === "function") {
+    const sidePanelBtn = document.createElement("button");
+    sidePanelBtn.type = "button";
+    sidePanelBtn.id = "btn-side-panel";
+    sidePanelBtn.className = "kura-header-btn";
+    sidePanelBtn.title = "Open in side panel";
+    sidePanelBtn.setAttribute("aria-label", "Open in side panel");
+    sidePanelBtn.append(createSvgIcon("side-panel", 15));
+    sidePanelBtn.addEventListener("click", async () => {
+      try {
+        await openSidePanel();
+      } catch {
+        showToast("Couldn't open the side panel", "danger");
+      }
+    });
+    headerControls.append(sidePanelBtn);
+  }
 
   // 2. Settings Gear
   const settingsBtn = document.createElement("button");

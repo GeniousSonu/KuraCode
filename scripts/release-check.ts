@@ -26,6 +26,9 @@ const KNOWN_PERMISSIONS = [
   "clipboardWrite",
   "storage",
   "unlimitedStorage",
+  // Chrome/Edge only register the manifest's side_panel page when this is granted (D-027).
+  // It carries no install or update warning.
+  "sidePanel",
 ];
 
 const KNOWN_HOSTS = ["<all_urls>"];

@@ -34,6 +34,7 @@ KuraCode is designed with minimal permissions:
 - storage & unlimitedStorage: To store snippets securely on your computer.
 - contextMenus: Right-click shortcut to capture selections.
 - clipboardWrite: To copy cleaned snippets back to your clipboard.
+- sidePanel: To show your snippet library in the browser side panel when you open it there.
 
 Experience clean code snippet capture without friction. Install KuraCode today!
 ```
@@ -51,6 +52,7 @@ Experience clean code snippet capture without friction. Install KuraCode today!
   - `contextMenus`: Needed to provide a right-click menu item "Save selection to KuraCode".
   - `clipboardWrite`: Needed to allow users to copy saved code directly to their system clipboard.
   - `storage` & `unlimitedStorage`: Needed to store code snippets locally on the user's computer.
+  - `sidePanel`: Needed to show the snippet library in Chrome's side panel when the user opens it from the popup or the side panel menu. Reads no page content.
   - `<all_urls>`: Needed to render the non-intrusive hover Save button on arbitrary developer documentation sites.
 - **Data Usage:**
   - Does the extension collect user data? **Only optional cloud sync data when the user explicitly signs in.** Works 100% offline with zero data sent when signed out.

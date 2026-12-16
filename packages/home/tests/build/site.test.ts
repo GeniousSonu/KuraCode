@@ -3,6 +3,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { createHash } from "node:crypto";
+import { inflateRawSync } from "node:zlib";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { parseHTML } from "linkedom";
@@ -24,6 +25,23 @@ const htmlFiles = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
     e.isDirectory() ? htmlFiles(join(dir, e.name)) : e.name.endsWith(".html") ? [join(dir, e.name)] : [],
   );
+/** Reads one file from a zip (stored or deflated) via its central directory. */
+function readZipEntry(zip: Buffer, name: string): Buffer {
+  const eocd = zip.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
+  let p = zip.readUInt32LE(eocd + 16);
+  for (let i = zip.readUInt16LE(eocd + 10); i > 0; i--) {
+    const nameLen = zip.readUInt16LE(p + 28);
+    if (zip.toString("utf8", p + 46, p + 46 + nameLen) === name) {
+      const local = zip.readUInt32LE(p + 42);
+      const start = local + 30 + zip.readUInt16LE(local + 26) + zip.readUInt16LE(local + 28);
+      const data = zip.subarray(start, start + zip.readUInt32LE(p + 20));
+      return zip.readUInt16LE(p + 10) === 0 ? data : inflateRawSync(data);
+    }
+    p += 46 + nameLen + zip.readUInt16LE(p + 30) + zip.readUInt16LE(p + 32);
+  }
+  throw new Error(`${name} is not in the zip`);
+}
+
 const doc = (path: string) => parseHTML(readFileSync(fileFor(path), "utf8")).document;
 const meta = (d: Document, sel: string) => d.querySelector(sel)?.getAttribute("content") ?? "";
 
@@ -231,6 +249,20 @@ describe("site files", () => {
     expect(txt).toContain(`Canonical: ${SITE_URL}/.well-known/security.txt`);
     const expires = Date.parse(/^Expires: (.+)$/m.exec(txt)?.[1] ?? "");
     expect(expires).toBeGreaterThan(Date.now());
+  });
+
+  it("lists exactly the permissions of the extension builds it serves", () => {
+    const served = new Set<string>();
+    for (const d of DOWNLOADS) {
+      const m = JSON.parse(readZipEntry(readFileSync(join(DIST, "downloads", d.file)), "manifest.json").toString("utf8"));
+      for (const p of [...(m.permissions ?? []), ...(m.host_permissions ?? [])]) served.add(p);
+    }
+    const listed = [...doc("/permissions").querySelectorAll("tbody tr td:first-child code")].map((c) => c.textContent!.trim());
+    expect(new Set(listed)).toEqual(served);
+    // The old site (app.genioussonu.me, until it is retired) describes the same builds in prose.
+    const prerender = readFileSync(new URL("../../../../scripts/prerender-pages.ts", import.meta.url), "utf8");
+    const oldPage = prerender.slice(prerender.indexOf('slug: "permissions"'), prerender.indexOf('slug: "security"'));
+    for (const p of [...served].filter((p) => !p.includes("<"))) expect(oldPage, p).toContain(p);
   });
 
   it("serves every download byte-for-byte as checksummed in the release", () => {
