@@ -74,6 +74,13 @@ function inspectCandidate(candidate: Element | null, pre: HTMLElement): Detected
   if (!(candidate instanceof HTMLElement)) return candidate ? null : null;
   if (candidate === pre) return null;
 
+  // A host control is never a toolbar. Without this, a bare "Copy" button that
+  // happens to wrap a <span> is mistaken for a toolbar and our button is nested
+  // *inside* the host's own control, covering it. The collision guard cannot
+  // catch that case, because the element it validates against is the very
+  // control being covered.
+  if (isInteractiveElement(candidate)) return null;
+
   // Must be visible
   const rect = candidate.getBoundingClientRect();
   if (rect.width === 0 || rect.height === 0) return null;
@@ -82,9 +89,10 @@ function inspectCandidate(candidate: Element | null, pre: HTMLElement): Detected
   const interactiveEls = Array.from(candidate.querySelectorAll('*')).filter(isInteractiveElement);
   const nativeCopyBtn = interactiveEls.find(isCopyLikeButton) as HTMLElement | undefined;
 
-  // Also check for language indicator
+  // A language indicator must actually look like one. A bare `span` or `code`
+  // matches nearly every element on a page and is not evidence of a toolbar.
   const hasLangIndicator = !!candidate.querySelector(
-    '[class*="lang"], [class*="language"], [data-language], [data-lang], span, code',
+    '[class*="lang"], [class*="language"], [data-language], [data-lang]',
   );
 
   // A toolbar must have at least one interactive control, or both row layout and a language indicator

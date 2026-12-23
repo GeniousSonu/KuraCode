@@ -9,8 +9,11 @@ export const test = base.extend<{
   browser: BrowserContext;
 }>({
   browser: async ({}, use) => {
+    // CHROME_PATH lets CI / sandboxes point at an already-installed Chromium
+    // instead of Playwright's own download.
+    const executablePath = process.env.CHROME_PATH || undefined;
     const browser = await chromium.launchPersistentContext("", {
-      channel: "chromium",
+      ...(executablePath ? { executablePath } : { channel: "chromium" }),
       headless: false,
       args: [`--disable-extensions-except=${dist}`, `--load-extension=${dist}`],
     });
