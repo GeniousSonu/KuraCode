@@ -1,1 +1,5 @@
+# Pushes to the canonical repo must use the owner's GitHub account. Forks are unaffected.
+case "$2" in
+  *github.com[:/]GeniousSonu/KuraCode*) bash scripts/git-identity.sh --check || exit 1 ;;
+esac
 bash scripts/verify-fast.sh
