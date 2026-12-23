@@ -50,17 +50,22 @@ applied from here. Owner runs it: supabase.com → project `kuracode`
 for "SEC-RLS-001 verification passed" → Advisors → Security → Refresh.
 Reminder set for 21:30 IST 2026-12-23.
 
+## Settled since
+
+- Public contact: **`info@wefik.in`**, owner's decision, superseding the brief.
+  Applied everywhere this repo controls. The product page on
+  `www.genioussonu.me` still shows a third address and is **not in this repo**.
+- Default workspace: **"Personal Space"** stays. Chasing the wording found a
+  real defect — the display name was deciding personal status, including in the
+  deletion guard. Fixed; see AUDIT.md O11.
+
 ## Exact next step
 
-Two questions are waiting on the owner (see the end of AUDIT.md section 3):
-which public contact address is correct (three are live), and whether the
-default workspace is "Personal" or "Personal Space".
-
-Then, in order:
-
-1. **O2/O3** — point `homepage_url` and `homeUrl` at the real product page on
-   `www.genioussonu.me`, and either implement or remove `joinUrl`, `shareUrl`
-   and `quickCodeUrl`. These are dead public links today.
+1. **O3** — `joinUrl`, `shareUrl` and `quickCodeUrl` are generated and handed
+   out, and `/join`, `/s/` and `/quick` have no routes. Every such link ever
+   shared is dead. Decide per link: implement the route, or remove the builder.
+   Note there is no 404 — the app answers 200 with its SPA shell for any unknown
+   path, which is what hid this and the homepage fault.
 2. **O4–O10** — relabel the seven feature-registry entries that are marked
    VERIFIED with no reachable implementation. Decide per feature: build, or
    remove the claim. Do not leave them as VERIFIED.
