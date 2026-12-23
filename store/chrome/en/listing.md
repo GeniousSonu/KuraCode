@@ -8,6 +8,9 @@
 - **Category:** Developer Tools
 - **Visibility:** Public (or Unlisted for staging)
 - **Primary Language:** English
+- **Support Contact URL:** https://app.genioussonu.me/support
+- **Support Email:** info@wefik.in
+- **Privacy Policy URL:** https://app.genioussonu.me/privacy
 
 ---
 

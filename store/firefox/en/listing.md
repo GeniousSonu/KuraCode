@@ -9,6 +9,9 @@
 - **License:** MIT License
 - **Categories:** Developer Tools, Web Development
 - **Tags:** code, developer, snippets, syntax, programming
+- **Support Contact URL:** https://app.genioussonu.me/support
+- **Support Email:** info@wefik.in
+- **Privacy Policy URL:** https://app.genioussonu.me/privacy
 
 ---
 

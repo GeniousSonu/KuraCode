@@ -352,3 +352,20 @@ caused defect 2 to appear: with the button unclickable the collision suite
 passed vacuously, so leaving defect 1 unfixed would have left the audit unable
 to say whether the reported overlap on claude.ai was real. The fix is the
 evidence. Each defect has a test that fails without it.
+
+## 2026-12-23 — info@wefik.in is the one public contact address
+
+Three addresses were live at once: `info@wefik.in` across the web app and
+config, `sahinurislamm2002@gmail.com` on the product page, and
+`talk2sahinur@gmail.com` in the brief for this work. Owner chose
+`info@wefik.in`, superseding the brief.
+
+Applied to everything this repository controls. The product page at
+`www.genioussonu.me/extensions/kuracode` is served from elsewhere and still
+shows the third address; it is recorded as open in AUDIT.md O1.
+
+The guard that was supposed to prevent exactly this was a denylist of four
+addresses someone had already thought of, and did not scan the extension source
+or the committed API bundle. It is now an allowlist over both. Exemptions are
+enumerated with a reason each, because an allowlist is only honest if the
+exceptions are visible.

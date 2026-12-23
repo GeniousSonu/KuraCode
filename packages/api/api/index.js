@@ -27683,7 +27683,7 @@ var PublicConfigSchema = external_exports.object({
   HUB_BASE_URL: external_exports.string().url().default("https://app.genioussonu.me"),
   API_BASE_URL: external_exports.string().url().default("https://api.genioussonu.me"),
   STATUS_URL: external_exports.string().url().default("https://status.genioussonu.me"),
-  SUPPORT_EMAIL: external_exports.string().email().default("talk2sahinur@gmail.com"),
+  SUPPORT_EMAIL: external_exports.string().email().default("info@wefik.in"),
   PUBLIC_APP_URL: external_exports.string().url().default("https://app.genioussonu.me"),
   PUBLIC_API_URL: external_exports.string().url().default("http://localhost:3000"),
   PUBLIC_CHROME_EXTENSION_ID: external_exports.string().optional().default("kmbodbaepkmhfeohkbfbkpmnnjfkknmg"),
@@ -28238,7 +28238,7 @@ var import_neverthrow3 = __toESM(require_index_cjs(), 1);
 var import_ratelimit2 = __toESM(require_dist2(), 1);
 
 // ../config/src/urls.ts
-var SUPPORT_EMAIL = "talk2sahinur@gmail.com";
+var SUPPORT_EMAIL = "info@wefik.in";
 function getEnvVar(key) {
   try {
     const globalObj = globalThis;
@@ -28354,7 +28354,7 @@ var MockMailCatcher = class {
   }
 };
 
-// ../../node_modules/.pnpm/altcha-lib@2.10.0/node_modules/altcha-lib/dist/esm/v1/helpers.js
+// ../../node_modules/.pnpm/altcha-lib@2.10.0_h3@1.15.11/node_modules/altcha-lib/dist/esm/v1/helpers.js
 var encoder = new TextEncoder();
 
 // ../adapters/src/error-reporter/sentry-adapter.ts
@@ -28378,7 +28378,7 @@ function scrubErrorPayload(data) {
 }
 
 // src/version.ts
-var API_SERVER_VERSION = "0.9.0";
+var API_SERVER_VERSION = "0.9.1";
 
 // src/sentry.ts
 import * as Sentry from "@sentry/node";
