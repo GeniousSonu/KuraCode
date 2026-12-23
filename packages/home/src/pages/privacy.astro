@@ -1,0 +1,53 @@
+---
+import Page from "../layouts/Page.astro";
+import { CONTACT_EMAIL } from "../lib/site.ts";
+---
+<Page
+  title="Privacy policy"
+  description="KuraCode is local-first by design. Your snippets stay on your device unless you choose to sync. Learn what we collect, what we never collect, and your rights."
+  path="/privacy"
+  heading="Privacy policy"
+  updated="December 16, 2026"
+>
+  <div class="prose">
+    <h2 id="core-principle">Core privacy principle</h2>
+    <p>KuraCode is designed as a local-first tool. All snippets, tags, collections, and settings are stored in your browser's isolated local storage (<code>chrome.storage.local</code>). Nothing is synced until you sign in. After that, KuraCode keeps the snippets you have saved in sync with your private workspace in the background, except snippets that look like credentials, which stay on this device.</p>
+
+    <h2 id="what-we-collect">What we collect</h2>
+    <p>When you explicitly save a snippet, KuraCode stores:</p>
+    <ul>
+      <li>Cleaned code content and any title or description you add</li>
+      <li>The full page URL and page title (you can turn these off with the <em>Don't Save Page URL or Title</em> setting)</li>
+      <li>The site's domain, such as developer.mozilla.org (always kept)</li>
+      <li>The nearest heading on the source page (for context)</li>
+      <li>Timestamps, tags, and workspace assignments you create</li>
+    </ul>
+
+    <h2 id="what-we-never-collect">What we never collect</h2>
+    <ul>
+      <li>Passwords, session tokens, or authentication credentials</li>
+      <li>Payment or financial information</li>
+      <li>Your full browsing history or background clipboard contents</li>
+      <li>Any data from clipboard monitoring — KuraCode never monitors your clipboard in the background</li>
+    </ul>
+    <p>We do not sell, rent, or trade your data under any circumstances.</p>
+
+    <h2 id="credential-protection">Credential-like snippets</h2>
+    <p>The extension includes local heuristics that flag snippets that look like credentials — such as strings matching common API key or token patterns. Snippets flagged this way are marked local-only and are never uploaded, even when sync is enabled.</p>
+
+    <h2 id="sync">Sync and sign-in</h2>
+    <p>Sync is entirely opt-in. Without an account the extension works fully offline and nothing leaves your device. When you sign in, only the snippets you explicitly save are synced to your private workspace.</p>
+
+    <h2 id="trash">Trash and retention</h2>
+    <p>Deleted snippets move to Trash. By default they are permanently purged after 30 days. You can change this to 7, 30, or 90 days in Settings. You can also restore snippets from Trash or delete them permanently at any time before the retention window ends.</p>
+
+    <h2 id="export">Export and portability</h2>
+    <p>You can export all your snippets at any time in JSON or Markdown format from Workspace settings.</p>
+
+    <h2 id="this-website">This website</h2>
+    <p>This website (<code>kuracode.wefik.world</code>) currently uses no analytics scripts, tracking pixels, or cookies. If analytics is added in future it will load only after explicit consent from a banner on this page.</p>
+
+    <h2 id="contact">Contact</h2>
+    <p>For privacy questions or data deletion requests, contact us at <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.</p>
+  </div>
+</Page>

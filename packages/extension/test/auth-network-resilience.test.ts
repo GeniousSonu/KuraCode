@@ -114,6 +114,33 @@ describe("FIX-NETFAIL-001 & FIX-DEVICECODE-001: Auth Network Error Resilience & 
     expect(init.codeVerifier).toBeDefined();
   });
 
+  it("startDeviceCodeFlow waits out a cold-starting API (3s) instead of aborting", async () => {
+    // Production cold start + database connect measured ~1.6s+; a 2s abort made real sign-ins fail.
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      globalThis.fetch = vi.fn().mockImplementation(
+        (url: string, init?: RequestInit) =>
+          new Promise((resolve, reject) => {
+            init?.signal?.addEventListener("abort", () => reject(Object.assign(new Error("aborted"), { name: "AbortError" })));
+            setTimeout(() => {
+              const body = url.includes("/api/auth/device/code")
+                ? { deviceSessionId: "dev_sess_slow", userCode: "SLOW-CODE", verificationUrl: "https://app.genioussonu.me/device?code=SLOW-CODE", expiresIn: 600, interval: 3 }
+                : { status: "ok" };
+              resolve(new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } }));
+            }, 3000);
+          }),
+      );
+      const settled = startDeviceCodeFlow("Google Chrome").then((v) => ({ v }), (e) => ({ e }));
+      await vi.waitFor(() => expect(globalThis.fetch).toHaveBeenCalled()); // PKCE hashing runs off the fake clock
+      await vi.advanceTimersByTimeAsync(60_000);
+      const result = (await settled) as { v?: { deviceSessionId: string }; e?: Error };
+      expect(result.e?.message).toBeUndefined();
+      expect(result.v?.deviceSessionId).toBe("dev_sess_slow");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("pollDeviceCodeStatus catches network failures and returns status 'error' with diagnostics", async () => {
     globalThis.fetch = vi.fn().mockRejectedValue(new TypeError("NetworkError when attempting to fetch resource."));
 

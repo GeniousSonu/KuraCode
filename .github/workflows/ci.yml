@@ -38,11 +38,11 @@ jobs:
       - name: Type-check
         run: pnpm typecheck
 
-      - name: Unit & Migration tests
-        run: pnpm test
-
       - name: Build dual extensions & web
         run: pnpm build
+
+      - name: Unit & Migration tests
+        run: pnpm test
 
       - name: Single-source Version Integrity
         run: node --experimental-strip-types scripts/version-integrity.ts
@@ -57,7 +57,7 @@ jobs:
         run: node scripts/web-ext-lint.mjs packages/extension/.output/firefox-mv3
 
       - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
+        run: pnpm --filter @kuracode/extension exec playwright install --with-deps chromium
 
       - name: Playwright E2E Scenarios & Redesign Measurement
         run: xvfb-run --auto-servernum pnpm --filter @kuracode/extension e2e
@@ -75,6 +75,41 @@ jobs:
           path: release/*
           retention-days: 7
           if-no-files-found: error
+
+  homepage:
+    name: Homepage (kuracode.wefik.world)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.16.1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies (frozen)
+        run: pnpm install --frozen-lockfile
+
+      - name: Unit tests
+        run: pnpm --filter @kuracode/home test
+
+      - name: Build (fetches and checksum-verifies the release zips)
+        run: pnpm --filter @kuracode/home build
+
+      - name: Built-site checks (SEO, links, content rules, downloads)
+        run: pnpm --filter @kuracode/home test:build
+
+      - name: Install Playwright Chromium
+        run: pnpm --filter @kuracode/home exec playwright install --with-deps chromium
+
+      - name: Browser tests (layout, keyboard, motion, accessibility)
+        run: pnpm --filter @kuracode/home e2e
+        env:
+          CI: true
 
   smoke-cross-platform:
     name: Build Smoke (${{ matrix.os }})

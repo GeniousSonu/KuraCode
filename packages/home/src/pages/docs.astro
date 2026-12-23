@@ -1,0 +1,237 @@
+---
+import Page from "../layouts/Page.astro";
+import { SHORTCUTS } from "../data/shortcuts.ts";
+---
+<Page
+  title="KuraCode docs: capture, organize and sync snippets"
+  description="Step-by-step guide to KuraCode: install, capture code from any web page, manage your library, sync across devices, and export your snippets."
+  path="/docs"
+  heading="User Guide"
+  lead="Everything you need to use KuraCode, from first install to export."
+>
+  <nav class="toc" aria-label="Table of contents">
+    <h2 class="toc-heading">Contents</h2>
+    <ol>
+      <li><a href="#install">Install the extension</a></li>
+      <li><a href="#capture">Your first capture</a></li>
+      <li><a href="#capture-methods">Capture methods</a></li>
+      <li><a href="#cleaning">Code cleaning</a></li>
+      <li><a href="#context">Context saved with every snippet</a></li>
+      <li><a href="#library">Library</a>
+        <ol>
+          <li><a href="#search">Search</a></li>
+          <li><a href="#groups">Groups</a></li>
+          <li><a href="#pins">Pins</a></li>
+          <li><a href="#trash">Trash</a></li>
+          <li><a href="#duplicates">Duplicate detection</a></li>
+        </ol>
+      </li>
+      <li><a href="#workspaces">Workspaces</a></li>
+      <li><a href="#export">Export</a></li>
+      <li><a href="#sync">Sign-in and sync</a></li>
+      <li><a href="#inline">Inline Save button</a></li>
+      <li><a href="#shortcuts">Keyboard shortcuts</a></li>
+    </ol>
+  </nav>
+
+  <section id="install">
+    <h2>Install the extension</h2>
+    <p>The browser store listings are not published yet. Download the extension directly from the <a href="/download">download page</a> and follow the per-browser instructions there.</p>
+    <p>Supported browsers: Chrome 114 or newer, Microsoft Edge 114 or newer, Firefox 115 or newer.</p>
+    <p>After installing, click the puzzle-piece icon in your browser toolbar, find KuraCode, and pin it so the icon is always visible.</p>
+  </section>
+
+  <section id="capture">
+    <h2>Your first capture</h2>
+    <p>Open any page with a code block. When you hover over the block, a small <strong>Save</strong> button appears next to the page's own copy button (or in the corner of the block). Click it. KuraCode opens a small panel showing the cleaned code, a generated title, and the source URL. Confirm, and the snippet goes into your library.</p>
+    <p>To capture selected text instead, highlight the text and press <kbd>Ctrl+Shift+S</kbd> (Windows/Linux) or <kbd>Cmd+Shift+S</kbd> (macOS).</p>
+  </section>
+
+  <section id="capture-methods">
+    <h2>Capture methods</h2>
+    <p>There are three ways to save a snippet:</p>
+    <ul>
+      <li><strong>Inline button</strong> — hover over a code block to reveal the Save button. No selection needed.</li>
+      <li><strong>Keyboard shortcut</strong> — select text and press <kbd>Ctrl+Shift+S</kbd> / <kbd>Cmd+Shift+S</kbd>.</li>
+      <li><strong>Right-click menu</strong> — select text, right-click, and choose <em>Save selection to KuraCode</em>.</li>
+    </ul>
+    <p>All three methods open the same capture panel where you can review and confirm before saving.</p>
+  </section>
+
+  <section id="cleaning">
+    <h2>Code cleaning</h2>
+    <p>KuraCode removes formatting that web pages add for display but that breaks code when you paste it:</p>
+    <ul>
+      <li><strong>Gutter line numbers</strong> — sequences of incrementing digits at the start of each line are removed. The check counts up by one to avoid stripping real numeric data.</li>
+      <li><strong>Shell prompts</strong> — <code>$&nbsp;</code>, <code>&gt;&nbsp;</code>, and PowerShell prompts at the start of lines in a terminal session are removed. The <code>#</code> character is never treated as a prompt because Python, shell, YAML, and Ruby all use it for comments.</li>
+      <li><strong>Indentation</strong> — the original indentation of the code is kept.</li>
+    </ul>
+    <p>The cleaning is heuristic. If a block is not a code block at all (prose, a table, plain text), KuraCode skips the cleaning steps.</p>
+  </section>
+
+  <section id="context">
+    <h2>Context saved with every snippet</h2>
+    <p>Every snippet stores these fields automatically:</p>
+    <ul>
+      <li><strong>Source URL</strong> — the page address the snippet came from.</li>
+      <li><strong>Page title</strong> — the browser tab title at the time of capture.</li>
+      <li><strong>Domain</strong> — the hostname of the source page.</li>
+      <li><strong>Nearest heading</strong> — the closest preceding heading on the page, so you know which section the code belongs to.</li>
+      <li><strong>Captured at</strong> — the timestamp of the save.</li>
+    </ul>
+    <p>To stop saving the page URL and title (while keeping the domain), open the extension Options page and turn on <em>Don't Save Page URL or Title</em>.</p>
+  </section>
+
+  <section id="library">
+    <h2>Library</h2>
+    <p>Click the KuraCode toolbar icon to open the popup. The library shows all snippets in the active workspace.</p>
+
+    <h3 id="search">Search</h3>
+    <p>Type in the search box to filter by title, code content, programming language, or tags. Press <kbd>/</kbd> from anywhere in the popup (when the cursor is not in a text field) to jump straight to the search box.</p>
+
+    <h3 id="groups">Groups</h3>
+    <p>Switch to the Groups tab to view snippets organised by programming language or by tag. Groups are computed automatically; you do not need to manage them manually.</p>
+
+    <h3 id="pins">Pins</h3>
+    <p>Pin a snippet to keep it at the top of the list. Click the snippet to open the detail view, then click the pin button. Pinned snippets sync across devices when you are signed in.</p>
+
+    <h3 id="trash">Trash</h3>
+    <p>Moving a snippet to Trash hides it from the main view. Trashed snippets are permanently deleted after 30 days by default. You can change the retention period under Trash Retention in the popup's Settings, or restore a snippet from the Trash tab before it expires.</p>
+
+    <h3 id="duplicates">Duplicate detection</h3>
+    <p>When you try to save a snippet whose code content already exists in the active workspace, KuraCode warns you and shows the existing snippet. You can discard the duplicate or save it anyway.</p>
+  </section>
+
+  <section id="workspaces">
+    <h2>Workspaces</h2>
+    <p>Workspaces let you separate snippets by project, client, or topic. Every account has one permanent <strong>Personal Space</strong> that cannot be deleted.</p>
+    <p>To create a workspace, click the <code>+</code> button next to the workspace selector in the popup header, or open Workspace Settings. Give the workspace a name and confirm.</p>
+    <p>Deleting a custom workspace moves it and all its snippets to a soft-delete state for 14 days. You can restore it from Workspace Settings. After 14 days the workspace and its snippets are removed permanently.</p>
+    <p>Workspace data syncs across your devices when you are signed in.</p>
+  </section>
+
+  <section id="export">
+    <h2>Export</h2>
+    <p>Open Workspace Settings (the icon next to the workspace selector) and choose <em>Export Markdown</em> or <em>Export JSON</em>. The export covers all snippets in the active workspace. Both formats are plain text files you can open in any editor, import into Obsidian or Notion, or store in a git repository.</p>
+  </section>
+
+  <section id="sync">
+    <h2>Sign-in and sync</h2>
+    <p>Signing in is optional. Without an account everything works: capture, search, groups, pins, trash, and export all run locally on your device.</p>
+    <p>To enable sync, click the account button in the popup and choose <em>Sign in with Google or GitHub</em>. KuraCode uses the RFC 8628 device code flow. You are redirected to a verification page where you approve the sign-in with your chosen provider. No password is stored in the extension.</p>
+    <p>When signed in, KuraCode syncs snippets, workspace names, pins, tags, and edits across all browsers where you are signed in to the same account.</p>
+    <p><strong>Credential-like snippets never sync.</strong> Snippets whose content matches patterns for API keys, tokens, or passwords are marked local-only at save time and are never sent to the cloud. This check is pattern-based: treat it as a safety net, not a guarantee.</p>
+  </section>
+
+  <section id="inline">
+    <h2>Inline Save button</h2>
+    <p>The inline button appears on code blocks across the web. You can control its behaviour from the extension Options page:</p>
+    <ul>
+      <li><strong>Hover only</strong> (default) — the button appears only when you hover over a code block.</li>
+      <li><strong>Always visible</strong> — the button is always shown.</li>
+      <li><strong>Off</strong> — no inline buttons on any page.</li>
+    </ul>
+    <p>To turn the button off for a single site, right-click anywhere on the page and choose <em>Toggle KuraCode on this site</em>, or use the Disabled Websites setting on the Options page.</p>
+  </section>
+
+  <section id="shortcuts">
+    <h2>Keyboard shortcuts</h2>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Keyboard shortcuts table">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Action</th>
+            <th scope="col">Windows / Linux</th>
+            <th scope="col">macOS</th>
+          </tr>
+        </thead>
+        <tbody>
+          {SHORTCUTS.map((s) => (
+            <tr>
+              <td>{s.action}</td>
+              <td><kbd>{s.win}</kbd></td>
+              <td><kbd>{s.mac}</kbd></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p>To change the capture shortcut, open your browser's extension shortcuts page. In Chrome or Edge, go to <code>chrome://extensions/shortcuts</code>. In Firefox, go to <code>about:addons</code>, click the gear icon, and choose <em>Manage Extension Shortcuts</em>.</p>
+  </section>
+</Page>
+
+<style>
+  .toc {
+    background: var(--surface-1, hsl(220 14% 10%));
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 2.5rem;
+    max-width: 480px;
+  }
+  .toc-heading {
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-3);
+    margin: 0 0 0.75rem;
+  }
+  .toc ol {
+    margin: 0;
+    padding-left: 1.25rem;
+    list-style: decimal;
+  }
+  .toc ol ol {
+    margin-top: 0.25rem;
+    list-style: lower-alpha;
+  }
+  .toc li {
+    margin-bottom: 0.3rem;
+    font-size: 0.9rem;
+  }
+  .toc a {
+    color: var(--text-2);
+    text-decoration: none;
+  }
+  .toc a:hover {
+    color: var(--brand);
+  }
+  section {
+    margin-bottom: 2.5rem;
+  }
+  section h2 {
+    font-size: var(--step-2);
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 0.5rem;
+    margin-bottom: 1rem;
+    scroll-margin-top: 5rem;
+  }
+  section h3 {
+    font-size: var(--step-1);
+    margin-top: 1.5rem;
+    margin-bottom: 0.75rem;
+    scroll-margin-top: 5rem;
+  }
+  section ul,
+  section ol {
+    padding-left: 1.5rem;
+  }
+  section li {
+    margin-bottom: 0.4rem;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+  }
+  th, td {
+    padding: 0.6rem 0.8rem;
+    border: 1px solid var(--line);
+    text-align: left;
+  }
+  th {
+    background: var(--surface-1, hsl(220 14% 10%));
+    font-weight: 600;
+  }
+</style>

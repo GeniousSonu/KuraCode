@@ -145,55 +145,17 @@ test.describe("Login Branding & Download Page Verification", () => {
     expect(robotsText).toContain("Disallow: /");
   });
 
-  test("profile dropdown: displays minimal structure with Workspace Settings and Sign Out, excluding redundant entries", async ({ page }) => {
+  test("a forged localStorage session does not sign anyone in", async ({ page }) => {
     const webUrl = `http://localhost:${serverPort}/`;
     await page.goto(webUrl);
-
-    // Inject authenticated session into localStorage
+    // Pre-0.9 builds trusted this key as "signed in" and minted bearer tokens from it.
     await page.evaluate(() => {
-      const mockSession = {
-        id: "usr_alice_001",
-        email: "talk2sahinur@gmail.com",
-      };
-      localStorage.setItem("kuracode.auth_user", JSON.stringify(mockSession));
+      localStorage.setItem("kuracode.auth_user", JSON.stringify({ id: "victim", email: "victim@example.com" }));
     });
-
     await page.goto(webUrl);
 
-    // Profile menu button should be visible with User initial
-    const profileBtn = page.locator(".avatar-btn");
-    await expect(profileBtn).toBeVisible({ timeout: 5000 });
-    await expect(profileBtn.locator(".avatar-circle")).toHaveText("T");
-    await profileBtn.click();
-
-    // Dropdown menu should be visible
-    const dropdown = page.locator(".dropdown-menu");
-    await expect(dropdown).toBeVisible();
-
-    // Check account identity
-    await expect(dropdown.locator(".dropdown-email")).toHaveText("talk2sahinur@gmail.com");
-    await expect(dropdown.locator(".dropdown-status")).toContainText(/Cloud Connected|Local-Only/);
-
-    // Check items in dropdown: must ONLY contain Workspace Settings and Sign Out
-    const items = dropdown.locator(".dropdown-item");
-    await expect(items).toHaveCount(2);
-
-    await expect(items.nth(0)).toContainText("Workspace Settings");
-    // Workspace Settings must have the panels-top-left / workspace icon
-    const wsIcon = items.nth(0).locator("svg");
-    await expect(wsIcon).toBeVisible();
-
-    await expect(items.nth(1)).toContainText("Sign Out");
-    await expect(items.nth(1)).toHaveClass(/danger/);
-
-    // Verify completely excluded entries
-    const dropdownText = await dropdown.innerText();
-    expect(dropdownText).not.toContain("Service & Cloud Setup");
-    expect(dropdownText).not.toContain("Browser Extension");
-    expect(dropdownText).not.toContain("Documentation");
-    expect(dropdownText).not.toContain("Help & Support");
-
-    // Header Get Extension button remains present in the main header
+    await expect(page.locator(".avatar-btn")).toHaveCount(0);
+    expect(await page.evaluate(() => localStorage.getItem("kuracode.auth_user"))).toBeNull();
     await expect(page.locator(".topbar-right", { hasText: "Get Extension" })).toBeVisible();
   });
 });

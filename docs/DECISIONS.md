@@ -272,11 +272,25 @@ Reconciles the owner's domain plan for extensions and plugin download marketplac
   3. *Focused Menu Structure*: Profile dropdown menu reduced strictly to: Account Identity (email + connection state), Workspace Settings, and Sign Out.
   4. *Accessibility*: Added `:focus-visible` styling with design token compliant focus rings.
 
+---
 
+### Decision D-026: Product Homepage on kuracode.wefik.world & Wefik Contact
 
+- **Date**: 2026-12-16
+- **Context**: KuraCode is a Wefik product. Its public pages move off app.genioussonu.me (to be retired) onto a standalone homepage at kuracode.wefik.world (`packages/home`, static Astro).
+- **Decisions**:
+  1. *Public contact*: `info@wefik.in` replaces `talk2sahinur@gmail.com` (D-023) as the one support, security, privacy and abuse address. `SUPPORT_EMAIL` in `packages/config/src/urls.ts` is the single source; `scripts/scan-content-truth.ts` reads it from there. The Google OAuth consent-screen support email stays tied to the Google account (Google requires that) and is not changed by this decision.
+  2. *Copyright on the homepage*: `© <year> Wefik. All rights reserved.`
+  3. *Downloads*: the homepage serves the release zips itself from `/downloads/`, fetched at build time and verified against the committed `SHA256SUMS.txt`. The no-GitHub-links and no-"open source" rules for public pages (section 7, public repository policy) still apply.
 
+---
 
+### Decision D-027: Request `sidePanel` so the side panel actually opens
 
-
-
+- **Date**: 2026-12-16
+- **Context**: `manifest.json` and `manifest.edge.json` declared `side_panel.default_path` but not the `sidePanel` permission. Chrome only creates an extension's side panel when that permission is granted (`ExtensionSidePanelManager::MaybeCreateExtensionSidePanelCoordinator` returns early without it), so through v0.9.1 the side panel could not be opened at all, and Chrome reported no warning.
+- **Decisions**:
+  1. Chrome and Edge manifests request `sidePanel`. It has no install or update warning, so existing installs stay enabled when they update. Firefox has no `chrome.sidePanel` and keeps neither the key nor the permission.
+  2. The popup header gets an "Open in side panel" button, shown only where `chrome.sidePanel.open` exists. It closes the toolbar popup after opening the panel, and never closes `popup.html` when it is open in a tab.
+  3. `scripts/release-check.ts` allows `sidePanel`. Public permission lists (privacy policy, Chrome listing, store audit) name it. The homepage's permissions page and feature list, and the old site's prerendered `/permissions` text (`scripts/prerender-pages.ts`), describe the build served for download, so they change in the release that ships this. A `packages/home` build test compares both with the manifests inside the served zips and fails until they match.
 

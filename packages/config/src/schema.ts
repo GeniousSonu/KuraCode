@@ -11,7 +11,7 @@ export const PublicConfigSchema = z.object({
   HUB_BASE_URL: z.string().url().default("https://app.genioussonu.me"),
   API_BASE_URL: z.string().url().default("https://api.genioussonu.me"),
   STATUS_URL: z.string().url().default("https://status.genioussonu.me"),
-  SUPPORT_EMAIL: z.string().email().default("talk2sahinur@gmail.com"),
+  SUPPORT_EMAIL: z.string().email().default("info@wefik.in"),
 
   PUBLIC_APP_URL: z.string().url().default("https://app.genioussonu.me"),
   PUBLIC_API_URL: z.string().url().default("http://localhost:3000"),
@@ -68,8 +68,13 @@ export const ServerConfigSchema = z.object({
   GITLAB_CLIENT_SECRET: z.string().min(1).optional(),
   MICROSOFT_CLIENT_SECRET: z.string().min(1).optional(),
 
-  // Supabase privileged keys (bypasses RLS)
+  // Supabase privileged keys & direct database configuration (server-only)
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(1).optional(),
+  DATABASE_URL: z.string().min(1).optional(),
+  SUPABASE_DB_PASSWORD: z.string().min(1).optional(),
+  DATABASE_CA_CERT: z.string().min(1).optional(),
+  SUPABASE_PROJECT_REF: z.string().min(1).optional(),
+  SUPABASE_POOLER_HOST: z.string().min(1).optional(),
 
   // Resend API key for transactional emails
   RESEND_API_KEY: z.string().min(1).optional(),

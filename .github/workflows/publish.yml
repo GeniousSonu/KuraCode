@@ -22,9 +22,10 @@ on:
         type: boolean
         default: true
 
+# Must stay within what release.yml grants: a called workflow asking for more (it used to ask for
+# pull-requests: write) fails the whole release at startup. Store uploads only need to read.
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 jobs:
   publish-chrome:

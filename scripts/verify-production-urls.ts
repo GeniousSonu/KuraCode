@@ -32,6 +32,7 @@ const ALLOWED_HOSTS = new Set([
   "firebaseinstallations.googleapis.com",
   "www.googletagmanager.com",
   "reactjs.org",
+  "react.dev", // React 19's minified-error decoder link (reactjs.org before); text only, never fetched
   "schema.org",
 ]);
 

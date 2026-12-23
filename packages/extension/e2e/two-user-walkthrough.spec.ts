@@ -87,8 +87,8 @@ test("Two-User Collaboration & Workspace Walkthrough (User A -> Invite -> User B
 
   // User A generates workspace invite code KURA-9281
   await page.evaluate(async () => {
-    const wsList = (await chrome.storage.local.get("kuracode.workspaces.v1"))["kuracode.workspaces.v1"] || [];
-    const feWs = wsList.find((w: any) => w.name === "Frontend Core");
+    const wsList = ((await chrome.storage.local.get("kuracode.workspaces.v1"))["kuracode.workspaces.v1"] as Array<{ id: string; name: string }> | undefined) || [];
+    const feWs = wsList.find((w) => w.name === "Frontend Core");
     const invite = {
       id: "inv-fe-core",
       workspaceId: feWs ? feWs.id : "ws-frontend-core",

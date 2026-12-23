@@ -1,0 +1,109 @@
+---
+import Page from "../layouts/Page.astro";
+---
+
+<Page
+  title="Store reviewer notes · KuraCode"
+  description="Testing steps, permission justifications, and account-free install instructions for store reviewers evaluating KuraCode."
+  path="/review"
+  heading="Store reviewer notes"
+  lead="Technical reference for store reviewers. No account is needed to test the core functionality."
+  noindex={true}
+>
+
+  <div class="prose">
+
+    <h2 id="zero-account-testing">Zero-account functional testing</h2>
+    <p>KuraCode requires no account, no credit card, and no remote sign-in to evaluate. All snippet saving and searching works entirely on-device.</p>
+    <ol>
+      <li>Load the unpacked extension in developer mode (see <a href="/download">the download page</a> for exact steps).</li>
+      <li>Navigate to <a href="/demo"><code>kuracode.wefik.world/demo</code></a> (or the bundled <code>test-pages/demo.html</code> inside the extension folder).</li>
+      <li>Highlight any code block and press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> (or <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> on Mac).</li>
+      <li>Verify that line numbers and shell prompt characters (<code>$</code>, <code>&gt;</code>) are stripped from the saved snippet.</li>
+      <li>Open the extension popup or the web dashboard to confirm the snippet appears in the library.</li>
+    </ol>
+
+    <h2 id="permissions">Permission justifications</h2>
+    <p>Full rationale is at <a href="/permissions">/permissions</a>. Summary:</p>
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Permission</th>
+          <th scope="col">Why it is needed</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>activeTab</code></td>
+          <td>Read the URL and title of the tab the user is saving from, so the snippet retains its source.</td>
+        </tr>
+        <tr>
+          <td><code>storage</code></td>
+          <td>Persist the snippet library and settings on the user's device.</td>
+        </tr>
+        <tr>
+          <td><code>scripting</code></td>
+          <td>Inject the content script that places the inline Save button on code blocks.</td>
+        </tr>
+        <tr>
+          <td><code>alarms</code></td>
+          <td>Schedule a 1-minute background sync tick (MV3 requires Alarms for recurring background work).</td>
+        </tr>
+        <tr>
+          <td>Host permission <code>&lt;all_urls&gt;</code></td>
+          <td>Place the Save button on code blocks on any page the user visits. The content script reads a block only when the user triggers a save — it does not scan or transmit page content automatically.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2 id="data-handling">Data handling</h2>
+    <p>Snippets are stored in <code>chrome.storage.local</code> (or the equivalent in Firefox). Snippets that contain text that looks like credentials — API keys, tokens, passwords — are flagged as local-only at save time and are never sent to the sync API, even when the user is signed in.</p>
+    <p>Network access is limited to the KuraCode API for RFC 8628 device sign-in and, only for signed-in users, syncing their own snippets. No third-party analytics, telemetry, or tracking scripts are present in the extension.</p>
+
+    <h2 id="firefox-note">Firefox note</h2>
+    <p>The AMO listing for Firefox is not yet published. The extension can only be installed as a temporary add-on via <code>about:debugging</code>. Firefox removes temporary add-ons when it restarts.</p>
+
+  </div>
+
+</Page>
+
+<style>
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.93rem;
+    margin-block: 1.25rem;
+  }
+
+  th, td {
+    text-align: left;
+    padding: 0.65rem 0.8rem;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+
+  th {
+    color: var(--text);
+    font-weight: 600;
+    background: var(--surface);
+  }
+
+  td {
+    color: var(--text-2);
+  }
+
+  td code {
+    font-size: 0.85em;
+    padding: 0.1em 0.35em;
+    border-radius: 4px;
+    background: var(--surface-2);
+    color: var(--text);
+  }
+
+  @media (max-width: 540px) {
+    .table-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+  }
+</style>

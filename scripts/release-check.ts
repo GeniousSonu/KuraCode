@@ -18,10 +18,17 @@ const ROOT = path.resolve(__dirname, "..");
 
 const KNOWN_PERMISSIONS = [
   "activeTab",
+  // Periodic cloud-sync alarm in the background service worker. An alarm is
+  // required because an MV3 worker is suspended between events, so setInterval
+  // cannot survive to drive the sync cycle.
+  "alarms",
   "contextMenus",
   "clipboardWrite",
   "storage",
   "unlimitedStorage",
+  // Chrome/Edge only register the manifest's side_panel page when this is granted (D-027).
+  // It carries no install or update warning.
+  "sidePanel",
 ];
 
 const KNOWN_HOSTS = ["<all_urls>"];

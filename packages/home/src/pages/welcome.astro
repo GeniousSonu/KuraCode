@@ -1,0 +1,123 @@
+---
+import Page from "../layouts/Page.astro";
+import Icon from "../components/Icon.astro";
+import { WEB_APP_URL } from "../lib/site.ts";
+---
+
+<Page
+  title="Welcome to KuraCode · KuraCode"
+  description="KuraCode is installed. Pin the extension, try a capture on the demo page, and optionally sign in to sync your snippets."
+  path="/welcome"
+  heading="You're set up"
+  lead="Three steps to get the most out of KuraCode."
+  noindex={true}
+>
+  <ol class="step-list" aria-label="Getting started steps">
+    <li class="step-item">
+      <span class="step-num" aria-hidden="true">1</span>
+      <div class="step-body">
+        <h2>Pin the extension</h2>
+        <p>Click the puzzle icon in your browser toolbar, find KuraCode, and click the pin. This puts a one-click button in your toolbar whenever you need to open your library.</p>
+      </div>
+    </li>
+
+    <li class="step-item">
+      <span class="step-num" aria-hidden="true">2</span>
+      <div class="step-body">
+        <h2>Try a capture on the demo</h2>
+        <p>Visit <a href="/demo">kuracode.wefik.world/demo</a> and highlight any code block. Press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> (or <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> on Mac) to save it. The cleaner strips line numbers and prompt characters automatically.</p>
+      </div>
+    </li>
+
+    <li class="step-item">
+      <span class="step-num" aria-hidden="true">3</span>
+      <div class="step-body">
+        <h2>Sign in to sync <span class="chip">Optional</span></h2>
+        <p>Your snippets are stored on your device without an account. If you want to access them from multiple devices, sign in through the extension popup or the <a href={WEB_APP_URL}>web app</a>. KuraCode uses a device-code sign-in flow — no password to create.</p>
+      </div>
+    </li>
+  </ol>
+
+  <div class="cta-row">
+    <a class="btn btn-primary" href="/demo">
+      <Icon name="code" size={18} aria-hidden="true" />
+      Open the demo
+    </a>
+    <a class="btn btn-ghost" href="/docs">
+      <Icon name="book" size={18} aria-hidden="true" />
+      Read the docs
+    </a>
+  </div>
+
+</Page>
+
+<style>
+  .step-list {
+    list-style: none;
+    margin: 0 0 2.5rem;
+    padding: 0;
+    display: grid;
+    gap: 0;
+    counter-reset: none;
+  }
+
+  .step-item {
+    display: flex;
+    gap: 1.25rem;
+    align-items: flex-start;
+    padding: 1.75rem 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .step-item:first-child {
+    padding-top: 0;
+  }
+
+  .step-num {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: var(--brand);
+    color: #04130a;
+    font-weight: 700;
+    font-size: 0.95rem;
+    flex: none;
+    margin-top: 0.1em;
+  }
+
+  .step-body {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .step-body h2 {
+    font-size: var(--step-1);
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+
+  .step-body p {
+    color: var(--text-2);
+    max-width: 55ch;
+  }
+
+  .step-body a {
+    color: var(--brand-light);
+    text-underline-offset: 3px;
+  }
+
+  kbd {
+    font-size: 0.82em;
+  }
+
+  .cta-row {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+</style>

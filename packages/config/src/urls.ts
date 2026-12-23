@@ -1,6 +1,6 @@
 import type { PublicConfig } from "./schema.ts";
 
-export const SUPPORT_EMAIL = "talk2sahinur@gmail.com";
+export const SUPPORT_EMAIL = "info@wefik.in";
 
 export interface AppUrls {
   supportEmail: string;

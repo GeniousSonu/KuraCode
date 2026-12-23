@@ -15,6 +15,8 @@
  */
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
 import { createApiServer } from "../../api/src/server";
+import { mintTokensForTests } from "../../api/src/device-auth";
+const tokenFor = (id: string) => mintTokensForTests({ id, email: `${id}@example.com`, name: id, provider: "test" }).accessToken;
 import { getPersonalWorkspaceId } from "@kuracode/config/hash";
 import {
   saveAuthSession,
@@ -41,7 +43,7 @@ describe("TASK FIX-WORKSPACE-SYNC-001: Workspace Isolation & Automatic Bidirecti
   const storageListeners: Array<(changes: any, area: string) => void> = [];
 
   const userId = "usr_sahinur_sync";
-  const userToken = `mock_${userId}_token`;
+  const userToken = tokenFor(userId);
   const personalWsId = getPersonalWorkspaceId(userId);
 
   beforeAll(async () => {
@@ -367,8 +369,8 @@ describe("TASK FIX-WORKSPACE-SYNC-001: Workspace Isolation & Automatic Bidirecti
   it("ISSUE-05: Non-negotiable workspace isolation across tenants and surfaces", async () => {
     const userA = "usr_alice_ws";
     const userB = "usr_bob_ws";
-    const tokenA = `mock_${userA}_token`;
-    const tokenB = `mock_${userB}_token`;
+    const tokenA = tokenFor(userA);
+    const tokenB = tokenFor(userB);
     const wsA = getPersonalWorkspaceId(userA);
     const wsB = getPersonalWorkspaceId(userB);
 

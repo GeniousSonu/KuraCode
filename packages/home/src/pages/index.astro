@@ -1,0 +1,30 @@
+---
+import Base from "../layouts/Base.astro";
+import Hero from "../components/home/Hero.astro";
+import HowItWorks from "../components/home/HowItWorks.astro";
+import Features from "../components/home/Features.astro";
+import PrivacySection from "../components/home/PrivacySection.astro";
+import CompareTeaser from "../components/home/CompareTeaser.astro";
+import UseCases from "../components/home/UseCases.astro";
+import Shortcuts from "../components/home/Shortcuts.astro";
+import Faq from "../components/home/Faq.astro";
+import FinalCta from "../components/home/FinalCta.astro";
+import { FAQ } from "../data/faq.ts";
+import { faqJsonLd, softwareJsonLd } from "../lib/seo.ts";
+---
+<Base
+  title="KuraCode: save code from any page, with its source"
+  description="Free browser extension that saves code from any web page with its source URL, cleans it, and keeps it in a searchable library on your device."
+  path="/"
+  jsonLd={[softwareJsonLd(), faqJsonLd(FAQ)]}
+>
+  <Hero />
+  <HowItWorks />
+  <Features />
+  <PrivacySection />
+  <UseCases />
+  <Shortcuts />
+  <CompareTeaser />
+  <Faq />
+  <FinalCta />
+</Base>

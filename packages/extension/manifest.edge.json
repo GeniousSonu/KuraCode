@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "KuraCode — Snippet Capture & Collaboration",
-  "version": "0.8.0",
+  "version": "0.9.1",
   "homepage_url": "https://app.genioussonu.me/extensions/kuracode",
   "description": "Capture code from any page in one click, with its context intact — and turn it into shareable team knowledge.",
   "icons": {
@@ -13,10 +13,12 @@
   "minimum_chrome_version": "114",
   "permissions": [
     "activeTab",
+    "alarms",
     "contextMenus",
     "clipboardWrite",
     "storage",
-    "unlimitedStorage"
+    "unlimitedStorage",
+    "sidePanel"
   ],
   "host_permissions": [
     "<all_urls>"

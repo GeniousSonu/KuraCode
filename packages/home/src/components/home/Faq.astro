@@ -1,0 +1,36 @@
+---
+import Icon from "../Icon.astro";
+import { FAQ } from "../../data/faq.ts";
+---
+<section id="faq" class="section faq">
+  <div class="container layout">
+    <div class="section-head">
+      <p class="eyebrow" data-reveal>FAQ</p>
+      <h2 data-reveal>Questions people ask first.</h2>
+      <p class="muted" data-reveal>Something else? See <a href="/support">support</a> or the <a href="/docs">docs</a>.</p>
+    </div>
+    <div class="list" data-stagger>
+      {FAQ.map((item) => (
+        <details>
+          <summary><span>{item.q}</span><Icon name="chevron" size={18} class="chev" /></summary>
+          <p>{item.a}</p>
+        </details>
+      ))}
+    </div>
+  </div>
+</section>
+
+<style>
+  .faq { border-top: 1px solid var(--line); }
+  .layout { display: grid; gap: 2rem; }
+  @media (min-width: 960px) { .layout { grid-template-columns: 0.8fr 1.2fr; gap: 4rem; } .section-head { position: sticky; top: calc(var(--header-h) + 2rem); align-self: start; } }
+  .section-head a { color: var(--brand-light); }
+  .list { border-top: 1px solid var(--line); }
+  details { border-bottom: 1px solid var(--line); }
+  summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1.2rem 0.25rem; font-weight: 600; font-size: 1.02rem; }
+  summary::-webkit-details-marker { display: none; }
+  summary:hover { color: var(--brand-light); }
+  summary :global(.chev) { flex: none; color: var(--text-3); transition: transform 0.25s var(--ease-out); }
+  details[open] summary :global(.chev) { transform: rotate(180deg); color: var(--brand-light); }
+  details p { padding: 0 0.25rem 1.3rem; color: var(--text-2); max-width: 64ch; }
+</style>

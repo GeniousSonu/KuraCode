@@ -21,8 +21,10 @@ This document provides a comprehensive policy self-audit verifying that KuraCode
   - `contextMenus`: Used only for snippet capture entry point via right-click menu.
   - `clipboardWrite`: Used only when the user explicitly clicks the primary "Copy" snippet button or quick-code copy.
   - Zero Background Clipboard Recording: KuraCode does not request persistent `clipboardRead` in its manifest and does not run background clipboard watchers. Clipboard reads occur exclusively during transient user gestures (such as clicking the '+ Save clipboard' button).
-  - `storage` & `unlimitedStorage`: Used solely for local snippet and preference persistence in IndexedDB.
-  - `identity`: Uses browser-native OAuth 2.0 PKCE flow (`chrome.identity.launchWebAuthFlow` / `browser.identity.launchWebAuthFlow`) to authenticate without exposing credentials to page scripts.
+  - `storage` & `unlimitedStorage`: Used solely for local snippet and preference persistence in browser storage (`chrome.storage.local`).
+  - `alarms`: Periodic 1-minute background sync wakeup in the MV3 worker while signed in. Does nothing when signed out.
+  - `sidePanel` (Chrome and Edge only): Registers the existing library page (`sidepanel.html`) as the extension's side panel; opened only by the user. Reads no page content and shows no install warning.
+  - Authentication: Uses RFC 8628 device-code flow approved on the web app; session tokens are stored strictly in `chrome.storage.local` (no `identity` permission needed).
   - `<all_urls>` / Content Script Matching: Limited strictly to injecting the scoped shadow-DOM Save button on `<pre>` elements without altering host DOM styles.
 
 ---
@@ -95,7 +97,6 @@ To comply with Google Chrome Web Store, Edge Add-ons, and Mozilla AMO privacy di
 | **Sentry** | Error Tracking (Web/API only) | Exception stack traces | **Strictly excluded from extension.** Automatic regex PII & snippet scrubber |
 | **Upstash Redis** | Rate Limiting | Hashed IP counters, share code keys | **Never stores snippet content.** Keys expire automatically via TTL |
 | **UptimeRobot** | Health Monitoring | HTTP GET `/healthz` pings | Zero user, code, or personal data transmitted |
-| **Vercel** | Web App Hosting (SPA) | Web HTTP requests, client IP, user agent | Static frontend hosting for `packages/web`; zero client secrets or database bypass |
-| **Firebase / Google Analytics** | Web App Telemetry | Anonymized page view events | **Strictly excluded from browser extension.** Operates exclusively on web dashboard (`kuracode-web.vercel.app`) with IP anonymization |
-| **Blob / Box Storage** | Unused / Unprovisioned | None | Not wired or provisioned in v0.2.0; plain-text snippets reside strictly in PostgreSQL |
+| **Vercel** | Web App Hosting & API | Web HTTP requests, client IP, API bearer calls | Static frontend hosting for `packages/web` and stateless API for `packages/api` |
+| **Blob / Box Storage** | Unused / Unprovisioned | None | Not wired or provisioned in v0.9.0; snippets reside strictly in PostgreSQL |
 | **OAuth Providers** (Google Cloud, GitHub, GitLab, Microsoft) | Single Sign-On | Auth code, user email, profile name | Minimal requested scopes (`openid`, `email`, `profile` only) |

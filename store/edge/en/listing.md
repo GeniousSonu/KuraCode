@@ -6,7 +6,7 @@
   Capture, clean, and organize code from any website with source context intact.
 - **Category:** Developer tools
 - **Support Contact URL:** https://app.genioussonu.me/support
-- **Support Email:** talk2sahinur@gmail.com
+- **Support Email:** info@wefik.in
 - **Privacy Policy URL:** https://app.genioussonu.me/privacy
 
 ---
@@ -40,5 +40,5 @@ Testing Instructions for Microsoft Edge Certification Team:
    - Notice the saved code snippet rendered with source URL and language tags.
    - Test instant search by typing a keyword into the search bar.
    - Click the copy button to copy clean code to clipboard.
-6. The extension is completely self-contained and operates offline without remote servers.
+6. The extension works completely offline with zero account required; optional cloud sync connects to https://api.genioussonu.me only if you choose to sign in.
 ```

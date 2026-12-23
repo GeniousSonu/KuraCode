@@ -10,7 +10,8 @@
  * - Full support for User Settings (Off / Hover only / Always) and Per-Site disable
  */
 import { cleanCode, detectLanguage, extractCodeText, nearestHeading } from '../shared/cleaner';
-import { getActiveWorkspace, makeSnippet, saveSnippet } from '../shared/storage';
+import { getActiveWorkspace, listSnippets, makeSnippet, saveSnippet } from '../shared/storage';
+import { computeContentHash } from '../shared/hash';
 import {
   MSG_CAPTURE_SELECTION,
   MSG_GET_PAGE_DIAGNOSTIC,
@@ -26,9 +27,10 @@ import {
   toggleHostDisabled,
   type InlineSettings,
 } from '../shared/inline-settings';
-import { placeInlineButton, setButtonLabel, type PlacementResult } from './placement-engine';
+import { placeInlineButton, setButtonLabel, UI_CONTAINER_ATTR, type PlacementResult } from './placement-engine';
 import { validatePlacementSafety } from './collision-guard';
 import { buildPageDiagnostic } from './diagnostic';
+import { applyCaptureSettings, getSettings } from '../shared/settings';
 
 const ATTR_INSTRUMENTED = 'data-kuracode-ui';
 
@@ -44,6 +46,33 @@ const activeBlocks = new WeakMap<HTMLElement, ActiveBlockRecord>();
 let currentSettings: InlineSettings | null = null;
 let mutationRafId = 0;
 let streamingDebounceTimer: number | null = null;
+let observer: MutationObserver | null = null;
+const observedShadowRoots = new WeakSet<ShadowRoot>();
+const OBSERVE_OPTIONS: MutationObserverInit = { childList: true, subtree: true, characterData: true };
+
+/**
+ * Every <pre> on the page, including those inside open shadow roots: web-component
+ * sites (e.g. MDN's <mdn-code-example>) render code there, out of document.querySelectorAll's reach.
+ * Shadow roots found here are observed too, so code rendered into them later is picked up.
+ * ponytail: walks every element per scan (scans are debounced); track roots incrementally if it shows in profiles.
+ */
+function findCodeBlocks(): HTMLElement[] {
+  const pres: HTMLElement[] = [];
+  const visit = (root: Document | ShadowRoot) => {
+    pres.push(...root.querySelectorAll<HTMLElement>('pre'));
+    for (const el of root.querySelectorAll('*')) {
+      const shadow = el.shadowRoot;
+      if (!shadow || el.hasAttribute(UI_CONTAINER_ATTR)) continue; // our own button hosts hold no code
+      if (observer && !observedShadowRoots.has(shadow)) {
+        observedShadowRoots.add(shadow);
+        observer.observe(shadow, OBSERVE_OPTIONS);
+      }
+      visit(shadow);
+    }
+  };
+  visit(document);
+  return pres;
+}
 
 function autoTitle(code: string): string {
   const first = code
@@ -55,23 +84,28 @@ function autoTitle(code: string): string {
   return cleaned.slice(0, 48) || 'Untitled snippet';
 }
 
-function buildContext(pre: HTMLElement | null): SnippetContext {
-  return {
+async function buildContext(pre: HTMLElement | null): Promise<SnippetContext> {
+  const context: SnippetContext = {
     sourceUrl: location.href,
     pageTitle: document.title,
     domain: location.hostname,
     capturedAt: Date.now(),
     heading: nearestHeading(pre),
   };
+  return applyCaptureSettings(context, await getSettings());
 }
 
+/** Saves a capture. Returns 'duplicate' when the active workspace already holds the same code. */
 async function persistSnippet(
   raw: string,
   language: string,
   context: SnippetContext,
-): Promise<void> {
+): Promise<'saved' | 'duplicate'> {
   const cleaned = cleanCode(raw);
   const activeWorkspace = await getActiveWorkspace();
+  const hash = computeContentHash(cleaned);
+  const existing = await listSnippets(activeWorkspace);
+  if (existing.some((s) => s.contentHash === hash)) return 'duplicate';
   await saveSnippet(
     makeSnippet({
       title: autoTitle(cleaned),
@@ -80,8 +114,29 @@ async function persistSnippet(
       language,
       context,
       workspaceId: activeWorkspace,
+      contentHash: hash,
     }),
   );
+  return 'saved';
+}
+
+/** Small, self-contained confirmation (shadow DOM, so host styles can't touch it). */
+function showPageToast(message: string): void {
+  document.querySelector('[data-kuracode-toast]')?.remove();
+  const host = document.createElement('div');
+  host.setAttribute('data-kuracode-toast', '');
+  host.setAttribute(ATTR_INSTRUMENTED, 'toast');
+  const root = host.attachShadow({ mode: 'closed' });
+  const box = document.createElement('div');
+  box.setAttribute('role', 'status');
+  box.textContent = message;
+  box.style.cssText =
+    'position:fixed;right:16px;bottom:16px;z-index:2147483647;max-width:320px;padding:10px 14px;' +
+    'border-radius:8px;background:#161b22;color:#f0f6fc;border:1px solid #00b96c;' +
+    'font:500 13px/1.4 system-ui,-apple-system,Segoe UI,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.4);';
+  root.append(box);
+  document.documentElement.append(host);
+  window.setTimeout(() => host.remove(), 2600);
 }
 
 function showSaved(btn: HTMLButtonElement): void {
@@ -96,9 +151,10 @@ async function captureElement(pre: HTMLElement, btn: HTMLButtonElement): Promise
   const raw = extractCodeText(codeEl ?? pre);
   if (!raw.trim()) return;
   const language = detectLanguage(codeEl ?? pre, raw);
-  const context = buildContext(pre);
-  await persistSnippet(raw, language, context);
+  const context = await buildContext(pre);
+  const result = await persistSnippet(raw, language, context);
   showSaved(btn);
+  if (result === 'duplicate') showPageToast('Already in your KuraCode library');
 }
 
 /**
@@ -229,8 +285,7 @@ function scanAndInstrument(): void {
   if (!currentSettings || !isInlineEnabledForHost(currentSettings, location.hostname)) {
     return;
   }
-  const pres = document.querySelectorAll<HTMLElement>('pre');
-  pres.forEach((pre) => instrumentBlock(pre, currentSettings!));
+  findCodeBlocks().forEach((pre) => instrumentBlock(pre, currentSettings!));
 }
 
 /**
@@ -248,7 +303,7 @@ function handleMutations(): void {
 }
 
 function startMutationObserver(): void {
-  const observer = new MutationObserver((records) => {
+  observer = new MutationObserver((records) => {
     let hasRelevantChange = false;
     for (const record of records) {
       if (record.target instanceof HTMLElement && record.target.closest(`[${ATTR_INSTRUMENTED}]`)) {
@@ -262,24 +317,32 @@ function startMutationObserver(): void {
     if (hasRelevantChange) handleMutations();
   });
 
-  observer.observe(document.body || document.documentElement, {
-    childList: true,
-    subtree: true,
-    characterData: true,
-  });
+  observer.observe(document.body || document.documentElement, OBSERVE_OPTIONS);
+}
+
+/** The current selection, including text selected inside inputs and textareas. */
+function selectedText(): { text: string; anchor: HTMLElement | null } {
+  const active = document.activeElement;
+  if (active instanceof HTMLTextAreaElement || (active instanceof HTMLInputElement && active.type === 'text')) {
+    const { selectionStart: start, selectionEnd: end } = active;
+    if (start !== null && end !== null && end > start) return { text: active.value.slice(start, end), anchor: active };
+  }
+  const selection = window.getSelection();
+  return { text: selection?.toString() ?? '', anchor: (selection?.anchorNode?.parentElement as HTMLElement | null) ?? null };
 }
 
 async function captureSelection(): Promise<void> {
-  const selection = window.getSelection();
-  const text = selection?.toString().trim();
-  if (!text) return;
-  const ancestor = (selection?.anchorNode?.parentElement as HTMLElement | null) ?? null;
-  const pre = ancestor?.closest('pre') ?? ancestor;
+  const { text, anchor } = selectedText();
+  if (!text.trim()) {
+    showPageToast('Select some code first, then press the shortcut again.');
+    return;
+  }
+  const pre = anchor?.closest('pre') ?? anchor;
   const codeEl = pre?.querySelector<HTMLElement>('code');
   const language = detectLanguage(codeEl ?? pre, text);
-  const context = buildContext(pre);
-  await persistSnippet(text, language, context);
-  console.info('[KuraCode] snippet saved', { title: autoTitle(text) });
+  const context = await buildContext(pre);
+  const result = await persistSnippet(text, language, context);
+  showPageToast(result === 'duplicate' ? 'Already in your KuraCode library' : 'Saved to KuraCode');
 }
 
 /**
@@ -306,7 +369,7 @@ chrome.runtime.onMessage.addListener((message: unknown, _sender, sendResponse) =
       const isNowDisabled = await toggleHostDisabled(targetHost);
       currentSettings = await getInlineSettings();
       if (isNowDisabled) {
-        document.querySelectorAll<HTMLElement>('pre').forEach(removeBlockUI);
+        findCodeBlocks().forEach(removeBlockUI);
       } else {
         scanAndInstrument();
       }
@@ -319,7 +382,7 @@ chrome.runtime.onMessage.addListener((message: unknown, _sender, sendResponse) =
     void (async () => {
       currentSettings = await getInlineSettings();
       if (!isInlineEnabledForHost(currentSettings, location.hostname)) {
-        document.querySelectorAll<HTMLElement>('pre').forEach(removeBlockUI);
+        findCodeBlocks().forEach(removeBlockUI);
       } else {
         scanAndInstrument();
       }
@@ -348,12 +411,12 @@ if (!(window as unknown as { __kuracode?: boolean }).__kuracode) {
     currentSettings = await getInlineSettings();
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', () => {
-        scanAndInstrument();
         startMutationObserver();
+        scanAndInstrument();
       });
     } else {
-      scanAndInstrument();
       startMutationObserver();
+      scanAndInstrument();
     }
   })();
 }

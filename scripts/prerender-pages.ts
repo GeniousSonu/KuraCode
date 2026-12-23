@@ -108,8 +108,29 @@ const pages: PageConfig[] = [
       <div style="display: flex; flex-direction: column; gap: 24px;">
         <section style="background: var(--bg-surface, #14171c); border: 1px solid var(--border-subtle, rgba(255,255,255,0.08)); border-radius: 8px; padding: 24px;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-            <h2 style="font-size: 18px; margin: 0;">v0.3.4 — Visual Redesign, Unified Design System & Resilient Deployment</h2>
+            <h2 style="font-size: 18px; margin: 0;">v0.9.0 — Sync Protocol v2, Security Hardening & Web Editing</h2>
             <span style="font-size: 12px; color: #00b96c; font-weight: 600;">Latest</span>
+          </div>
+          <p style="font-size: 13px; color: var(--text-secondary, #94a3b8); margin: 0 0 12px 0;">December 14, 2026</p>
+          <ul style="margin: 0; padding-left: 20px; font-size: 14px; color: var(--text-secondary, #94a3b8); display: flex; flex-direction: column; gap: 6px;">
+            <li>Incremental Sync v2 protocol with last-writer-wins client timestamps, tombstone deletes, and metadata persistence.</li>
+            <li>Background sync scheduling with MV3 alarms, automatic token refresh, and strict SQL tenant isolation.</li>
+            <li>Automatic local-only protection for snippets containing credentials or API secrets.</li>
+            <li>Web dashboard editing, pinning, workspace rename/restore, accessible dialogs, and WCAG AA contrast.</li>
+          </ul>
+        </section>
+        <section style="background: var(--bg-surface, #14171c); border: 1px solid var(--border-subtle, rgba(255,255,255,0.08)); border-radius: 8px; padding: 24px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <h2 style="font-size: 18px; margin: 0;">v0.8.0 — PostgreSQL Persistence & Sync Diagnostics</h2>
+          </div>
+          <p style="font-size: 13px; color: var(--text-secondary, #94a3b8); margin: 0 0 12px 0;">November 21, 2026</p>
+          <ul style="margin: 0; padding-left: 20px; font-size: 14px; color: var(--text-secondary, #94a3b8); display: flex; flex-direction: column; gap: 6px;">
+            <li>Durable Postgres sync storage, stateless signed device tokens, and Sync Health Diagnostics.</li>
+          </ul>
+        </section>
+        <section style="background: var(--bg-surface, #14171c); border: 1px solid var(--border-subtle, rgba(255,255,255,0.08)); border-radius: 8px; padding: 24px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <h2 style="font-size: 18px; margin: 0;">v0.3.4 — Visual Redesign, Unified Design System & Resilient Deployment</h2>
           </div>
           <p style="font-size: 13px; color: var(--text-secondary, #94a3b8); margin: 0 0 12px 0;">November 11, 2026</p>
           <ul style="margin: 0; padding-left: 20px; font-size: 14px; color: var(--text-secondary, #94a3b8); display: flex; flex-direction: column; gap: 6px;">
@@ -132,7 +153,7 @@ const pages: PageConfig[] = [
       <section style="background: var(--bg-surface, #14171c); border: 1px solid var(--border-subtle, rgba(255,255,255,0.08)); border-radius: 8px; padding: 24px;">
         <h2 style="font-size: 16px; margin: 0 0 12px 0;">Local-First & Explicit Actions Only</h2>
         <p style="margin: 0 0 12px 0; font-size: 14px; color: var(--text-secondary, #94a3b8);">All snippets, tags, and settings remain on your local device. We never listen to or log your clipboard in the background. Zero analytics or advertising scripts are loaded.</p>
-        <p style="margin: 0; font-size: 14px; color: var(--text-secondary, #94a3b8);">Questions? Contact <a href="mailto:talk2sahinur@gmail.com" style="color: #00b96c;">talk2sahinur@gmail.com</a>.</p>
+        <p style="margin: 0; font-size: 14px; color: var(--text-secondary, #94a3b8);">Questions? Contact <a href="mailto:info@wefik.in" style="color: #00b96c;">info@wefik.in</a>.</p>
       </section>
     `,
   },
@@ -158,7 +179,7 @@ const pages: PageConfig[] = [
     body: `
       <section style="background: var(--bg-surface, #14171c); border: 1px solid var(--border-subtle, rgba(255,255,255,0.08)); border-radius: 8px; padding: 24px;">
         <h2 style="font-size: 16px; margin: 0 0 12px 0;">Contact Support</h2>
-        <p style="margin: 0 0 16px 0; font-size: 14px; color: var(--text-secondary, #94a3b8);">Encountered an issue or have a question? Email support directly at <a href="mailto:talk2sahinur@gmail.com" style="color: #00b96c;">talk2sahinur@gmail.com</a>.</p>
+        <p style="margin: 0 0 16px 0; font-size: 14px; color: var(--text-secondary, #94a3b8);">Encountered an issue or have a question? Email support directly at <a href="mailto:info@wefik.in" style="color: #00b96c;">info@wefik.in</a>.</p>
       </section>
     `,
   },
@@ -167,10 +188,10 @@ const pages: PageConfig[] = [
     title: "Browser Permissions Justification",
     badge: "Security",
     subtitle: "Full audit of every permission requested by the KuraCode extension and its exact technical purpose.",
-    description: "Detailed breakdown of storage, contextMenus, activeTab, and clipboardRead permissions.",
+    description: "Detailed breakdown of storage, unlimitedStorage, contextMenus, activeTab, clipboardWrite, alarms, and content script host permissions.",
     body: `
       <section style="background: var(--bg-surface, #14171c); border: 1px solid var(--border-subtle, rgba(255,255,255,0.08)); border-radius: 8px; padding: 24px;">
-        <p style="margin: 0; font-size: 14px; color: var(--text-secondary, #94a3b8);">KuraCode requests only minimal permissions: storage (local snippets), contextMenus (right-click save), activeTab (capture on user gesture), and clipboardRead (paste when clicked).</p>
+        <p style="margin: 0; font-size: 14px; color: var(--text-secondary, #94a3b8);">KuraCode requests only minimal permissions: storage and unlimitedStorage (local snippets), contextMenus (right-click save), activeTab (capture on user gesture), clipboardWrite (copy on click; never reads clipboard in background), alarms (1-minute cloud sync when signed in), and host permissions (to show the inline Save button on code blocks).</p>
       </section>
     `,
   },
@@ -183,7 +204,7 @@ const pages: PageConfig[] = [
     body: `
       <section style="background: var(--bg-surface, #14171c); border: 1px solid var(--border-subtle, rgba(255,255,255,0.08)); border-radius: 8px; padding: 24px;">
         <h2 style="font-size: 16px; margin: 0 0 12px 0;">Reporting Vulnerabilities</h2>
-        <p style="margin: 0; font-size: 14px; color: var(--text-secondary, #94a3b8);">To report a vulnerability responsibly, email <a href="mailto:talk2sahinur@gmail.com" style="color: #00b96c;">talk2sahinur@gmail.com</a>.</p>
+        <p style="margin: 0; font-size: 14px; color: var(--text-secondary, #94a3b8);">To report a vulnerability responsibly, email <a href="mailto:info@wefik.in" style="color: #00b96c;">info@wefik.in</a>.</p>
       </section>
     `,
   },
@@ -218,7 +239,7 @@ const pages: PageConfig[] = [
           <li><strong>Browser Support:</strong> Chromium 114+ (Chrome, Edge, Brave, Opera, Arc) and Firefox 115+.</li>
           <li><strong>Storage Architecture:</strong> 100% local by default; optional cloud sync via PostgreSQL/Supabase with Row-Level Security.</li>
           <li><strong>Privacy Guarantee:</strong> Zero analytics trackers, zero advertising scripts, and zero clipboard logging.</li>
-          <li><strong>Contact:</strong> Direct engineering inquiries to <a href="mailto:talk2sahinur@gmail.com" style="color: #00b96c;">talk2sahinur@gmail.com</a>.</li>
+          <li><strong>Contact:</strong> Direct engineering inquiries to <a href="mailto:info@wefik.in" style="color: #00b96c;">info@wefik.in</a>.</li>
         </ul>
       </section>
     `,
@@ -261,7 +282,7 @@ const pages: PageConfig[] = [
     description: `Release highlights for KuraCode v${version}.`,
     body: `
       <section style="background: var(--bg-surface, #14171c); border: 1px solid var(--border-subtle, rgba(255,255,255,0.08)); border-radius: 8px; padding: 24px;">
-        <p style="margin: 0; font-size: 14px; color: var(--text-secondary, #94a3b8);">Featuring a unified dark design system, Quick Save snippet composer, and enhanced workspace protection.</p>
+        <p style="margin: 0; font-size: 14px; color: var(--text-secondary, #94a3b8);">Featuring Sync Protocol v2, automatic background token refresh, strict credential-safety protection, and web workspace snippet editing &amp; pinning.</p>
       </section>
     `,
   },
@@ -309,7 +330,7 @@ for (const p of pages) {
           "url": "https://app.genioussonu.me",
           "contactPoint": {
             "@type": "ContactPoint",
-            "email": "talk2sahinur@gmail.com",
+            "email": "info@wefik.in",
             "contactType": "technical support",
           },
         },

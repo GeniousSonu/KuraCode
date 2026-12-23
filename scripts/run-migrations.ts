@@ -22,19 +22,27 @@ async function run() {
   }
 
   const password = process.env.SUPABASE_DB_PASSWORD;
+  const explicitDatabaseUrl = process.env.DATABASE_URL?.trim().replace(/^["']|["']$/g, "");
   const projectRef = process.env.SUPABASE_PROJECT_REF || "iirewsgozaaznncczqba";
+  const poolerHost = process.env.SUPABASE_POOLER_HOST || "aws-0-ap-southeast-1.pooler.supabase.com";
 
-  if (!password) {
-    console.error("SUPABASE_DB_PASSWORD is required in environment or .env.local");
+  if (!password && !explicitDatabaseUrl) {
+    console.error("DATABASE_URL or SUPABASE_DB_PASSWORD is required in environment or .env.local");
     process.exit(1);
   }
 
-  // Try direct host first, then pooler hosts if direct is blocked by IPv4/IPv6
+  // Try explicit URL or regional IPv4 pooler first, then direct IPv6 host and fallback poolers
   const connectionStrings = [
-    `postgresql://postgres:${encodeURIComponent(password)}@db.${projectRef}.supabase.co:5432/postgres`,
-    `postgresql://postgres.${projectRef}:${encodeURIComponent(password)}@aws-0-ap-south-1.pooler.supabase.com:6543/postgres`,
-    `postgresql://postgres.${projectRef}:${encodeURIComponent(password)}@aws-0-ap-south-1.pooler.supabase.com:5432/postgres`,
-    `postgresql://postgres.${projectRef}:${encodeURIComponent(password)}@aws-0-us-east-1.pooler.supabase.com:6543/postgres`,
+    ...(explicitDatabaseUrl ? [explicitDatabaseUrl] : []),
+    ...(password
+      ? [
+          `postgresql://postgres.${projectRef}:${encodeURIComponent(password)}@${poolerHost}:6543/postgres`,
+          `postgresql://postgres.${projectRef}:${encodeURIComponent(password)}@${poolerHost}:5432/postgres`,
+          `postgresql://postgres:${encodeURIComponent(password)}@db.${projectRef}.supabase.co:5432/postgres`,
+          `postgresql://postgres.${projectRef}:${encodeURIComponent(password)}@aws-0-ap-south-1.pooler.supabase.com:6543/postgres`,
+          `postgresql://postgres.${projectRef}:${encodeURIComponent(password)}@aws-0-us-east-1.pooler.supabase.com:6543/postgres`,
+        ]
+      : []),
   ];
 
   let client: pg.Client | null = null;
@@ -64,30 +72,25 @@ async function run() {
   }
 
   try {
-    // Check if unified consolidated script exists
+    // The consolidated script (if present) is the baseline: it already covers the
+    // 20261105* migrations. Every later migration runs on top of it, in order.
+    // Later migrations must be idempotent (they are re-applied on every run).
+    const BASELINE_UPTO = "20261105999999";
     const consolidatedScript = path.resolve(process.cwd(), "docs/setup/supabase-run-this.sql");
-    if (fs.existsSync(consolidatedScript)) {
+    const hasConsolidated = fs.existsSync(consolidatedScript);
+    if (hasConsolidated) {
       console.info(`\n==> Executing consolidated schema: docs/setup/supabase-run-this.sql...`);
-      const sql = fs.readFileSync(consolidatedScript, "utf-8");
-      await client.query(sql);
+      await client.query(fs.readFileSync(consolidatedScript, "utf-8"));
       console.info(`✔ Consolidated schema applied cleanly!`);
-    } else {
-      const migrationFiles = [
-        "20261105000001_initial_schema.sql",
-        "20261105000002_rls_policies.sql",
-      ];
-
-      for (const file of migrationFiles) {
-        const filePath = path.resolve(process.cwd(), "supabase/migrations", file);
-        if (!fs.existsSync(filePath)) {
-          console.warn(`Migration file not found: ${filePath}`);
-          continue;
-        }
-        console.info(`\n==> Executing migration: ${file}...`);
-        const sql = fs.readFileSync(filePath, "utf-8");
-        await client.query(sql);
-        console.info(`✔ Migration applied cleanly: ${file}`);
-      }
+    }
+    const migrationFiles = fs
+      .readdirSync(path.resolve(process.cwd(), "supabase/migrations"))
+      .filter((f) => f.endsWith(".sql") && (!hasConsolidated || f > BASELINE_UPTO))
+      .sort();
+    for (const file of migrationFiles) {
+      console.info(`\n==> Executing migration: ${file}...`);
+      await client.query(fs.readFileSync(path.resolve(process.cwd(), "supabase/migrations", file), "utf-8"));
+      console.info(`✔ Migration applied cleanly: ${file}`);
     }
 
     // Verify tables

@@ -1,0 +1,366 @@
+---
+import Page from "../layouts/Page.astro";
+import Icon from "../components/Icon.astro";
+import { DOWNLOADS, PRODUCT_VERSION, CONTACT_EMAIL } from "../lib/site.ts";
+import { readFileSync, statSync, existsSync } from "node:fs";
+import { join } from "node:path";
+
+// Read SHA-256 checksums at build time
+const SUMS_PATH = new URL("../../../../web/public/downloads/SHA256SUMS.txt", import.meta.url).pathname;
+const sumLines = readFileSync(SUMS_PATH, "utf8").trim().split("\n");
+const checksums: Record<string, string> = {};
+for (const line of sumLines) {
+  const parts = line.trim().split(/\s+/);
+  if (parts.length === 2) checksums[parts[1]] = parts[0];
+}
+
+// Read file sizes at build time
+const DL_DIR = new URL("../../public/downloads/", import.meta.url).pathname;
+function fileSize(file: string): string | null {
+  const p = join(DL_DIR, file);
+  if (!existsSync(p)) return null;
+  const bytes = statSync(p).size;
+  return bytes < 1024 * 1024
+    ? `${(bytes / 1024).toFixed(0)} KB`
+    : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
+
+const browsers = DOWNLOADS.map((d) => ({
+  ...d,
+  sha256: checksums[d.file] ?? null,
+  size: fileSize(d.file),
+}));
+---
+
+<Page
+  title="Download KuraCode for Chrome, Edge and Firefox"
+  description="Download KuraCode for Chrome, Edge, or Firefox. Get the zip, load it unpacked, and save code from any web page."
+  path="/download"
+  heading="Download KuraCode"
+  lead="Install the extension in developer mode — no store account needed."
+  crumb="Download"
+>
+
+  <!-- browser-detect: add class to highlight the visitor's browser card -->
+  <script>
+    const ua = navigator.userAgent;
+    const browser = /Edg\//.test(ua) ? "edge" : /Firefox\//.test(ua) ? "firefox" : "chrome";
+    const card = document.querySelector(`[data-browser="${browser}"]`);
+    if (card) {
+      card.classList.add("current-browser");
+      const badge = card.querySelector(".browser-badge");
+      if (badge) badge.removeAttribute("hidden");
+    }
+  </script>
+
+  <section aria-labelledby="dl-heading">
+    <h2 id="dl-heading" class="visually-hidden">Download packages</h2>
+    <div class="card-grid">
+      {browsers.map((d) => (
+        <article class="card dl-card" data-browser={d.browser}>
+          <header class="dl-card-head">
+            <div class="dl-title">
+              <span class="chip chip-brand browser-badge" hidden aria-label="Your browser">Your browser</span>
+              <h3>{d.label}</h3>
+              <p class="muted">Version {d.minVersion}+</p>
+            </div>
+            <a
+              class="btn btn-primary"
+              href={d.href}
+              download={d.file}
+              aria-label={`Download for ${d.label}`}
+            >
+              <Icon name="download" size={18} aria-hidden="true" />
+              Download for {d.label}
+            </a>
+          </header>
+
+          <dl class="dl-meta">
+            <div>
+              <dt>File</dt>
+              <dd><code>{d.file}</code></dd>
+            </div>
+            {d.size && (
+              <div>
+                <dt>Size</dt>
+                <dd>{d.size}</dd>
+              </div>
+            )}
+            {d.sha256 && (
+              <div class="sha-row">
+                <dt>SHA-256</dt>
+                <dd><code class="sha">{d.sha256}</code></dd>
+              </div>
+            )}
+          </dl>
+
+          <div class="steps-block">
+            <h4>Install steps</h4>
+            {d.browser === "firefox" ? (
+              <ol>
+                <li>Unzip the downloaded file.</li>
+                <li>Open <code>about:debugging#/runtime/this-firefox</code> in Firefox.</li>
+                <li>Click <strong>Load Temporary Add-on…</strong></li>
+                <li>Select the zip file (or any file inside the unzipped folder).</li>
+              </ol>
+              <p class="note">Firefox removes temporary add-ons when it restarts. The extension will need to be reloaded each session until the AMO listing is published.</p>
+            ) : (
+              <ol>
+                <li>Unzip the downloaded file.</li>
+                <li>Open <code>{d.browser === "edge" ? "edge://extensions" : "chrome://extensions"}</code> in your browser.</li>
+                <li>Turn on <strong>Developer mode</strong> (toggle in the top-right corner).</li>
+                <li>Click <strong>Load unpacked</strong>.</li>
+                <li>Select the unzipped folder.</li>
+              </ol>
+            )}
+          </div>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section class="verify-section" aria-labelledby="verify-heading">
+    <h2 id="verify-heading">Verify the checksum</h2>
+    <p class="muted">Confirm the download was not tampered with by comparing its SHA-256 hash to the value above.</p>
+    <div class="verify-blocks">
+      <div>
+        <h3>macOS / Linux</h3>
+        <pre tabindex="0"><code>shasum -a 256 kuracode-chrome-{PRODUCT_VERSION}.zip
+# or
+sha256sum kuracode-chrome-{PRODUCT_VERSION}.zip</code></pre>
+      </div>
+      <div>
+        <h3>Windows (PowerShell)</h3>
+        <pre tabindex="0"><code>Get-FileHash kuracode-chrome-{PRODUCT_VERSION}.zip -Algorithm SHA256</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="store-section" aria-labelledby="store-heading">
+    <h2 id="store-heading">Store listings</h2>
+    <p class="muted">Store listings for the Chrome Web Store, Edge Add-ons, and Firefox AMO are not published yet. Until then, use the developer-mode install steps above.</p>
+  </section>
+
+  <section class="next-section" aria-labelledby="next-heading">
+    <h2 id="next-heading">After installing</h2>
+    <ul class="next-list">
+      <li>
+        <Icon name="pin" size={18} aria-hidden="true" />
+        <div>
+          <strong>Pin the extension</strong>
+          <p class="muted">Click the puzzle icon in your browser toolbar and pin KuraCode for quick access.</p>
+        </div>
+      </li>
+      <li>
+        <Icon name="code" size={18} aria-hidden="true" />
+        <div>
+          <strong>Try it on <a href="/demo">the demo page</a></strong>
+          <p class="muted">Highlight a code block and press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> (or <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> on Mac) to save it.</p>
+        </div>
+      </li>
+      <li>
+        <Icon name="book" size={18} aria-hidden="true" />
+        <div>
+          <strong>Read the <a href="/docs">docs</a></strong>
+          <p class="muted">Learn how to organize snippets, use workspaces, and sync across devices.</p>
+        </div>
+      </li>
+    </ul>
+  </section>
+
+</Page>
+
+<style>
+  .card-grid {
+    display: grid;
+    gap: 1.5rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+    margin-bottom: 3rem;
+  }
+
+  .dl-card {
+    padding: 1.5rem;
+    display: grid;
+    gap: 1.25rem;
+  }
+
+  .dl-card.current-browser {
+    border-color: var(--brand-line);
+    background: linear-gradient(180deg, rgba(0,185,108,0.06), transparent 50%), var(--surface);
+  }
+
+  .dl-card-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .dl-title {
+    display: grid;
+    gap: 0.25rem;
+  }
+
+  .dl-title h3 {
+    font-size: var(--step-1);
+  }
+
+  .dl-meta {
+    display: grid;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+  }
+
+  .dl-meta div {
+    display: flex;
+    gap: 0.75rem;
+  }
+
+  .dl-meta dt {
+    color: var(--text-3);
+    min-width: 4rem;
+    flex: none;
+  }
+
+  .dl-meta dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .sha-row dd {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .sha {
+    font-size: 0.75rem;
+    word-break: break-all;
+    color: var(--text-2);
+  }
+
+  .steps-block h4 {
+    font-size: 0.85rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-family: var(--font-mono);
+    color: var(--text-3);
+    margin-bottom: 0.75rem;
+  }
+
+  .steps-block ol {
+    margin: 0;
+    padding-left: 1.25rem;
+    display: grid;
+    gap: 0.4rem;
+    font-size: 0.93rem;
+    color: var(--text-2);
+  }
+
+  .steps-block code {
+    font-size: 0.85em;
+    padding: 0.1em 0.35em;
+    border-radius: 4px;
+    background: var(--surface-2);
+    color: var(--text);
+  }
+
+  .note {
+    margin-top: 0.75rem;
+    font-size: 0.85rem;
+    color: var(--text-3);
+    padding: 0.6rem 0.9rem;
+    border-left: 2px solid var(--line-strong);
+  }
+
+  .verify-section,
+  .store-section,
+  .next-section {
+    margin-top: 3rem;
+    padding-top: 2.5rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .verify-section h2,
+  .store-section h2,
+  .next-section h2 {
+    font-size: var(--step-2);
+    margin-bottom: 0.75rem;
+  }
+
+  .verify-blocks {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+    margin-top: 1.25rem;
+  }
+
+  .verify-blocks h3 {
+    font-size: 0.85rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    font-family: var(--font-mono);
+    color: var(--text-3);
+    margin-bottom: 0.5rem;
+  }
+
+  .verify-blocks pre {
+    background: var(--code-bg);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 0.9rem 1rem;
+    font-size: 0.82rem;
+    overflow-x: auto;
+    white-space: pre;
+    margin: 0;
+  }
+
+  .verify-blocks code {
+    font-family: var(--font-mono);
+    color: var(--text-2);
+  }
+
+  .store-section .muted {
+    margin-top: 0.4rem;
+  }
+
+  .next-list {
+    list-style: none;
+    margin: 1.25rem 0 0;
+    padding: 0;
+    display: grid;
+    gap: 1.25rem;
+  }
+
+  .next-list li {
+    display: flex;
+    gap: 1rem;
+    align-items: flex-start;
+  }
+
+  .next-list svg {
+    color: var(--brand);
+    margin-top: 0.1em;
+    flex: none;
+  }
+
+  .next-list strong {
+    display: block;
+    margin-bottom: 0.2rem;
+  }
+
+  .next-list a {
+    color: var(--brand-light);
+    text-underline-offset: 3px;
+  }
+
+  @media (max-width: 480px) {
+    .dl-card-head {
+      flex-direction: column;
+    }
+    .dl-card-head .btn {
+      width: 100%;
+    }
+  }
+</style>

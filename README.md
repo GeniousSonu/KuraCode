@@ -1,4 +1,4 @@
-# KuraCode — Code Snippet Capture & Collaboration
+# KuraCode — Code Snippet Capture & Collaboration tool.
 
 [![CI Quality Gate](https://github.com/GeniousSonu/KuraCode/actions/workflows/ci.yml/badge.svg)](https://github.com/GeniousSonu/KuraCode/actions/workflows/ci.yml)
 [![Latest Release](https://img.shields.io/github/v/release/GeniousSonu/KuraCode?color=00b96c)](https://github.com/GeniousSonu/KuraCode/releases/latest)
@@ -67,6 +67,13 @@ viewer once the backend ships.
 | `src/styles/tokens.css` | Design tokens (§6 of UI spec) |
 | `src/App.tsx`           | Library dashboard UI          |
 | `src/main.tsx`          | Entry                         |
+
+### `packages/home` — product homepage (kuracode.wefik.world)
+
+Static Astro site with every public page: home, download, docs, compare, changelog,
+privacy, terms, permissions, security and support. Needs Node 24. See
+[`packages/home/README.md`](packages/home/README.md) for commands, tests and the
+Vercel/DNS setup (`pnpm dev:home`, `pnpm build:home`, `pnpm test:home`).
 
 ## Run it in 5 minutes
 

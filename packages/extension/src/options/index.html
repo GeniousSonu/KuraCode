@@ -326,22 +326,18 @@
         <h2 class="kura-section-title">Privacy & Security</h2>
         <div class="kura-setting-row">
           <div class="kura-setting-info">
-            <span class="kura-setting-label">On-Device Secret Scanning</span>
-            <span class="kura-setting-desc">Warn before saving snippets containing API keys, private tokens, or credentials</span>
+            <span class="kura-setting-label">On-Device Secret Detection</span>
+            <span class="kura-setting-desc">Always on. Snippets that look like they contain API keys, tokens, or passwords stay on this device and are never synced.</span>
           </div>
-          <label class="kura-switch">
-            <input type="checkbox" id="setting-secret-scan" checked />
-            <span class="kura-slider"></span>
-          </label>
         </div>
 
         <div class="kura-setting-row">
           <div class="kura-setting-info">
-            <span class="kura-setting-label">Strip Sensitive URL Parameters</span>
-            <span class="kura-setting-desc">Omit auth tokens and tracking query parameters from source URLs</span>
+            <span class="kura-setting-label" id="label-omit-source">Don't Save Page URL or Title</span>
+            <span class="kura-setting-desc">New captures keep only the site name, not the page address or title</span>
           </div>
           <label class="kura-switch">
-            <input type="checkbox" id="setting-strip-urls" checked />
+            <input type="checkbox" id="setting-omit-source" aria-labelledby="label-omit-source" />
             <span class="kura-slider"></span>
           </label>
         </div>
@@ -361,7 +357,7 @@
         <div class="kura-setting-row">
           <div class="kura-setting-info">
             <span class="kura-setting-label">Sync Health & Diagnostics</span>
-            <span class="kura-setting-desc" id="sync-diagnostics-summary">Monitors end-to-end sync checkpoints (C1–C12) and cloud connectivity</span>
+            <span class="kura-setting-desc" id="sync-diagnostics-summary">Sync status and a content-free report you can share with support</span>
           </div>
           <button type="button" class="kura-btn" id="btn-copy-sync-diagnostics">Copy Sync Diagnostics</button>
         </div>

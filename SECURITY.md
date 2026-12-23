@@ -17,7 +17,7 @@ We take the security of KuraCode very seriously. If you believe you have discove
 Please report vulnerabilities directly and privately:
 
 **Email Security:**  
-Send an email to: `talk2sahinur@gmail.com` with:
+Send an email to: `info@wefik.in` with:
 - Description of the potential vulnerability
 - Step-by-step reproduction instructions or proof of concept (PoC)
 - Affected browser, extension version, and operating system

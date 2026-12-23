@@ -1,0 +1,160 @@
+---
+import Page from "../layouts/Page.astro";
+
+const jsCode = `function greet(name) {
+  const message = \`Hello, \${name}!\`;
+  console.log(message);
+  return message;
+}
+
+greet("KuraCode Developer");`;
+
+const pyCode = `1  def fibonacci(n: int) -> int:
+2      a, b = 0, 1
+3      for _ in range(n):
+4          a, b = b, a + b
+5      return a
+6
+7  print([fibonacci(i) for i in range(10)])`;
+
+const sqlCode = `$ SELECT u.id, u.email, COUNT(s.id) AS snippet_count
+$ FROM users u
+$ LEFT JOIN snippets s ON s.user_id = u.id
+$ GROUP BY u.id, u.email
+$ ORDER BY snippet_count DESC;`;
+
+const bashCode = `#!/usr/bin/env bash
+set -euo pipefail
+
+# Deploy the verified bundle
+echo "Deploying verified bundle..."
+pnpm build && pnpm verify`;
+---
+
+<Page
+  title="Try KuraCode on sample code blocks"
+  description="Practice capturing code with KuraCode. Real code blocks in JavaScript, Python, SQL and Bash — hover, select, or right-click to save."
+  path="/demo"
+  heading="Snippet capture playground"
+  lead="These code blocks are instrumented by the extension. Try each capture method and see how KuraCode strips line numbers and shell prompts before saving."
+  crumb="Demo"
+>
+  <div class="demo-info card">
+    <p>
+      Three ways to capture a snippet:
+    </p>
+    <ol>
+      <li><strong>Hover</strong> over a code block — a "Save" button appears at the top-right corner.</li>
+      <li><strong>Select text</strong> inside any code block, then press <kbd>Ctrl+Shift+S</kbd> (Windows / Linux) or <kbd>Cmd+Shift+S</kbd> (macOS).</li>
+      <li><strong>Right-click</strong> a selection inside a code block and choose "Save selection to KuraCode".</li>
+    </ol>
+    <p class="muted">
+      The extension cleans the captured text before saving — line-number gutters and shell <code>$</code> prompts are removed automatically.
+    </p>
+  </div>
+
+  <div class="blocks">
+
+    <section class="block-section" aria-labelledby="label-js">
+      <header class="block-head">
+        <span id="label-js" class="block-label">JavaScript — clean block</span>
+        <span class="block-lang">javascript</span>
+      </header>
+      <p class="block-desc">A plain function with no noise. KuraCode saves it as-is.</p>
+      <pre tabindex="0"><code set:text={jsCode}></code></pre>
+    </section>
+
+    <section class="block-section" aria-labelledby="label-py">
+      <header class="block-head">
+        <span id="label-py" class="block-label">Python — line-number gutters</span>
+        <span class="block-lang">python</span>
+      </header>
+      <p class="block-desc">The leading line-number gutter is stripped before the snippet is saved.</p>
+      <pre tabindex="0"><code set:text={pyCode}></code></pre>
+    </section>
+
+    <section class="block-section" aria-labelledby="label-sql">
+      <header class="block-head">
+        <span id="label-sql" class="block-label">SQL — shell prompt prefix</span>
+        <span class="block-lang">sql</span>
+      </header>
+      <p class="block-desc">Lines prefixed with <code>$</code> are cleaned so only the SQL remains.</p>
+      <pre tabindex="0"><code set:text={sqlCode}></code></pre>
+    </section>
+
+    <section class="block-section" aria-labelledby="label-bash">
+      <header class="block-head">
+        <span id="label-bash" class="block-label">Bash — shebang script</span>
+        <span class="block-lang">bash</span>
+      </header>
+      <p class="block-desc">A script with a shebang line. Shell comments are preserved — they carry intent, not noise.</p>
+      <pre tabindex="0"><code set:text={bashCode}></code></pre>
+    </section>
+
+  </div>
+</Page>
+
+<style>
+  .demo-info {
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 2rem;
+    font-size: 0.95rem;
+    color: var(--text-2);
+  }
+  .demo-info p + p { margin-top: 0.75rem; }
+  .demo-info ol {
+    margin: 0.6rem 0;
+    padding-left: 1.4rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+  .demo-info strong { color: var(--text); }
+  .demo-info code { font-size: 0.88em; padding: 0.1em 0.35em; border-radius: 4px; background: var(--surface-2); color: var(--text); }
+
+  .blocks { display: flex; flex-direction: column; gap: 1.75rem; }
+
+  .block-section {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: var(--surface);
+  }
+  .block-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.6rem 1rem;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface-2);
+    gap: 0.5rem;
+  }
+  .block-label {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .block-lang {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--brand-light);
+  }
+  .block-desc {
+    padding: 0.6rem 1rem 0;
+    font-size: 0.85rem;
+    color: var(--text-3);
+  }
+  .block-desc code { font-size: 0.88em; padding: 0.1em 0.3em; border-radius: 3px; background: var(--surface-2); color: var(--text-2); }
+
+  pre {
+    margin: 0;
+    padding: 1rem;
+    background: var(--code-bg);
+    overflow-x: auto;
+    font-family: var(--font-mono);
+    font-size: 0.88rem;
+    line-height: 1.6;
+    color: var(--text);
+  }
+  code { font-family: var(--font-mono); }
+</style>

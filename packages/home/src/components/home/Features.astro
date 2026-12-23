@@ -1,0 +1,48 @@
+---
+import Icon, { type IconName } from "../Icon.astro";
+
+const FEATURES: { icon: IconName; title: string; body: string; wide?: boolean }[] = [
+  { icon: "pin", title: "A Save button on code blocks", wide: true,
+    body: "On docs, AI chat answers, READMEs and Q&A threads. Show it on hover, always, or never, and switch it off for any single site." },
+  { icon: "keyboard", title: "Shortcut and right-click", body: "Ctrl+Shift+S (⌘⇧S), or right-click any selection." },
+  { icon: "code", title: "Cleaned on save", body: "Line numbers and $ or > shell prompts removed. Indentation kept." },
+  { icon: "hash", title: "Language detected", body: "Every snippet is labelled for you." },
+  { icon: "link", title: "Source kept", body: "URL, page title, site, nearest heading and time." },
+  { icon: "search", title: "Search everything", wide: true, body: "Titles, code, language, sites and tags. Open KuraCode, press / and start typing." },
+  { icon: "layers", title: "Groups, pins, workspaces", body: "Organize by project. Keep work and personal apart." },
+  { icon: "copy", title: "Duplicates caught", body: "Saving the same code twice in a workspace is flagged instead of stored twice." },
+  { icon: "trash", title: "A forgiving trash", body: "Deleted snippets wait in Trash for 30 days by default." },
+  { icon: "export", title: "Export any time", body: "Any workspace to JSON or Markdown." },
+  { icon: "lock", title: "Credentials stay local", wide: true, body: "Snippets that look like keys or tokens are kept on the device and never synced." },
+  { icon: "sync", title: "Optional sync", wide: true, body: "Sign in with Google or GitHub to share one library across your browsers. Skip it and nothing leaves the device." },
+];
+---
+<section id="features" class="section features">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow" data-reveal>Features</p>
+      <h2 data-reveal>Everything a snippet library needs, in the browser where you find code.</h2>
+    </div>
+    <ul class="grid" data-stagger>
+      {FEATURES.map((f) => (
+        <li class:list={["card", "feature", { wide: f.wide }]}>
+          <span class="icon"><Icon name={f.icon} size={20} /></span>
+          <h3>{f.title}</h3>
+          <p>{f.body}</p>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+
+<style>
+  .features { border-top: 1px solid var(--line); }
+  .grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); }
+  @media (min-width: 900px) { .grid { grid-template-columns: repeat(4, 1fr); } .wide { grid-column: span 2; } }
+  .feature { padding: 1.4rem; display: grid; gap: 0.6rem; align-content: start; transition: border-color 0.25s, transform 0.25s var(--ease-out); }
+  .feature:hover { border-color: var(--line-strong); transform: translateY(-2px); }
+  .icon { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 10px; color: var(--brand-light); background: var(--brand-tint); border: 1px solid var(--brand-line); margin-bottom: 0.4rem; }
+  .feature h3 { font-size: 1.05rem; }
+  .feature p { color: var(--text-2); font-size: 0.94rem; }
+  .wide { background: radial-gradient(120% 140% at 100% 0%, rgba(0, 185, 108, 0.09), transparent 55%), var(--surface); }
+</style>

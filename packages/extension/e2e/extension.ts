@@ -9,9 +9,10 @@ export const test = base.extend<{
   browser: BrowserContext;
 }>({
   browser: async ({}, use) => {
-    // CHROME_PATH lets CI / sandboxes point at an already-installed Chromium
-    // instead of Playwright's own download.
-    const executablePath = process.env.CHROME_PATH || undefined;
+    // Optional: reuse an already-installed Chromium instead of the version
+    // Playwright pins. `channel` is dropped when a path is given, because
+    // passing both makes Playwright resolve the channel and ignore the path.
+    const executablePath = process.env.KURA_E2E_CHROMIUM || process.env.CHROME_PATH;
     const browser = await chromium.launchPersistentContext("", {
       ...(executablePath ? { executablePath } : { channel: "chromium" }),
       headless: false,

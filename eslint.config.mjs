@@ -11,6 +11,7 @@ export default tseslint.config(
       "**/.output/**",
       "**/node_modules/**",
       "**/.cache/**",
+      "**/.astro/**",
       "**/*.map",
       "**/.agents/**",
       "**/.private*",
@@ -46,7 +47,7 @@ export default tseslint.config(
   },
   {
     // Build plumbing and e2e tooling run under Node.
-    files: ["**/build.mjs", "**/scripts/**/*.{ts,mjs}", "**/e2e/**/*.{mjs,ts}"],
+    files: ["**/build.mjs", "**/scripts/**/*.{ts,mjs}", "**/e2e/**/*.{mjs,ts}", "**/astro.config.mjs"],
     languageOptions: {
       globals: globals.node,
     },

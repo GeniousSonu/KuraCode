@@ -1,0 +1,51 @@
+---
+import Icon from "../Icon.astro";
+const COLUMNS = [
+  { icon: "lock" as const, title: "On this device", tone: "brand",
+    items: ["Every snippet and its source details", "Your groups, pins, workspaces and trash", "Snippets that look like credentials, always", "Works offline, with no account"] },
+  { icon: "sync" as const, title: "Only after you sign in", tone: "neutral",
+    items: ["Your snippets sync to KuraCode's cloud", "Your other signed-in browsers get them", "Sign out any time; your local copies stay"] },
+  { icon: "eyeoff" as const, title: "Never", tone: "warn",
+    items: ["Reading your clipboard in the background", "Tracking or analytics in the extension", "Syncing snippets flagged as credentials", "Selling, renting or trading your code or data"] },
+];
+---
+<section id="privacy" class="section privacy">
+  <div class="container">
+    <div class="section-head center">
+      <p class="eyebrow" data-reveal>Privacy</p>
+      <h2 data-reveal>Local-first, by default.</h2>
+      <p class="lead" data-reveal>KuraCode saves only what you choose to save, and keeps it on your device unless you sign in.</p>
+    </div>
+    <div class="cols" data-stagger>
+      {COLUMNS.map((c) => (
+        <div class={`card col ${c.tone}`}>
+          <div class="col-head"><Icon name={c.icon} size={20} /><h3>{c.title}</h3></div>
+          <ul>{c.items.map((i) => <li>{i}</li>)}</ul>
+        </div>
+      ))}
+    </div>
+    <p class="links" data-reveal>
+      <a href="/privacy">Read the privacy policy</a>
+      <a href="/permissions">See every browser permission and why it's needed</a>
+    </p>
+  </div>
+</section>
+
+<style>
+  .privacy { border-top: 1px solid var(--line); background: linear-gradient(180deg, transparent, rgba(0, 185, 108, 0.035) 50%, transparent); }
+  .cols { display: grid; gap: 1rem; }
+  @media (min-width: 860px) { .cols { grid-template-columns: repeat(3, 1fr); } }
+  .col { padding: 1.5rem; }
+  .col-head { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 1rem; }
+  .brand .col-head { color: var(--brand-light); }
+  .neutral .col-head { color: var(--text); }
+  .warn .col-head { color: var(--action); }
+  .col-head h3 { color: var(--text); }
+  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.7rem; }
+  li { position: relative; padding-left: 1.2rem; color: var(--text-2); font-size: 0.95rem; }
+  li::before { content: ""; position: absolute; left: 0; top: 0.62em; width: 6px; height: 6px; border-radius: 2px; background: currentColor; opacity: 0.6; }
+  .brand li::before { background: var(--brand); opacity: 1; }
+  .warn li::before { background: var(--action); opacity: 1; }
+  .links { display: flex; flex-wrap: wrap; gap: 0.75rem 2rem; justify-content: center; margin-top: 2rem; }
+  .links a { color: var(--brand-light); text-underline-offset: 4px; }
+</style>

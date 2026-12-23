@@ -10,40 +10,10 @@ import {
   saveInlineSettings,
   type InlineButtonMode,
 } from "../shared/inline-settings";
-
-interface KuraSettings {
-  wrapLines: boolean;
-  tabSize: number;
-  lineNumbers: boolean;
-  secretScan: boolean;
-  stripUrls: boolean;
-}
-
-const SETTINGS_KEY = "kuracode.settings.v1";
-
-const DEFAULT_SETTINGS: KuraSettings = {
-  wrapLines: true,
-  tabSize: 2,
-  lineNumbers: false,
-  secretScan: true,
-  stripUrls: true,
-};
-
-async function getStoredSettings(): Promise<KuraSettings> {
-  if (typeof chrome === "undefined" || !chrome.storage?.local) {
-    return DEFAULT_SETTINGS;
-  }
-  const data = (await chrome.storage.local.get(SETTINGS_KEY)) as Record<string, unknown>;
-  const raw = data[SETTINGS_KEY] as Partial<KuraSettings> | undefined;
-  return { ...DEFAULT_SETTINGS, ...raw };
-}
+import { getSettings, saveSettings, type KuraSettings } from "../shared/settings";
 
 async function saveStoredSettings(patch: Partial<KuraSettings>): Promise<void> {
-  const cur = await getStoredSettings();
-  const next = { ...cur, ...patch };
-  if (typeof chrome !== "undefined" && chrome.storage?.local) {
-    await chrome.storage.local.set({ [SETTINGS_KEY]: next });
-  }
+  await saveSettings(patch);
   showToast("Settings saved");
 }
 
@@ -56,13 +26,12 @@ function showToast(msg: string): void {
 }
 
 document.addEventListener("DOMContentLoaded", async () => {
-  const settings = await getStoredSettings();
+  const settings = await getSettings();
 
   const wrapCheck = document.getElementById("setting-wrap") as HTMLInputElement | null;
   const tabSelect = document.getElementById("setting-tab-size") as HTMLSelectElement | null;
   const lineNumbersCheck = document.getElementById("setting-line-numbers") as HTMLInputElement | null;
-  const secretScanCheck = document.getElementById("setting-secret-scan") as HTMLInputElement | null;
-  const stripUrlsCheck = document.getElementById("setting-strip-urls") as HTMLInputElement | null;
+  const omitSourceCheck = document.getElementById("setting-omit-source") as HTMLInputElement | null;
 
   if (wrapCheck) {
     wrapCheck.checked = settings.wrapLines;
@@ -79,14 +48,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     lineNumbersCheck.addEventListener("change", () => saveStoredSettings({ lineNumbers: lineNumbersCheck.checked }));
   }
 
-  if (secretScanCheck) {
-    secretScanCheck.checked = settings.secretScan;
-    secretScanCheck.addEventListener("change", () => saveStoredSettings({ secretScan: secretScanCheck.checked }));
-  }
-
-  if (stripUrlsCheck) {
-    stripUrlsCheck.checked = settings.stripUrls;
-    stripUrlsCheck.addEventListener("change", () => saveStoredSettings({ stripUrls: stripUrlsCheck.checked }));
+  if (omitSourceCheck) {
+    omitSourceCheck.checked = settings.omitSourcePage;
+    omitSourceCheck.addEventListener("change", () => saveStoredSettings({ omitSourcePage: omitSourceCheck.checked }));
   }
 
   // Inline Capture Settings
@@ -217,8 +181,10 @@ document.addEventListener("DOMContentLoaded", async () => {
   // Initial diagnostics summary
   getSyncDiagnostics().then((diag) => {
     if (syncSummaryDesc) {
-      const stateBadge = diag.state === "synced" ? "✓ Synced" : diag.state === "syncing" ? "⟳ Syncing" : diag.state === "local_only" ? "○ Local Only" : "✗ Error";
-      syncSummaryDesc.textContent = `Status: ${stateBadge} · Host: ${diag.apiBase || getAppUrls().apiBaseUrl} · Checkpoints: C1..C12 active`;
+      const stateBadge = ({ synced: "✓ Synced", syncing: "⟳ Syncing", local_only: "○ Local only", offline: "○ Offline" } as Record<string, string>)[diag.state] ?? "✗ Error";
+      const last = diag.lastSyncedAt ? new Date(diag.lastSyncedAt).toLocaleString() : "never";
+      const kept = diag.localOnlySnippetCount ? ` · ${diag.localOnlySnippetCount} kept on this device (possible secrets)` : "";
+      syncSummaryDesc.textContent = `${stateBadge} · Last sync: ${last}${kept}${diag.lastError ? ` · ${diag.lastError}` : ""}`;
     }
   }).catch(() => {});
 
@@ -245,7 +211,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   // Export Diagnostics (sanitized, 0 code)
   document.getElementById("btn-export-diagnostics")?.addEventListener("click", async () => {
     const snippets = await listAllSnippets();
-    const manifest = chrome.runtime?.getManifest ? chrome.runtime.getManifest() : { version: "0.8.0" };
+    const manifest = chrome.runtime?.getManifest ? chrome.runtime.getManifest() : { version: "0.9.1" };
     const bundle = {
       app: "KuraCode",
       version: manifest.version,

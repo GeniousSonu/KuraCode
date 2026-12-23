@@ -1,0 +1,130 @@
+---
+/** Illustrations for the "How it works" steps. Decorative: the step text carries the meaning. */
+import Icon from "../Icon.astro";
+import LogoMark from "../LogoMark.astro";
+interface Props { kind: "save" | "shortcut" | "clean" | "context" | "find" | "sync" }
+const { kind } = Astro.props;
+---
+<div class={`vis vis-${kind}`} aria-hidden="true">
+  {kind === "save" && (
+    <div class="codeblock">
+      <div class="cb-head"><span>example.ts</span><span class="host-copy"><Icon name="copy" size={13} />Copy</span><span class="kura-save"><Icon name="pin" size={13} />Save</span></div>
+      <pre>{`export function slugify(s: string) {
+  return s
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-");
+}`}</pre>
+      <p class="hint">Placed beside the page's own copy button, never on top of it.</p>
+    </div>
+  )}
+  {kind === "shortcut" && (
+    <div class="shortcut">
+      <p class="sel-line">Run <mark>docker compose up -d --build</mark> to start the stack.</p>
+      <div class="keys"><kbd>Ctrl</kbd><span>+</span><kbd>Shift</kbd><span>+</span><kbd>S</kbd><em>or</em><kbd>⌘</kbd><kbd>⇧</kbd><kbd>S</kbd></div>
+      <div class="ctx-menu">
+        <span>Copy</span><span>Search the web</span><span class="on"><LogoMark size={14} />Save selection to KuraCode</span><span>Inspect</span>
+      </div>
+    </div>
+  )}
+  {kind === "clean" && (
+    <div class="clean" data-clean>
+      <div class="pane before">
+        <p class="label">Copied from the page</p>
+        <pre><span class="g" data-gutter>1</span><span class="p" data-prompt>$ </span>npm install lenis{"\n"}<span class="g" data-gutter>2</span><span class="p" data-prompt>$ </span>npm run build{"\n"}<span class="g" data-gutter>3</span><span class="p" data-prompt>&gt; </span>node server.js</pre>
+      </div>
+      <div class="arrow"><Icon name="arrow" size={18} /></div>
+      <div class="pane after">
+        <p class="label">Saved by KuraCode <span class="lang">Shell</span></p>
+        <pre>npm install lenis{"\n"}npm run build{"\n"}node server.js</pre>
+      </div>
+    </div>
+  )}
+  {kind === "context" && (
+    <div class="ctx-card">
+      <div class="ctx-title"><b>slugify(s)</b><span class="lang">TypeScript</span></div>
+      <dl>
+        <div><dt><Icon name="link" size={14} />Source</dt><dd>docs.example.dev/strings/slugs</dd></div>
+        <div><dt><Icon name="book" size={14} />Page</dt><dd>String helpers · Example Docs</dd></div>
+        <div><dt><Icon name="hash" size={14} />Section</dt><dd>Making URL-safe slugs</dd></div>
+        <div><dt><Icon name="globe" size={14} />Site</dt><dd>docs.example.dev</dd></div>
+        <div><dt><Icon name="pin" size={14} />Saved</dt><dd>Today, 10:42</dd></div>
+      </dl>
+    </div>
+  )}
+  {kind === "find" && (
+    <div class="finder">
+      <div class="search"><Icon name="search" size={15} /><span class="q" data-typed>slug</span><span class="caret"></span><kbd>/</kbd></div>
+      <div class="filters"><span class="on">All</span><span>Code</span><span>Text</span><span>Pinned</span></div>
+      <div class="hit"><b><mark>slug</mark>ify(s)</b><span>TypeScript · docs.example.dev</span></div>
+      <div class="hit"><b>Rails <mark>slug</mark> column</b><span>Ruby · stackoverflow.com</span></div>
+      <div class="hit dim"><b>debounce helper</b><span>JavaScript · developer.mozilla.org</span></div>
+    </div>
+  )}
+  {kind === "sync" && (
+    <div class="syncer">
+      <div class="device"><Icon name="panel" size={18} /><b>Chrome · laptop</b><span>Up to date</span></div>
+      <div class="link"><Icon name="sync" size={18} /><span>Signed in with GitHub</span></div>
+      <div class="device"><Icon name="panel" size={18} /><b>Firefox · desktop</b><span>Up to date</span></div>
+      <div class="local"><Icon name="lock" size={15} /><span><b>GITHUB_TOKEN=ghp_…</b> looks like a credential. Kept on this device.</span></div>
+    </div>
+  )}
+</div>
+
+<style>
+  .vis { font-size: 0.85rem; color: var(--text-2); }
+  pre { margin: 0; font-size: 0.8rem; line-height: 1.7; color: #d7dde6; white-space: pre; overflow: hidden; }
+  .lang { padding: 1px 8px; border-radius: 999px; border: 1px solid var(--brand-line); color: var(--brand-light); font-size: 0.7rem; font-family: var(--font-sans); }
+  .codeblock { border-radius: 12px; background: var(--code-bg); border: 1px solid var(--line-strong); overflow: hidden; }
+  .cb-head { display: flex; align-items: center; gap: 0.5rem; padding: 0.55rem 0.8rem; border-bottom: 1px solid var(--line); font: 0.75rem var(--font-mono); }
+  .cb-head span:first-child { margin-right: auto; color: var(--text-3); }
+  .host-copy, .kura-save { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.2rem 0.55rem; border-radius: 6px; font: 500 0.74rem var(--font-sans); }
+  .host-copy { border: 1px solid var(--line-strong); color: var(--text-2); }
+  .kura-save { border: 1px solid var(--brand-line); color: var(--brand-light); background: var(--brand-tint); box-shadow: 0 0 0 4px rgba(0, 185, 108, 0.12); }
+  .codeblock pre { padding: 1rem; }
+  .hint { padding: 0 1rem 0.9rem; font-size: 0.78rem; color: var(--text-3); }
+  .shortcut { display: grid; gap: 1rem; padding: 1.2rem; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--surface); }
+  .sel-line { color: var(--text); }
+  mark { background: rgba(0, 185, 108, 0.3); color: var(--text); border-radius: 3px; padding: 0 2px; }
+  .sel-line mark { font-family: var(--font-mono); font-size: 0.82rem; }
+  .keys { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
+  .keys em { font-style: normal; color: var(--text-3); margin-inline: 0.4rem; }
+  .ctx-menu { display: grid; width: min(100%, 260px); padding: 0.35rem; border-radius: 9px; background: #1f242c; border: 1px solid var(--line-strong); box-shadow: 0 16px 40px rgba(0,0,0,.45); }
+  .ctx-menu span { padding: 0.4rem 0.6rem; border-radius: 6px; display: flex; align-items: center; gap: 0.45rem; }
+  .ctx-menu .on { background: var(--brand-tint); color: var(--text); }
+  .clean { display: grid; gap: 0.75rem; align-items: center; }
+  @media (min-width: 560px) { .clean { grid-template-columns: 1fr auto 1fr; } }
+  .pane { border-radius: 12px; border: 1px solid var(--line-strong); background: var(--code-bg); padding: 0.85rem 1rem; min-width: 0; }
+  .pane.after { border-color: var(--brand-line); }
+  .label { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.6rem; font-size: 0.75rem; color: var(--text-3); }
+  .g { display: inline-block; width: 1.4em; color: #ef6b6b; opacity: 0.85; }
+  .p { color: #ef6b6b; }
+  .arrow { justify-self: center; color: var(--brand-light); }
+  @media (max-width: 559px) { .arrow { transform: rotate(90deg); } }
+  .ctx-card { border-radius: 12px; border: 1px solid var(--line-strong); background: var(--surface); padding: 1.1rem; }
+  .ctx-title { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.9rem; }
+  .ctx-title b { color: var(--text); font-family: var(--font-mono); font-weight: 500; }
+  dl { margin: 0; display: grid; gap: 0.55rem; }
+  dl div { display: grid; grid-template-columns: 7.5em 1fr; gap: 0.75rem; align-items: center; }
+  dt { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--text-3); }
+  dd { margin: 0; color: var(--text); font-size: 0.82rem; min-width: 0; overflow-wrap: anywhere; }
+  .finder { display: grid; gap: 0.6rem; padding: 1rem; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--surface); }
+  .search { display: flex; align-items: center; gap: 0.5rem; padding: 0.55rem 0.7rem; border-radius: 8px; background: var(--surface-2); color: var(--text); }
+  .search kbd { margin-left: auto; font-size: 0.7rem; }
+  .caret { width: 1px; height: 1em; background: var(--brand-light); margin-left: -0.35rem; animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .filters { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+  .filters span { padding: 0.15rem 0.6rem; border-radius: 999px; border: 1px solid var(--line); font-size: 0.74rem; }
+  .filters .on { border-color: var(--brand-line); color: var(--brand-light); }
+  .hit { display: grid; gap: 0.15rem; padding: 0.6rem 0.75rem; border-radius: 8px; border: 1px solid var(--line); background: var(--bg-raised); }
+  .hit b { color: var(--text); font-weight: 500; font-family: var(--font-mono); font-size: 0.8rem; }
+  .hit span { font-size: 0.72rem; }
+  .hit.dim b, .hit.dim span { color: var(--text-3); }
+  .syncer { display: grid; gap: 0.6rem; }
+  .device { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.6rem; padding: 0.8rem 0.9rem; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface); }
+  .device b { color: var(--text); font-weight: 500; }
+  .device span { font-size: 0.75rem; }
+  .link { display: flex; align-items: center; gap: 0.5rem; justify-content: center; color: var(--brand-light); font-size: 0.78rem; }
+  .local { display: flex; gap: 0.6rem; align-items: flex-start; margin-top: 0.4rem; padding: 0.75rem 0.85rem; border-radius: 10px; border: 1px dashed rgba(230, 181, 92, 0.5); color: var(--text-2); font-size: 0.78rem; }
+  .local :global(svg) { color: var(--action); flex: none; margin-top: 1px; }
+  .local b { font-family: var(--font-mono); font-weight: 500; color: var(--text); }
+</style>

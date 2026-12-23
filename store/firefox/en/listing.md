@@ -33,13 +33,14 @@ FEATURES
 Dear Mozilla Add-on Reviewer:
 
 Build and Source Verification:
-- All source code is open and reproducible build instructions are provided in SOURCE_BUILD_INSTRUCTIONS.md inside the attached source zip file (kuracode-source-0.5.0.zip).
+- Complete source code and reproducible build instructions are provided in SOURCE_BUILD_INSTRUCTIONS.md inside the attached source archive (kuracode-source-0.9.0.zip).
 - The package is bundled with standard esbuild into IIFE format to comply with WebExtension standards.
 - No obfuscated or encrypted code is present.
 - Zero remote scripts are executed.
 
 Data Collection Declaration:
-- KuraCode does not collect, transmit, or monetize any personal or behavioral data.
+- KuraCode works completely offline out of the box and includes zero analytics or tracking. Cloud sync (`api.genioussonu.me`) is strictly opt-in when the user explicitly signs in via device approval.
+- The `alarms` permission drives a 1-minute background sync wakeup only when signed in.
 - The gecko configuration includes data_collection_permissions = { required: ["none"] }.
 
 Testing the Add-on:

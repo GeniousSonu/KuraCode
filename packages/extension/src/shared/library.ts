@@ -22,12 +22,14 @@ import {
   saveStoredWorkspace,
   saveAllStoredWorkspaces,
   setActiveWorkspace,
+  updateSnippet,
 } from "./storage";
 import { findDuplicateInWorkspace } from "./hash";
 import { migrateClipboardItemsToSnippets } from "./migration-model-001";
 import { PLAN_LIMITS, type DuplicateHandlingMode } from "@kuracode/config/plans";
 import { getAppUrls } from "@kuracode/config/urls";
 import { generateTextFragmentUrl } from "./text-fragment";
+import { getSettings, saveSettings } from "./settings";
 import type { Snippet } from "./types";
 import { WorkspaceManager, type Workspace } from "./workspaces";
 import {
@@ -55,10 +57,13 @@ import {
   MSG_TRIGGER_SYNC,
 } from "./messages";
 import { getSyncStatus } from "./sync-client";
+import { openSidePanel } from "./side-panel";
 
 export interface LibraryOptions {
   title?: string;
   clipboardSave?: boolean;
+  /** Show a header button that opens this library in the browser side panel (Chrome/Edge popup only). */
+  sidePanelButton?: boolean;
 }
 
 async function writeClipboard(text: string): Promise<void> {
@@ -127,6 +132,9 @@ export function createSvgIcon(name: string, size = 14): SVGSVGElement {
       break;
     case "share":
       path = "M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M16 6l-4-4-4 4M12 2v13";
+      break;
+    case "side-panel":
+      path = "M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z M15 4v16";
       break;
     case "close":
       path = "M18 6L6 18M6 6l12 12";
@@ -216,37 +224,8 @@ export async function renderLibrary(
   const storedInvites = await listStoredInvites();
   await purgeStaleMockAuth();
 
-  // Clean default workspace: 100% fail-closed, no mock or seeded users
-  const defaultWs: Workspace = {
-    id: "ws-personal",
-    name: "Personal Workspace",
-    slug: "personal",
-    icon: "📁",
-    ownerId: "local-user",
-    createdAt: Date.now(),
-    members: [],
-    settings: {
-      stripUrlsByDefault: false,
-      allowMemberInvites: false,
-      retentionDays: 365,
-    },
-  };
-
-  const workspaceMgr = new WorkspaceManager(
-    storedWorkspaces.length > 0 ? storedWorkspaces : [defaultWs],
-    storedInvites
-  );
-  if (storedWorkspaces.length === 0) {
-    await saveStoredWorkspace(defaultWs);
-  }
-
-  // Storage migration: clean any leftover mock members or mock workspaces from previous builds
-  for (const ws of storedWorkspaces) {
-    if (ws.members && ws.members.some((m) => m.email?.includes("@kuracode.app") || m.email?.includes("dev@"))) {
-      ws.members = ws.members.filter((m) => !m.email?.includes("@kuracode.app") && !m.email?.includes("dev@"));
-      await saveStoredWorkspace(ws);
-    }
-  }
+  // Personal Space is `null` (and its synced/legacy aliases); only real extra workspaces are listed.
+  const workspaceMgr = new WorkspaceManager(storedWorkspaces, storedInvites);
 
   let snippets: Snippet[] = [];
   try {
@@ -305,14 +284,10 @@ export async function renderLibrary(
     }
   }
 
-  let isWrapEnabled =
-    typeof localStorage !== "undefined"
-      ? localStorage.getItem("kuracode_wrap_lines") !== "false"
-      : true;
-  let showLineNumbers =
-    typeof localStorage !== "undefined"
-      ? localStorage.getItem("kuracode_line_numbers") === "true"
-      : false;
+  // Code view preferences come from the Options page (shared/settings).
+  const viewSettings = await getSettings();
+  let isWrapEnabled = viewSettings.wrapLines;
+  let showLineNumbers = viewSettings.lineNumbers;
 
   let currentQueryToken = 0;
   let focusedRowIndex = 0;
@@ -322,6 +297,7 @@ export async function renderLibrary(
   // Root Container
   const root = document.createElement("div");
   root.className = "kura-app";
+  root.style.tabSize = String(viewSettings.tabSize); // inherited by every code view
 
   // --- 1. HEADER (48px Fixed) ---
   const header = document.createElement("header");
@@ -362,8 +338,9 @@ export async function renderLibrary(
   wsBtn.className = "kura-ws-btn";
   wsBtn.title = `Active Workspace: ${getActiveWorkspaceName()}`;
   wsBtn.setAttribute("aria-label", "Switch workspace");
-  wsBtn.innerHTML = `<span>${getActiveWorkspaceName()}</span>`;
-  wsBtn.append(createSvgIcon("chevron", 11));
+  const wsBtnLabel = document.createElement("span");
+  wsBtnLabel.textContent = getActiveWorkspaceName();
+  wsBtn.append(wsBtnLabel, createSvgIcon("chevron", 11));
 
   // Workspace Switcher Dropdown
   const wsDropdown = document.createElement("div");
@@ -386,10 +363,13 @@ export async function renderLibrary(
     wsDropdown.append(divider);
 
     for (const ws of workspaceMgr.listWorkspaces()) {
+      if (ws.isPersonal || ws.id === "ws-personal" || ws.id === "ws_personal") continue; // shown above as Personal Space
       const wsItem = document.createElement("button");
       wsItem.type = "button";
       wsItem.className = `kura-ws-item ${currentId === ws.id ? "active" : ""}`;
-      wsItem.innerHTML = `<span>${ws.name}</span>`;
+      const wsItemLabel = document.createElement("span");
+      wsItemLabel.textContent = ws.name;
+      wsItem.append(wsItemLabel);
       if (currentId === ws.id) wsItem.append(createSvgIcon("check", 12));
       wsItem.addEventListener("click", () => switchWorkspace(ws.id));
       wsDropdown.append(wsItem);
@@ -445,6 +425,25 @@ export async function renderLibrary(
     showToast(`Sync status: ${syncStatus.toUpperCase()} • Zero uncommitted conflicts`, "info");
   });
   headerControls.append(syncBtn);
+
+  // 1b. Open in side panel (Chrome/Edge; Firefox has no chrome.sidePanel, so no button there)
+  if (_opts.sidePanelButton && typeof chrome !== "undefined" && typeof chrome.sidePanel?.open === "function") {
+    const sidePanelBtn = document.createElement("button");
+    sidePanelBtn.type = "button";
+    sidePanelBtn.id = "btn-side-panel";
+    sidePanelBtn.className = "kura-header-btn";
+    sidePanelBtn.title = "Open in side panel";
+    sidePanelBtn.setAttribute("aria-label", "Open in side panel");
+    sidePanelBtn.append(createSvgIcon("side-panel", 15));
+    sidePanelBtn.addEventListener("click", async () => {
+      try {
+        await openSidePanel();
+      } catch {
+        showToast("Couldn't open the side panel", "danger");
+      }
+    });
+    headerControls.append(sidePanelBtn);
+  }
 
   // 2. Settings Gear
   const settingsBtn = document.createElement("button");
@@ -816,9 +815,7 @@ export async function renderLibrary(
     wrapSwitch.textContent = isWrapEnabled ? "ON" : "OFF";
     wrapSwitch.addEventListener("click", () => {
       isWrapEnabled = !isWrapEnabled;
-      if (typeof localStorage !== "undefined") {
-        localStorage.setItem("kuracode_wrap_lines", String(isWrapEnabled));
-      }
+      void saveSettings({ wrapLines: isWrapEnabled });
       renderFilterPopover();
       renderList();
     });
@@ -1040,9 +1037,7 @@ export async function renderLibrary(
     wrapToggleBtn.textContent = isWrapEnabled ? "Wrap: ON" : "Wrap: OFF";
     wrapToggleBtn.addEventListener("click", () => {
       isWrapEnabled = !isWrapEnabled;
-      if (typeof localStorage !== "undefined") {
-        localStorage.setItem("kuracode_wrap_lines", String(isWrapEnabled));
-      }
+      void saveSettings({ wrapLines: isWrapEnabled });
       openDetailView(s);
     });
     actionsBar.append(wrapToggleBtn);
@@ -1407,7 +1402,6 @@ export async function renderLibrary(
         <button type="button" class="kura-menu-item" data-action="detail">Open detail</button>
         <button type="button" class="kura-menu-item" data-action="copy-attr">Copy with attribution</button>
         <button type="button" class="kura-menu-item" data-action="pin">${s.pinned ? "Unpin" : "Pin"}</button>
-        <button type="button" class="kura-menu-item" data-action="share">Share quick code</button>
         <button type="button" class="kura-menu-item" data-action="duplicate">Duplicate</button>
         <div class="kura-menu-divider"></div>
         <button type="button" class="kura-menu-item danger" data-action="trash">Move to Trash</button>
@@ -1435,12 +1429,8 @@ export async function renderLibrary(
           showToast("Copied with attribution", "success");
         } else if (action === "pin") {
           s.pinned = !s.pinned;
-          await saveSnippet(s);
+          await updateSnippet(s.id, { pinned: s.pinned });
           renderList();
-        } else if (action === "share") {
-          const quickCode = String(Math.floor(1000 + Math.random() * 9000));
-          await writeClipboard(quickCode);
-          showToast(`Quick Code #${quickCode} copied (expires in 15m)`, "success");
         } else if (action === "duplicate") {
           const dup = makeSnippet({
             title: s.title ? `${s.title} (Copy)` : "",
@@ -1592,7 +1582,7 @@ export async function renderLibrary(
     activeWorkspaceId = newWorkspaceId;
     await setActiveWorkspace(newWorkspaceId);
 
-    wsBtn.innerHTML = `<span>${getActiveWorkspaceName()}</span>`;
+    wsBtnLabel.textContent = getActiveWorkspaceName();
     wsBtn.append(createSvgIcon("chevron", 11));
     wsBtn.title = `Active Workspace: ${getActiveWorkspaceName()}`;
     wsDropdown.classList.add("hidden");
@@ -1929,7 +1919,7 @@ export async function renderLibrary(
             ${escapeHtml(ws.name)}
             ${ws.isPersonal ? `<span style="font-size: 10px; color: var(--text-tertiary); margin-left: 6px; padding: 2px 5px; background: var(--bg-surface-elevated); border-radius: 4px;">Default Space</span>` : ""}
           </div>
-          <div class="kura-group-count">${wsSnippetCount} snippet${wsSnippetCount === 1 ? "" : "s"} • ${ws.label}</div>
+          <div class="kura-group-count">${wsSnippetCount} snippet${wsSnippetCount === 1 ? "" : "s"} • ${escapeHtml(String(ws.label ?? ""))}</div>
         </div>
       `;
 
@@ -2809,17 +2799,13 @@ export async function renderLibrary(
     modal.querySelector(".kura-modal-close")?.addEventListener("click", closeModal);
     modal.querySelector("#toggle-wrap")?.addEventListener("click", (e) => {
       isWrapEnabled = !isWrapEnabled;
-      if (typeof localStorage !== "undefined") {
-        localStorage.setItem("kuracode_wrap_lines", String(isWrapEnabled));
-      }
+      void saveSettings({ wrapLines: isWrapEnabled });
       (e.target as HTMLElement).textContent = isWrapEnabled ? "Enabled" : "Disabled";
       renderList();
     });
     modal.querySelector("#toggle-nums")?.addEventListener("click", (e) => {
       showLineNumbers = !showLineNumbers;
-      if (typeof localStorage !== "undefined") {
-        localStorage.setItem("kuracode_line_numbers", String(showLineNumbers));
-      }
+      void saveSettings({ lineNumbers: showLineNumbers });
       (e.target as HTMLElement).textContent = showLineNumbers ? "Enabled" : "Disabled";
       renderList();
     });
