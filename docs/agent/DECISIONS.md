@@ -327,3 +327,28 @@ different account (`wefik website`), and `get_advisors` on
 `iirewsgozaaznncczqba` returns "You do not have permission to perform this
 action". I hold no credentials for that project and will not handle passwords,
 so running the SQL is an owner console step.
+
+## 2026-12-23 — Audit against the deployed revision, not the branch head
+
+The first audit pass ran against a branch ten commits behind `origin/main`, and
+reported four critical findings (API 500, auth bypass, unauthenticated device
+approve, cross-user sync leak) that main had already fixed and shipped as
+v0.9.1. The findings were correct about the code in front of them and wrong
+about the product.
+
+Decision: before auditing, fetch all remotes and compare the working revision
+against what the deployed hosts report (`/release.json`, `/healthz`), and audit
+the deployed revision. A version mismatch between the repo and the live host is
+itself a finding and is checked first, not last.
+
+Recorded in AUDIT.md section 0 rather than removed, because the stale-branch
+findings document real regressions that must not be reintroduced.
+
+## 2026-12-23 — Inline button fixes landed during the audit, not deferred to Phase 4
+
+Phase 3/4 ordering says fixes follow the audit. The inline Save button defects
+were fixed immediately instead, because the probe that proved defect 1 also
+caused defect 2 to appear: with the button unclickable the collision suite
+passed vacuously, so leaving defect 1 unfixed would have left the audit unable
+to say whether the reported overlap on claude.ai was real. The fix is the
+evidence. Each defect has a test that fails without it.
