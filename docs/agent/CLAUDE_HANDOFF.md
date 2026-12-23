@@ -3,7 +3,7 @@
 Read this first in a new session. Do not re-read the whole repo.
 
 **Branch:** `claude/festive-hopper-c7bbtx` (checked out; in sync with origin).
-**Phase:** 0 complete (UNDERSTANDING.md written). Phase 1 baseline mostly measured. Phase 2 audit started; no code changed yet.
+**Phase:** 0 complete. Phase 1 baseline measured. Phase 2 audit started. One out-of-band security fix landed (SEC-RLS-001, see below); no application code changed yet.
 
 ## Facts established by running things (not from docs)
 
@@ -54,6 +54,19 @@ Read this first in a new session. Do not re-read the whole repo.
 9. Baseline checks on a clean tree: `pnpm lint` PASS, `pnpm typecheck` PASS,
    `pnpm test` FAILS 3/150 (`test/manifest-icons.test.ts`) only because builds
    had not run — order-dependent tests. Builds for chrome/edge/firefox PASS.
+
+## SEC-RLS-001 (done in repo, NOT yet applied to the database)
+
+A Supabase advisory flagged `rls_disabled_in_public` on project
+`iirewsgozaaznncczqba`. Cause: `docs/setup/supabase-migration-WORKSPACESYNC-001.sql`
+creates `sync_change_log`, `user_preferences` and `quarantined_snippets` with no
+RLS, so the public anon role could read and delete every user's rows
+(reproduced on local Postgres 16). Fix committed as
+`supabase/migrations/20261223000001_sec_rls_001_enable_rls_public.sql`
+(+ `docs/setup/supabase-migration-SEC-RLS-001.sql`), with a regression guard at
+`packages/adapters/test/sql-rls-coverage.test.ts`. **The owner still has to run
+the SQL in the Supabase SQL editor** — this session's Supabase connector is a
+different account and `get_advisors` returns permission denied.
 
 ## Exact next step
 

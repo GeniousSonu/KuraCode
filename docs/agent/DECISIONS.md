@@ -273,3 +273,57 @@
 
 
 
+
+## 2026-12-23 — SEC-RLS-001: enable RLS on the three WORKSPACESYNC-001 tables
+
+**Context.** A Supabase security advisory (`rls_disabled_in_public`, Critical)
+reported a publicly accessible table on project `iirewsgozaaznncczqba`.
+
+**What was actually wrong.** `docs/setup/supabase-migration-WORKSPACESYNC-001.sql`
+creates three tables and enables row-level security on none of them:
+
+| Table | What it holds |
+| --- | --- |
+| `public.sync_change_log` | every user's sync feed; `payload` carries snippet ids and titles |
+| `public.quarantined_snippets` | `title`, `code`, `raw` — full snippet content held back by a data repair |
+| `public.user_preferences` | `user_id`, `last_used_workspace_id` |
+
+The anon key is public by design (it ships in the web bundle), so with RLS off
+the `anon` role could read, insert, update and delete every row in all three.
+Reproduced on a local Postgres 16 with the same schema: `anon` read both test
+users' change-log rows and quarantined snippet titles, and deleted another
+user's rows (`DELETE 1`).
+
+**Decision.** Add `supabase/migrations/20261223000001_sec_rls_001_enable_rls_public.sql`
+(mirrored at `docs/setup/supabase-migration-SEC-RLS-001.sql`):
+1. `ENABLE ROW LEVEL SECURITY` on each of the three tables, guarded by
+   `IF EXISTS` so it is a no-op where the table is absent.
+2. Owner-scoped policies: read-own on `sync_change_log` and
+   `quarantined_snippets`, read/write-own on `user_preferences`. `user_id` is
+   TEXT and `auth.uid()` is UUID, hence `auth.uid()::text`.
+3. A catch-all that enables RLS on any other `public` table still without it,
+   reporting each by `NOTICE`.
+4. A verification block that raises and aborts if any `public` table is still
+   unprotected.
+
+**ENABLE, not FORCE — deliberately.** The API connects as the table owner
+(`postgres.<ref>` through the pooler). Owners are exempt from `ENABLE` but not
+from `FORCE`, so `FORCE` would have broken every API read and write. Verified
+locally: after the migration the owner role still selects and inserts normally.
+
+**Why this cannot break a client.** There is no `supabase.from(...)` or
+`.rpc(...)` anywhere in `packages/web` or `packages/extension`; the web app uses
+Supabase only for `auth`. Nothing reads these tables through PostgREST.
+
+**Why it was not caught.** `packages/adapters/test/rls-policies.test.ts` models
+RLS in TypeScript against fake interfaces and never touches SQL, so it passed
+throughout. Added `packages/adapters/test/sql-rls-coverage.test.ts`, which parses
+the real `.sql` files and fails when a created `public` table is never given RLS.
+Confirmed it fails with the new migration removed, naming all three tables, and
+passes with it present.
+
+**Not applied by me.** The Supabase connector in this session is signed in to a
+different account (`wefik website`), and `get_advisors` on
+`iirewsgozaaznncczqba` returns "You do not have permission to perform this
+action". I hold no credentials for that project and will not handle passwords,
+so running the SQL is an owner console step.
