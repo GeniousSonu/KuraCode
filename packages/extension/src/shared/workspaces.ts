@@ -120,7 +120,8 @@ export class WorkspaceManager {
       icon: icon || "📁",
       ownerId: owner.id,
       createdAt: Date.now(),
-      isPersonal: isPersonal || name === "Personal Space",
+      // Identity comes from the caller, never from the display name.
+      isPersonal,
       deletedAt: null,
       members: [
         {
@@ -156,7 +157,7 @@ export class WorkspaceManager {
     const ws = this.getWorkspace(id);
     if (!ws) throw new Error("Workspace not found");
 
-    if (ws.isPersonal || ws.name === "Personal Space") {
+    if (ws.isPersonal) {
       throw new Error("Personal workspace cannot be deleted");
     }
 

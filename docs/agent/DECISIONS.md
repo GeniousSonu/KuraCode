@@ -389,3 +389,31 @@ if the three manifests disagree.
 
 The absence of a 404 is what hid this, and hides the same class of fault for
 `/join`, `/s/` and `/quick` (AUDIT.md O3, still open).
+
+## 2026-12-23 — "Personal Space" stays, and the name stops being load-bearing
+
+The brief says the default workspace is "Personal"; the code, the database seed,
+the desktop app and the deployed public pages all say "Personal Space". Asked,
+the owner had no preference and asked me to decide.
+
+Decided: keep **"Personal Space"**. It is already consistent across every layer
+and is live on indexed public pages. Renaming would mean editing published copy
+and migrating the `name` column of every existing personal workspace row -
+production data, which the rules say I may only touch through reviewed,
+idempotent SQL, and which would otherwise leave existing users on the old label
+while new users got the new one. The wording carries no user-visible benefit
+worth that.
+
+The question did surface a real defect, which is the part worth having: six
+runtime sites derived personal status from the display name
+(`isPersonal || name === "Personal Space"`), the deletion guard among them. The
+name is user data and it syncs between devices, so it cannot carry authority: a
+workspace a user named "Personal Space" became undeletable, and a renamed
+personal workspace could lose its protection. The database was never wrong here
+- its constraint and trigger key on `is_personal` alone - so the clients were
+enforcing a rule the server would not honour, in both directions.
+
+Identity now comes from the `isPersonal` flag alone. The display string lives in
+`@kuracode/config` as `PERSONAL_WORKSPACE_NAME`, documented as a display default
+with no authority, and the API - the only writer of the name - binds it as a SQL
+parameter instead of inlining it.

@@ -75,7 +75,9 @@ class RlsEvaluator {
     const ws = this.workspaces.find((w) => w.id === wsId);
     if (!ws) throw new Error("Workspace not found");
 
-    if (ws.isPersonal || ws.name === "Personal Space") {
+    // Mirrors the DB guard, which keys on is_personal alone. The display name
+    // carries no authority: it is user data and it syncs between devices.
+    if (ws.isPersonal) {
       throw new Error("Personal workspace cannot be deleted");
     }
 

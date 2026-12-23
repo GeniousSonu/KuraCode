@@ -17,6 +17,7 @@
  * do a full pull (cursor 0) on startup, which heals it.
  */
 import { getPersonalWorkspaceId } from "@kuracode/config/hash";
+import { PERSONAL_WORKSPACE_NAME } from "@kuracode/config";
 import { hasDb, query } from "./db.ts";
 
 export interface SnippetRecord {
@@ -150,7 +151,7 @@ const mem = {
 
 function memEnsurePersonal(userId: string, id: string) {
   if (!mem.workspaces.has(id)) {
-    mem.workspaces.set(id, { id, name: "Personal Space", ownerId: userId, isPersonal: true, deletedAt: null, createdAt: Date.now(), updatedAt: 0, rev: ++mem.rev });
+    mem.workspaces.set(id, { id, name: PERSONAL_WORKSPACE_NAME, ownerId: userId, isPersonal: true, deletedAt: null, createdAt: Date.now(), updatedAt: 0, rev: ++mem.rev });
   }
 }
 
@@ -158,9 +159,11 @@ function memEnsurePersonal(userId: string, id: string) {
 // SQL
 // ---------------------------------------------------------------------------
 
+// The server is the only writer of the personal workspace's name, so the shared
+// constant is bound here as a parameter rather than inlined in the SQL.
 const ENSURE_PERSONAL_SQL = `
   INSERT INTO public.workspaces (id, name, owner_id, is_personal, client_updated_at)
-  VALUES ($1, 'Personal Space', $2, TRUE, 0)
+  VALUES ($1, $3, $2, TRUE, 0)
   ON CONFLICT (id) DO NOTHING`;
 
 const UPSERT_WORKSPACES_SQL = `
@@ -267,7 +270,7 @@ export async function pushChanges(userId: string, body: any) {
   let accepted: string[] = [];
 
   if (hasDb()) {
-    await query(ENSURE_PERSONAL_SQL, [personalWsId, userId]);
+    await query(ENSURE_PERSONAL_SQL, [personalWsId, userId, PERSONAL_WORKSPACE_NAME]);
     if (workspaces.length) accepted.push(...(await query<{ id: string }>(UPSERT_WORKSPACES_SQL, [userId, JSON.stringify(workspaces)])).map((r) => r.id));
     const owned = await query<{ id: string }>(`SELECT id FROM public.workspaces WHERE owner_id = $1`, [userId]);
     const known = new Set(owned.map((r) => r.id));
@@ -313,7 +316,7 @@ export async function pullChanges(userId: string, cursorParam: unknown) {
   let workspaces: WorkspaceRecord[];
 
   if (hasDb()) {
-    await query(ENSURE_PERSONAL_SQL, [personalWsId, userId]);
+    await query(ENSURE_PERSONAL_SQL, [personalWsId, userId, PERSONAL_WORKSPACE_NAME]);
     [snippets, workspaces] = await Promise.all([
       query(PULL_SNIPPETS_SQL, [userId, cursor, limit]).then((rows) => rows.map(rowToSnippet)),
       query(PULL_WORKSPACES_SQL, [userId, cursor, personalWsId]).then((rows) => rows.map(rowToWorkspace)),

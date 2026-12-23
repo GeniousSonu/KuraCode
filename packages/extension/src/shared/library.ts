@@ -1903,7 +1903,7 @@ export async function renderLibrary(
           id: w.id,
           name: w.name,
           label: `${w.members?.length || 1} member(s)`,
-          isPersonal: Boolean(w.isPersonal || w.name === "Personal Space"),
+          isPersonal: Boolean(w.isPersonal),
           raw: w,
         })),
     ];
@@ -2070,7 +2070,7 @@ export async function renderLibrary(
         <div style="padding: 12px; border: 1px solid var(--color-danger, #ef4444); border-radius: 6px; background: rgba(239, 68, 68, 0.05);">
           <div style="font-weight: 600; font-size: 13px; color: var(--color-danger, #ef4444); margin-bottom: 4px;">Danger Zone</div>
           ${
-            workspace.isPersonal || workspace.name === "Personal Space"
+            workspace.isPersonal
               ? `<p style="font-size: 12px; color: var(--text-secondary);">Personal Workspace — Default space cannot be deleted.</p>`
               : !isOwner
               ? `
