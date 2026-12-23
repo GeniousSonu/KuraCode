@@ -10,6 +10,7 @@ export interface AppUrls {
   statusUrl: string;
 
   // Hub routes (app-site)
+  siteBaseUrl: string;
   homeUrl: string;
   installUrl: string;
   downloadUrl: string;
@@ -71,6 +72,16 @@ export function getAppUrls(config?: Partial<PublicConfig>): AppUrls {
     "https://app.genioussonu.me"
   ).replace(/\/$/, "");
 
+  // The product and portfolio pages live on www, not on the app host. Pointing
+  // the extension's homepage at the app host served an empty SPA shell, because
+  // the app has no /extensions/kuracode route and falls back to the shell.
+  const siteBase = (
+    config?.SITE_BASE_URL ||
+    getEnvVar("SITE_BASE_URL") ||
+    getEnvVar("VITE_SITE_BASE_URL") ||
+    "https://www.genioussonu.me"
+  ).replace(/\/$/, "");
+
   const apiBase = (
     config?.API_BASE_URL ||
     config?.PUBLIC_API_URL ||
@@ -93,8 +104,9 @@ export function getAppUrls(config?: Partial<PublicConfig>): AppUrls {
     hubBaseUrl: hubBase,
     apiBaseUrl: apiBase,
     statusUrl: statusBase,
+    siteBaseUrl: siteBase,
 
-    homeUrl: `${hubBase}/extensions/kuracode`,
+    homeUrl: `${siteBase}/extensions/kuracode`,
     installUrl: `${hubBase}/download`,
     downloadUrl: `${hubBase}/download`,
     privacyUrl: `${hubBase}/privacy`,

@@ -369,3 +369,23 @@ addresses someone had already thought of, and did not scan the extension source
 or the committed API bundle. It is now an allowlist over both. Exemptions are
 enumerated with a reason each, because an allowlist is only honest if the
 exceptions are visible.
+
+## 2026-12-23 — Product pages are addressed on the www host, not the app host
+
+`homeUrl` and all three `homepage_url` values pointed at
+`app.genioussonu.me/extensions/kuracode`. The web app has no such route and
+answers 200 with its SPA shell for any unknown path, so the extension's homepage
+link - the one shown in the browser's extension list and in every store listing
+- opened an empty app. The real product page is on `www.genioussonu.me`, which
+the brief names as the host for portfolio and product pages.
+
+Decided without asking, because the current target is empty and the brief
+already assigns product pages to www: this is a correction, not a preference.
+
+Added `SITE_BASE_URL` (default `https://www.genioussonu.me`) rather than reusing
+`HUB_BASE_URL`, so the app host and the marketing host can move independently.
+`manifest-homepage.test.ts` fails if a manifest points back at the app host, or
+if the three manifests disagree.
+
+The absence of a 404 is what hid this, and hides the same class of fault for
+`/join`, `/s/` and `/quick` (AUDIT.md O3, still open).
