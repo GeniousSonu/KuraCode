@@ -66,7 +66,11 @@ RLS, so the public anon role could read and delete every user's rows
 (+ `docs/setup/supabase-migration-SEC-RLS-001.sql`), with a regression guard at
 `packages/adapters/test/sql-rls-coverage.test.ts`. **The owner still has to run
 the SQL in the Supabase SQL editor** — this session's Supabase connector is a
-different account and `get_advisors` returns permission denied.
+different account and `get_advisors` returns permission denied. A one-shot
+reminder is scheduled for 2026-12-23 21:30 Asia/Kolkata
+(`trig_013xpE2AkWDmEYJdrAEE5EGb`, push notification, fires a fresh session with
+the SQL embedded in its prompt because routine runs get no repository). If the
+owner confirms they ran it, check Advisors and record the result here.
 
 ## Exact next step
 
