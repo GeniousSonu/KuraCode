@@ -1,0 +1,31 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Toolbar clickability probe</title>
+<style>
+ body{background:#1b1b1f;color:#eee;font-family:system-ui;padding:24px}
+ .wrap{border:1px solid #333;border-radius:8px;overflow:hidden;margin-bottom:40px;max-width:720px}
+ .bar{display:flex;align-items:center;gap:8px;background:#26262b;padding:6px 10px}
+ .bar .lang{font-size:12px;color:#aaa;margin-right:auto}
+ .bar button{font-size:12px;padding:3px 8px;border-radius:5px;background:#333;color:#ddd;border:1px solid #444;cursor:pointer}
+ pre{margin:0;padding:12px;background:#121214;overflow:auto}
+</style></head><body>
+<h1>Probe</h1>
+
+<!-- Pattern A: toolbar as preceding sibling with a native Copy button (claude.ai / ChatGPT shape) -->
+<div class="wrap">
+  <div class="bar"><span class="lang">python</span><button id="native-copy" aria-label="Copy">Copy</button></div>
+<pre id="pre-toolbar"><code>def greet(name):
+    return f"hello {name}"
+</code></pre>
+</div>
+
+<!-- Pattern B: bare pre, no toolbar at all (edge-slot path) -->
+<div class="wrap">
+<pre id="pre-bare"><code>SELECT 1;
+</code></pre>
+</div>
+
+<script>
+ window.__nativeCopyClicks = 0;
+ document.getElementById('native-copy').addEventListener('click', () => { window.__nativeCopyClicks++; });
+</script>
+</body></html>

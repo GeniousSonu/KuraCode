@@ -9,6 +9,8 @@ export const PublicConfigSchema = z.object({
   // Config-driven base URLs (KURACODE-HOST-SPLIT-001)
   APP_BASE_URL: z.string().url().default("https://app.genioussonu.me"),
   HUB_BASE_URL: z.string().url().default("https://app.genioussonu.me"),
+  // Marketing and product pages, which live on www rather than the app host.
+  SITE_BASE_URL: z.string().url().default("https://www.genioussonu.me"),
   API_BASE_URL: z.string().url().default("https://api.genioussonu.me"),
   STATUS_URL: z.string().url().default("https://status.genioussonu.me"),
   SUPPORT_EMAIL: z.string().email().default("info@wefik.in"),

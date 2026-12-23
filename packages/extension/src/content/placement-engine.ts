@@ -70,6 +70,10 @@ const TOOLBAR_BTN_CSS = `
     background: rgba(255, 255, 255, 0.08);
     color: #C5C7CE;
     border: 1px solid rgba(255, 255, 255, 0.12);
+    /* The host element carries pointer-events:none so it can never intercept a
+       click meant for a host control. pointer-events is inherited, so the button
+       itself must opt back in or it is injected but unclickable. */
+    pointer-events: auto;
   }
   button:hover {
     background: rgba(255, 255, 255, 0.16);
@@ -215,37 +219,68 @@ function tryToolbarPlacement(
 }
 
 /**
- * Attempts placement in bottom-right edge slot (Strategy B).
+ * Anchors tried for the edge slot, in order of preference. A host's own floating
+ * control is most often pinned top-right, so we start furthest from it.
+ */
+const EDGE_ANCHORS: { bottom?: string; top?: string; right?: string; left?: string }[] = [
+  { bottom: '8px', right: '8px' },
+  { bottom: '8px', left: '8px' },
+  { top: '8px', left: '8px' },
+];
+
+/**
+ * The element whose subtree can hold controls that visually overlay this code
+ * block. A host control pinned over the block is frequently a sibling of the
+ * <pre> inside a positioned wrapper, so checking only the <pre> would miss it.
+ */
+function getCollisionContextRoot(pre: HTMLElement): HTMLElement {
+  const parent = pre.parentElement;
+  if (!parent || parent === document.body || parent === document.documentElement) {
+    return pre;
+  }
+  return parent;
+}
+
+/**
+ * Attempts placement in an edge slot anchored inside the <pre> (Strategy B).
+ * Each anchor is validated against every host control that could overlay the
+ * block; the first collision-free anchor wins, and if none is safe we inject
+ * nothing so the host's own controls keep the space.
  */
 function tryEdgePlacement(
   pre: HTMLElement,
 ): PlacementResult | null {
-  const { host, btn, shadow } = createShadowButton(EDGE_BTN_CSS);
-
-  host.style.position = 'absolute';
-  host.style.bottom = '8px';
-  host.style.right = '8px';
-  host.style.zIndex = '5';
-  host.style.pointerEvents = 'none';
-  host.style.display = 'inline-flex';
-  host.style.width = 'max-content';
-  host.style.height = 'max-content';
+  const contextRoot = getCollisionContextRoot(pre);
 
   const computedPos = window.getComputedStyle(pre).position;
   if (computedPos === 'static') {
     pre.style.position = 'relative';
   }
 
-  pre.append(host);
+  for (const anchor of EDGE_ANCHORS) {
+    const { host, btn, shadow } = createShadowButton(EDGE_BTN_CSS);
 
-  // Validate collision against all controls in the code block
-  const safety = validatePlacementSafety(btn, host, pre, []);
-  if (!safety.safe) {
+    host.style.position = 'absolute';
+    host.style.bottom = anchor.bottom ?? '';
+    host.style.top = anchor.top ?? '';
+    host.style.right = anchor.right ?? '';
+    host.style.left = anchor.left ?? '';
+    host.style.zIndex = '5';
+    host.style.pointerEvents = 'none';
+    host.style.display = 'inline-flex';
+    host.style.width = 'max-content';
+    host.style.height = 'max-content';
+
+    pre.append(host);
+
+    const safety = validatePlacementSafety(btn, host, contextRoot, []);
+    if (safety.safe) {
+      return { slot: 'bottom-right', hostEl: host, buttonEl: btn, shadowRoot: shadow };
+    }
     host.remove();
-    return null;
   }
 
-  return { slot: 'bottom-right', hostEl: host, buttonEl: btn, shadowRoot: shadow };
+  return null;
 }
 
 /**

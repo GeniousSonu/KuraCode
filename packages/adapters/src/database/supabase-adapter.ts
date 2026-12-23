@@ -39,7 +39,7 @@ export class SupabaseDatabaseAdapter implements IDatabaseAdapter {
             body: JSON.stringify({
               name,
               owner_id: ownerId,
-              is_personal: isPersonal || name === "Personal Space",
+              is_personal: isPersonal,
             }),
             signal,
           });

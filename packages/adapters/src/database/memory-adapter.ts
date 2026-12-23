@@ -12,7 +12,7 @@ export class MemoryDatabaseAdapter implements IDatabaseAdapter {
       name,
       ownerId,
       createdAt: Date.now(),
-      isPersonal: isPersonal || name === "Personal Space",
+      isPersonal,
       deletedAt: null,
     };
     this.workspaces.set(id, ws);
@@ -30,7 +30,7 @@ export class MemoryDatabaseAdapter implements IDatabaseAdapter {
     if (!ws) {
       throw new Error("Workspace not found");
     }
-    if (ws.isPersonal || ws.name === "Personal Space") {
+    if (ws.isPersonal) {
       throw new Error("Personal workspace cannot be deleted");
     }
     if (ws.ownerId !== actorId) {

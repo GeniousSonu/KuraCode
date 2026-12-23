@@ -45,7 +45,24 @@ function reportError(filePath: string, line: number, message: string) {
   errors++;
 }
 
-function scanFile(filePath: string) {
+/**
+ * Addresses that are allowed to appear even though they are not the one public
+ * support address. Each is a different role, not a contact a user is told to
+ * write to - so each needs its own justification, and anything not listed here
+ * is a violation. An allowlist, deliberately: the previous denylist only caught
+ * the wrong addresses someone had already thought of, which let a superseded
+ * address sit in the shipped API bundle unnoticed.
+ */
+const EMAIL_EXEMPTIONS: { pattern: RegExp; reason: string }[] = [
+  { pattern: /^notifications@kuracode\.app$/i, reason: "Resend sending identity, never a reply-to" },
+  { pattern: /^kuracode@sahinur\.islam$/i, reason: "Firefox gecko add-on ID, not an address" },
+  { pattern: /@(example|test)\.(com|org|net)$/i, reason: "RFC 2606 documentation address" },
+  { pattern: /@[a-z0-9.-]+\.(local|invalid|localhost)$/i, reason: "RFC 6761 reserved test name" },
+  { pattern: /^[a-z0-9._%+-]+@(sentry|upstash|vercel|supabase|resend)\.(io|com|dev)$/i, reason: "Vendor address inside bundled dependency code" },
+];
+
+function scanFile(filePath: string, options: { prose?: boolean } = {}) {
+  const { prose = true } = options;
   if (!fs.existsSync(filePath)) return;
   const content = fs.readFileSync(filePath, "utf8");
   const lines = content.split("\n");
@@ -58,25 +75,27 @@ function scanFile(filePath: string) {
       return;
     }
 
-    // 1. Check banned terms
-    for (const { pattern, reason } of BANNED_PATTERNS) {
-      if (pattern.test(lineText)) {
-        reportError(filePath, lineNum, `${reason} (matched: ${lineText.trim()})`);
+    // 1. Check banned terms. Skipped for generated bundles: the prose rules are
+    //    for copy a person wrote, and vendored library code trips them.
+    if (prose) {
+      for (const { pattern, reason } of BANNED_PATTERNS) {
+        if (pattern.test(lineText)) {
+          reportError(filePath, lineNum, `${reason} (matched: ${lineText.trim()})`);
+        }
       }
     }
 
-    // 2. Check outdated/fake support emails in user-facing content
+    // 2. Every address must be the one public support address, or an exemption.
     const emailMatches = lineText.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g);
     if (emailMatches) {
       for (const email of emailMatches) {
-        if (
-          email.includes("kuracode-security") ||
-          email.includes("support@genioussonu") ||
-          (email.startsWith("support@") && email !== ALLOWED_SUPPORT_EMAIL) ||
-          email.includes("sahinur.islam@outlook.com")
-        ) {
-          reportError(filePath, lineNum, `Non-standard support/security email found: "${email}". Must be ${ALLOWED_SUPPORT_EMAIL}`);
-        }
+        if (email.toLowerCase() === ALLOWED_SUPPORT_EMAIL.toLowerCase()) continue;
+        if (EMAIL_EXEMPTIONS.some(({ pattern }) => pattern.test(email))) continue;
+        reportError(
+          filePath,
+          lineNum,
+          `Address "${email}" is neither the one public support address (${ALLOWED_SUPPORT_EMAIL}) nor an allowed exemption`,
+        );
       }
     }
   });
@@ -123,6 +142,18 @@ scanDirectory(path.join(root, "store"), [".md"]);
 
 // Scan the product homepage (kuracode.wefik.world) sources
 scanDirectory(path.join(root, "packages/home/src"), [".astro", ".ts", ".md", ".css"]);
+
+// Scan the extension's own user-facing surfaces. Its popup, side panel and
+// options copy ships to every user, and nothing checked it before.
+scanDirectory(path.join(root, "packages/extension/src"), [".ts", ".html"]);
+
+// Scan the API bundle that Vercel serves. It is committed, so a stale build can
+// carry a superseded support address long after the source has moved on - which
+// is exactly what happened before this check existed.
+const apiBundle = path.join(root, "packages/api/api/index.js");
+if (fs.existsSync(apiBundle)) {
+  scanFile(apiBundle, { prose: false });
+}
 
 // Verify security.txt exists and has canonical email
 const secTxtPath = path.join(root, "packages/web/public/.well-known/security.txt");

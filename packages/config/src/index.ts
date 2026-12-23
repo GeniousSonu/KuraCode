@@ -1,3 +1,4 @@
+export * from "./workspaces.ts";
 export * from "./schema.ts";
 export * from "./capabilities.ts";
 export * from "./loader.ts";

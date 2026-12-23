@@ -9,10 +9,12 @@ export const test = base.extend<{
   browser: BrowserContext;
 }>({
   browser: async ({}, use) => {
+    // Optional: reuse an already-installed Chromium instead of the version
+    // Playwright pins. `channel` is dropped when a path is given, because
+    // passing both makes Playwright resolve the channel and ignore the path.
+    const executablePath = process.env.KURA_E2E_CHROMIUM || process.env.CHROME_PATH;
     const browser = await chromium.launchPersistentContext("", {
-      channel: "chromium",
-      // Optional: reuse an already-installed Chromium instead of the version Playwright pins.
-      executablePath: process.env.KURA_E2E_CHROMIUM || undefined,
+      ...(executablePath ? { executablePath } : { channel: "chromium" }),
       headless: false,
       args: [`--disable-extensions-except=${dist}`, `--load-extension=${dist}`],
     });

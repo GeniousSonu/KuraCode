@@ -273,3 +273,147 @@
 
 
 
+
+## 2026-12-23 — SEC-RLS-001: enable RLS on the three WORKSPACESYNC-001 tables
+
+**Context.** A Supabase security advisory (`rls_disabled_in_public`, Critical)
+reported a publicly accessible table on project `iirewsgozaaznncczqba`.
+
+**What was actually wrong.** `docs/setup/supabase-migration-WORKSPACESYNC-001.sql`
+creates three tables and enables row-level security on none of them:
+
+| Table | What it holds |
+| --- | --- |
+| `public.sync_change_log` | every user's sync feed; `payload` carries snippet ids and titles |
+| `public.quarantined_snippets` | `title`, `code`, `raw` — full snippet content held back by a data repair |
+| `public.user_preferences` | `user_id`, `last_used_workspace_id` |
+
+The anon key is public by design (it ships in the web bundle), so with RLS off
+the `anon` role could read, insert, update and delete every row in all three.
+Reproduced on a local Postgres 16 with the same schema: `anon` read both test
+users' change-log rows and quarantined snippet titles, and deleted another
+user's rows (`DELETE 1`).
+
+**Decision.** Add `supabase/migrations/20261223000001_sec_rls_001_enable_rls_public.sql`
+(mirrored at `docs/setup/supabase-migration-SEC-RLS-001.sql`):
+1. `ENABLE ROW LEVEL SECURITY` on each of the three tables, guarded by
+   `IF EXISTS` so it is a no-op where the table is absent.
+2. Owner-scoped policies: read-own on `sync_change_log` and
+   `quarantined_snippets`, read/write-own on `user_preferences`. `user_id` is
+   TEXT and `auth.uid()` is UUID, hence `auth.uid()::text`.
+3. A catch-all that enables RLS on any other `public` table still without it,
+   reporting each by `NOTICE`.
+4. A verification block that raises and aborts if any `public` table is still
+   unprotected.
+
+**ENABLE, not FORCE — deliberately.** The API connects as the table owner
+(`postgres.<ref>` through the pooler). Owners are exempt from `ENABLE` but not
+from `FORCE`, so `FORCE` would have broken every API read and write. Verified
+locally: after the migration the owner role still selects and inserts normally.
+
+**Why this cannot break a client.** There is no `supabase.from(...)` or
+`.rpc(...)` anywhere in `packages/web` or `packages/extension`; the web app uses
+Supabase only for `auth`. Nothing reads these tables through PostgREST.
+
+**Why it was not caught.** `packages/adapters/test/rls-policies.test.ts` models
+RLS in TypeScript against fake interfaces and never touches SQL, so it passed
+throughout. Added `packages/adapters/test/sql-rls-coverage.test.ts`, which parses
+the real `.sql` files and fails when a created `public` table is never given RLS.
+Confirmed it fails with the new migration removed, naming all three tables, and
+passes with it present.
+
+**Not applied by me.** The Supabase connector in this session is signed in to a
+different account (`wefik website`), and `get_advisors` on
+`iirewsgozaaznncczqba` returns "You do not have permission to perform this
+action". I hold no credentials for that project and will not handle passwords,
+so running the SQL is an owner console step.
+
+## 2026-12-23 — Audit against the deployed revision, not the branch head
+
+The first audit pass ran against a branch ten commits behind `origin/main`, and
+reported four critical findings (API 500, auth bypass, unauthenticated device
+approve, cross-user sync leak) that main had already fixed and shipped as
+v0.9.1. The findings were correct about the code in front of them and wrong
+about the product.
+
+Decision: before auditing, fetch all remotes and compare the working revision
+against what the deployed hosts report (`/release.json`, `/healthz`), and audit
+the deployed revision. A version mismatch between the repo and the live host is
+itself a finding and is checked first, not last.
+
+Recorded in AUDIT.md section 0 rather than removed, because the stale-branch
+findings document real regressions that must not be reintroduced.
+
+## 2026-12-23 — Inline button fixes landed during the audit, not deferred to Phase 4
+
+Phase 3/4 ordering says fixes follow the audit. The inline Save button defects
+were fixed immediately instead, because the probe that proved defect 1 also
+caused defect 2 to appear: with the button unclickable the collision suite
+passed vacuously, so leaving defect 1 unfixed would have left the audit unable
+to say whether the reported overlap on claude.ai was real. The fix is the
+evidence. Each defect has a test that fails without it.
+
+## 2026-12-23 — info@wefik.in is the one public contact address
+
+Three addresses were live at once: `info@wefik.in` across the web app and
+config, `sahinurislamm2002@gmail.com` on the product page, and
+`talk2sahinur@gmail.com` in the brief for this work. Owner chose
+`info@wefik.in`, superseding the brief.
+
+Applied to everything this repository controls. The product page at
+`www.genioussonu.me/extensions/kuracode` is served from elsewhere and still
+shows the third address; it is recorded as open in AUDIT.md O1.
+
+The guard that was supposed to prevent exactly this was a denylist of four
+addresses someone had already thought of, and did not scan the extension source
+or the committed API bundle. It is now an allowlist over both. Exemptions are
+enumerated with a reason each, because an allowlist is only honest if the
+exceptions are visible.
+
+## 2026-12-23 — Product pages are addressed on the www host, not the app host
+
+`homeUrl` and all three `homepage_url` values pointed at
+`app.genioussonu.me/extensions/kuracode`. The web app has no such route and
+answers 200 with its SPA shell for any unknown path, so the extension's homepage
+link - the one shown in the browser's extension list and in every store listing
+- opened an empty app. The real product page is on `www.genioussonu.me`, which
+the brief names as the host for portfolio and product pages.
+
+Decided without asking, because the current target is empty and the brief
+already assigns product pages to www: this is a correction, not a preference.
+
+Added `SITE_BASE_URL` (default `https://www.genioussonu.me`) rather than reusing
+`HUB_BASE_URL`, so the app host and the marketing host can move independently.
+`manifest-homepage.test.ts` fails if a manifest points back at the app host, or
+if the three manifests disagree.
+
+The absence of a 404 is what hid this, and hides the same class of fault for
+`/join`, `/s/` and `/quick` (AUDIT.md O3, still open).
+
+## 2026-12-23 — "Personal Space" stays, and the name stops being load-bearing
+
+The brief says the default workspace is "Personal"; the code, the database seed,
+the desktop app and the deployed public pages all say "Personal Space". Asked,
+the owner had no preference and asked me to decide.
+
+Decided: keep **"Personal Space"**. It is already consistent across every layer
+and is live on indexed public pages. Renaming would mean editing published copy
+and migrating the `name` column of every existing personal workspace row -
+production data, which the rules say I may only touch through reviewed,
+idempotent SQL, and which would otherwise leave existing users on the old label
+while new users got the new one. The wording carries no user-visible benefit
+worth that.
+
+The question did surface a real defect, which is the part worth having: six
+runtime sites derived personal status from the display name
+(`isPersonal || name === "Personal Space"`), the deletion guard among them. The
+name is user data and it syncs between devices, so it cannot carry authority: a
+workspace a user named "Personal Space" became undeletable, and a renamed
+personal workspace could lose its protection. The database was never wrong here
+- its constraint and trigger key on `is_personal` alone - so the clients were
+enforcing a rule the server would not honour, in both directions.
+
+Identity now comes from the `isPersonal` flag alone. The display string lives in
+`@kuracode/config` as `PERSONAL_WORKSPACE_NAME`, documented as a display default
+with no authority, and the API - the only writer of the name - binds it as a SQL
+parameter instead of inlining it.

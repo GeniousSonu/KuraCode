@@ -73,7 +73,8 @@ describe("@kuracode/config", () => {
       expect(urls.authCallbackUrl).toBe("https://app.genioussonu.me/auth/callback");
       expect(urls.joinUrl("INVITE-123")).toBe("https://app.genioussonu.me/join/INVITE-123");
       expect(urls.shareUrl("snip-456")).toBe("https://app.genioussonu.me/s/snip-456");
-      expect(urls.homeUrl).toBe("https://app.genioussonu.me/extensions/kuracode");
+      expect(urls.homeUrl).toBe("https://www.genioussonu.me/extensions/kuracode");
+      expect(urls.siteBaseUrl).toBe("https://www.genioussonu.me");
       expect(urls.downloadUrl).toBe("https://app.genioussonu.me/download");
       expect(urls.privacyUrl).toBe("https://app.genioussonu.me/privacy");
       expect(urls.termsUrl).toBe("https://app.genioussonu.me/terms");

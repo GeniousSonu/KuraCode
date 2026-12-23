@@ -7959,6 +7959,9 @@ var require_lib2 = __commonJS({
 import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
 
+// ../config/src/workspaces.ts
+var PERSONAL_WORKSPACE_NAME = "Personal Space";
+
 // ../../node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/classic/external.js
 var external_exports = {};
 __export(external_exports, {
@@ -27681,9 +27684,11 @@ var PublicConfigSchema = external_exports.object({
   // Config-driven base URLs (KURACODE-HOST-SPLIT-001)
   APP_BASE_URL: external_exports.string().url().default("https://app.genioussonu.me"),
   HUB_BASE_URL: external_exports.string().url().default("https://app.genioussonu.me"),
+  // Marketing and product pages, which live on www rather than the app host.
+  SITE_BASE_URL: external_exports.string().url().default("https://www.genioussonu.me"),
   API_BASE_URL: external_exports.string().url().default("https://api.genioussonu.me"),
   STATUS_URL: external_exports.string().url().default("https://status.genioussonu.me"),
-  SUPPORT_EMAIL: external_exports.string().email().default("talk2sahinur@gmail.com"),
+  SUPPORT_EMAIL: external_exports.string().email().default("info@wefik.in"),
   PUBLIC_APP_URL: external_exports.string().url().default("https://app.genioussonu.me"),
   PUBLIC_API_URL: external_exports.string().url().default("http://localhost:3000"),
   PUBLIC_CHROME_EXTENSION_ID: external_exports.string().optional().default("kmbodbaepkmhfeohkbfbkpmnnjfkknmg"),
@@ -28238,7 +28243,7 @@ var import_neverthrow3 = __toESM(require_index_cjs(), 1);
 var import_ratelimit2 = __toESM(require_dist2(), 1);
 
 // ../config/src/urls.ts
-var SUPPORT_EMAIL = "talk2sahinur@gmail.com";
+var SUPPORT_EMAIL = "info@wefik.in";
 function getEnvVar(key) {
   try {
     const globalObj = globalThis;
@@ -28252,6 +28257,7 @@ function getEnvVar(key) {
 function getAppUrls(config2) {
   const appBase = (config2?.APP_BASE_URL || config2?.PUBLIC_APP_URL || getEnvVar("APP_BASE_URL") || getEnvVar("VITE_APP_BASE_URL") || getEnvVar("PUBLIC_APP_URL") || getEnvVar("VITE_PUBLIC_APP_URL") || "https://app.genioussonu.me").replace(/\/$/, "");
   const hubBase = (config2?.HUB_BASE_URL || getEnvVar("HUB_BASE_URL") || getEnvVar("VITE_HUB_BASE_URL") || "https://app.genioussonu.me").replace(/\/$/, "");
+  const siteBase = (config2?.SITE_BASE_URL || getEnvVar("SITE_BASE_URL") || getEnvVar("VITE_SITE_BASE_URL") || "https://www.genioussonu.me").replace(/\/$/, "");
   const apiBase = (config2?.API_BASE_URL || config2?.PUBLIC_API_URL || getEnvVar("API_BASE_URL") || getEnvVar("VITE_API_BASE_URL") || getEnvVar("PUBLIC_API_URL") || "https://api.genioussonu.me").replace(/\/$/, "");
   const statusBase = (config2?.STATUS_URL || getEnvVar("STATUS_URL") || getEnvVar("VITE_STATUS_URL") || "https://status.genioussonu.me").replace(/\/$/, "");
   return {
@@ -28260,7 +28266,8 @@ function getAppUrls(config2) {
     hubBaseUrl: hubBase,
     apiBaseUrl: apiBase,
     statusUrl: statusBase,
-    homeUrl: `${hubBase}/extensions/kuracode`,
+    siteBaseUrl: siteBase,
+    homeUrl: `${siteBase}/extensions/kuracode`,
     installUrl: `${hubBase}/download`,
     downloadUrl: `${hubBase}/download`,
     privacyUrl: `${hubBase}/privacy`,
@@ -28354,7 +28361,7 @@ var MockMailCatcher = class {
   }
 };
 
-// ../../node_modules/.pnpm/altcha-lib@2.10.0/node_modules/altcha-lib/dist/esm/v1/helpers.js
+// ../../node_modules/.pnpm/altcha-lib@2.10.0_h3@1.15.11/node_modules/altcha-lib/dist/esm/v1/helpers.js
 var encoder = new TextEncoder();
 
 // ../adapters/src/error-reporter/sentry-adapter.ts
@@ -28378,7 +28385,7 @@ function scrubErrorPayload(data) {
 }
 
 // src/version.ts
-var API_SERVER_VERSION = "0.9.0";
+var API_SERVER_VERSION = "0.9.1";
 
 // src/sentry.ts
 import * as Sentry from "@sentry/node";
@@ -28833,12 +28840,12 @@ var mem = {
 };
 function memEnsurePersonal(userId, id) {
   if (!mem.workspaces.has(id)) {
-    mem.workspaces.set(id, { id, name: "Personal Space", ownerId: userId, isPersonal: true, deletedAt: null, createdAt: Date.now(), updatedAt: 0, rev: ++mem.rev });
+    mem.workspaces.set(id, { id, name: PERSONAL_WORKSPACE_NAME, ownerId: userId, isPersonal: true, deletedAt: null, createdAt: Date.now(), updatedAt: 0, rev: ++mem.rev });
   }
 }
 var ENSURE_PERSONAL_SQL = `
   INSERT INTO public.workspaces (id, name, owner_id, is_personal, client_updated_at)
-  VALUES ($1, 'Personal Space', $2, TRUE, 0)
+  VALUES ($1, $3, $2, TRUE, 0)
   ON CONFLICT (id) DO NOTHING`;
 var UPSERT_WORKSPACES_SQL = `
   INSERT INTO public.workspaces AS w
@@ -28931,7 +28938,7 @@ async function pushChanges(userId, body) {
   const rejected = [];
   let accepted = [];
   if (hasDb()) {
-    await query(ENSURE_PERSONAL_SQL, [personalWsId, userId]);
+    await query(ENSURE_PERSONAL_SQL, [personalWsId, userId, PERSONAL_WORKSPACE_NAME]);
     if (workspaces.length) accepted.push(...(await query(UPSERT_WORKSPACES_SQL, [userId, JSON.stringify(workspaces)])).map((r) => r.id));
     const owned = await query(`SELECT id FROM public.workspaces WHERE owner_id = $1`, [userId]);
     const known = new Set(owned.map((r) => r.id));
@@ -28973,7 +28980,7 @@ async function pullChanges(userId, cursorParam) {
   let snippets;
   let workspaces;
   if (hasDb()) {
-    await query(ENSURE_PERSONAL_SQL, [personalWsId, userId]);
+    await query(ENSURE_PERSONAL_SQL, [personalWsId, userId, PERSONAL_WORKSPACE_NAME]);
     [snippets, workspaces] = await Promise.all([
       query(PULL_SNIPPETS_SQL, [userId, cursor, limit]).then((rows) => rows.map(rowToSnippet)),
       query(PULL_WORKSPACES_SQL, [userId, cursor, personalWsId]).then((rows) => rows.map(rowToWorkspace))
