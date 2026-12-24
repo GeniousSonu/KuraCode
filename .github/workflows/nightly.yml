@@ -15,13 +15,13 @@ jobs:
     runs-on: ubuntu-latest
     if: github.repository == 'GeniousSonu/KuraCode'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         with:
           version: 12.16.1
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: pnpm
@@ -67,7 +67,7 @@ jobs:
       # Also closes any old duplicate [NIGHTLY-FAILURE] issues on success.
       - name: Alert on failure
         if: failure()
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           script: |
             const MARKER = '<!-- kuracode:nightly -->';
@@ -113,7 +113,7 @@ jobs:
 
       - name: Resolve alert and close old duplicates on success
         if: success()
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           script: |
             const MARKER = '<!-- kuracode:nightly -->';
