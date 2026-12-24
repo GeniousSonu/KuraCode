@@ -1,6 +1,6 @@
 {
   "name": "@kuracode/config",
-  "version": "0.9.1",
+  "version": "0.10.0",
   "private": true,
   "type": "module",
   "description": "What every part of KuraCode shares: addresses, limits, the sync contract, language detection and highlighting",

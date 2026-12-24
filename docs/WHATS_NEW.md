@@ -4,7 +4,7 @@ The parts of each version that you will notice.
 
 ## 0.10
 
-The web app runs this version already. The extension follows with its next release.
+December 24, 2026
 
 If you have the extension already, put the new version into the same folder, so your snippets stay.
 [How to update](/download#update)

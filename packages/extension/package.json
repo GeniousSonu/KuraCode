@@ -1,9 +1,9 @@
 {
   "name": "@kuracode/extension",
-  "version": "0.9.1",
+  "version": "0.10.0",
   "private": true,
   "type": "module",
-  "description": "KuraCode Chrome extension (Manifest V3) \u2014 capture code with context, organized and searchable.",
+  "description": "KuraCode Chrome extension (Manifest V3) — capture code with context, organized and searchable.",
   "scripts": {
     "build": "node build.mjs --target chrome",
     "build:chrome": "node build.mjs --target chrome",

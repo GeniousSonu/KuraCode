@@ -1,6 +1,6 @@
 {
   "name": "@kuracode/home",
-  "version": "0.9.1",
+  "version": "0.10.0",
   "private": true,
   "type": "module",
   "description": "KuraCode product homepage (kuracode.wefik.world). Static Astro site.",

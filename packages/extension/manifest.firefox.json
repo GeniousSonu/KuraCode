@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "KuraCode — Snippet Capture & Collaboration",
-  "version": "0.9.1",
+  "version": "0.10.0",
   "homepage_url": "https://www.genioussonu.me/extensions/kuracode",
   "description": "Save code from any web page and find it again, with its source. Works offline, no account needed.",
   "icons": {
