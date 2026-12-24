@@ -3,6 +3,13 @@ import { detectLanguage } from "@kuracode/config/detect";
 import { normalizeLanguage } from "@kuracode/config/highlight";
 import { containsSecrets } from "@kuracode/config/secret-scanner";
 
+/** The dot in front of a language. */
+export const DOTS: Record<string, string> = {
+  javascript: "#f1e05a", typescript: "#4c8dd6", python: "#4b8bbe", go: "#22b8d6", rust: "#dea584", java: "#c2873a", kotlin: "#a97bff", swift: "#f05138", c: "#8a8f98", cpp: "#f34b7d",
+  csharp: "#3aa655", php: "#7a86c4", ruby: "#d0463b", html: "#e34c26", css: "#8a63d2", scss: "#c6538c", sql: "#e08e45", bash: "#7ac943", powershell: "#2f7fd1", json: "#9aa4b2",
+  yaml: "#d05b5b", toml: "#b06a3b", dockerfile: "#3b8eea", markdown: "#7c8896", graphql: "#e10098", lua: "#5a67d8", ini: "#9aa4b2", plaintext: "#7c8896",
+};
+
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;

@@ -13,6 +13,7 @@
     "./engine": "./src/engine/index.ts",
     "./platform": "./src/platform.ts",
     "./search": "./src/search.ts",
+    "./text": "./src/text.ts",
     "./styles.css": "./src/styles.css"
   },
   "scripts": {
