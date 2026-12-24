@@ -27,7 +27,7 @@ fi
 
 fail() {
   echo "✗ $1" >&2
-  echo "  Pushes to GeniousSonu/KuraCode must come from the $LOGIN account." >&2
+  echo "  Pushes to KuraCode must come from the $LOGIN account." >&2
   echo "  Fix: bash scripts/git-identity.sh   (needs 'gh auth login' as $LOGIN once per machine)" >&2
   exit 1
 }

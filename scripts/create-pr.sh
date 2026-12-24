@@ -28,7 +28,7 @@ if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
 else
   echo ""
   echo "Note: GitHub CLI (gh) is not authenticated on this machine."
-  echo "To open this PR manually: visit https://github.com/GeniousSonu/KuraCode/pull/new/$BRANCH"
+  echo "To open this PR manually: visit https://github.com/WEFIK-INTERNATIONAL/KuraCode/pull/new/$BRANCH"
   echo "To enable auto-merge in GitHub: Settings > General > 'Allow auto-merge'."
 fi
 

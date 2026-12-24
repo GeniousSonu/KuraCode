@@ -45,7 +45,7 @@ Prerequisites:
 
 ```bash
 # Clone the repository
-git clone https://github.com/GeniousSonu/KuraCode.git
+git clone https://github.com/WEFIK-INTERNATIONAL/KuraCode.git
 cd KuraCode
 
 # Install dependencies (frozen lockfile)

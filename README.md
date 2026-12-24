@@ -1,7 +1,7 @@
 # KuraCode
 
-[![CI](https://github.com/GeniousSonu/KuraCode/actions/workflows/ci.yml/badge.svg)](https://github.com/GeniousSonu/KuraCode/actions/workflows/ci.yml)
-[![Latest release](https://img.shields.io/github/v/release/GeniousSonu/KuraCode?color=00b96c)](https://github.com/GeniousSonu/KuraCode/releases/latest)
+[![CI](https://github.com/WEFIK-INTERNATIONAL/KuraCode/actions/workflows/ci.yml/badge.svg)](https://github.com/WEFIK-INTERNATIONAL/KuraCode/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/WEFIK-INTERNATIONAL/KuraCode?color=00b96c)](https://github.com/WEFIK-INTERNATIONAL/KuraCode/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 Save code from any web page and find it again. KuraCode keeps each snippet with its source, its language and the heading it was under, in a library that is searchable, works offline and needs no account.
@@ -17,7 +17,7 @@ Save code from any web page and find it again. KuraCode keeps each snippet with 
 
 There is no store listing yet, so the browser needs one extra step.
 
-| Browser | File from the [latest release](https://github.com/GeniousSonu/KuraCode/releases/latest) | Then |
+| Browser | File from the [latest release](https://github.com/WEFIK-INTERNATIONAL/KuraCode/releases/latest) | Then |
 | :--- | :--- | :--- |
 | Chrome, Brave, Opera, Arc | `kuracode-chrome-*.zip` | unzip, open `chrome://extensions`, switch on *Developer mode*, *Load unpacked* |
 | Edge | `kuracode-edge-*.zip` | the same on `edge://extensions` |

@@ -41,6 +41,9 @@
 *.enc binary
 *.bundle binary
 
+# Not part of the source package for Mozilla's reviewers
+.agents export-ignore
+
 # Linguist overrides
 packages/test-fixtures/fixtures/* linguist-vendored=true
 brand/generated/* linguist-generated=true

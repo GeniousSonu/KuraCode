@@ -34,6 +34,7 @@ jobs:
     name: Clean Rebuild & Verification Gate
     needs: [check-freeze]
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     outputs:
       version: ${{ steps.pkg.outputs.version }}
       is_prerelease: ${{ steps.pkg.outputs.is_prerelease }}
@@ -90,7 +91,9 @@ jobs:
       - name: What's new, for the release page
         run: |
           VERSION=$(node -p "require('./package.json').version")
-          awk -v heading="## ${VERSION%.0}" '$0 == heading { on = 1; next } /^## / { on = 0 } on' docs/WHATS_NEW.md | tee release-notes.md
+          # A link like /pricing means our site. On GitHub's page it would open GitHub's own.
+          awk -v heading="## ${VERSION%.0}" '$0 == heading { on = 1; next } /^## / { on = 0 } on' docs/WHATS_NEW.md |
+            sed 's|](/|](https://app.genioussonu.me/|g' | tee release-notes.md
 
       - name: Extract Version & Prerelease Metadata
         id: pkg

@@ -1,6 +1,6 @@
 # Extension stores
 
-KuraCode isn't in a store yet. Each store wants the first version sent in by hand. Texts, reasons for the permissions and answers about privacy are in `store/`. The files are those of the newest [release](https://github.com/GeniousSonu/KuraCode/releases/latest), the pictures are in `brand/generated/store/`.
+KuraCode isn't in a store yet. Each store wants the first version sent in by hand. Texts, reasons for the permissions and answers about privacy are in `store/`. The files are those of the newest [release](https://github.com/WEFIK-INTERNATIONAL/KuraCode/releases/latest), the pictures are in `brand/generated/store/`.
 
 ## Chrome Web Store
 

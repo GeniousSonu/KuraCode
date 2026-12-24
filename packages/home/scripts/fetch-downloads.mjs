@@ -26,7 +26,7 @@ const verified = (path, name) => existsSync(path) && sha256(readFileSync(path)) 
 // ponytail: a version bump can build before the release workflow uploads its zips (~4 min);
 // retry for 8 minutes instead of failing that deploy.
 export async function fetchRelease(name, ver = version) {
-  const url = `https://github.com/GeniousSonu/KuraCode/releases/download/v${ver}/${name}`;
+  const url = `https://github.com/WEFIK-INTERNATIONAL/KuraCode/releases/download/v${ver}/${name}`;
   for (let attempt = 1; attempt <= 24; attempt++) {
     const res = await fetch(url).catch((err) => ({ ok: false, status: err.message }));
     if (res.ok) return Buffer.from(await res.arrayBuffer());

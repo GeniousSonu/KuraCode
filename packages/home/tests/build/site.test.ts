@@ -50,7 +50,7 @@ const meta = (d: Document, sel: string) => d.querySelector(sel)?.getAttribute("c
 const BANNED = [
   /\blorem\b/i, /\bipsum\b/i, /\bcoming\s+soon\b/i, /\bstay\s+tuned\b/i, /\bto\s+be\s+confirmed\b/i, /\bTBD\b/, /\bTBC\b/,
   /\bwill\s+be\s+added\b/i, /\bsupercharge\b/i, /\bgame-changing\b/i, /\bcutting-edge\b/i, /\bwithin\s+\d+\s+hours\b/i,
-  /\bonce\s+[^.]{0,30}\b(?:live|published)\b/i, /\bopen[\s-]source\b/i, /github\.com\/GeniousSonu/i,
+  /\bonce\s+[^.]{0,30}\b(?:live|published)\b/i, /\bopen[\s-]source\b/i, /github\.com\/(?:GeniousSonu|WEFIK-INTERNATIONAL)/i,
 ];
 
 describe("every page", () => {

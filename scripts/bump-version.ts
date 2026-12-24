@@ -4,8 +4,8 @@
  *
  * pnpm bump <patch|minor|major|x.y.z> does everything a release commit needs:
  *  - the version in every package, manifest and generated constant (scripts/sync-version.ts)
- *  - "Unreleased" in CHANGELOG.md becomes this version, and docs/WHATS_NEW.md stops saying the
- *    extension follows later
+ *  - "Unreleased" in CHANGELOG.md becomes this version, and docs/WHATS_NEW.md gets the date where it said
+ *    that the extension follows later
  *  - what carries the version in a built file: release.json, the API bundle, and the checksums the
  *    download pages show
  * KURACODE_VERSION=<x.y.z> works in place of the argument. Commit and tag it yourself; docs/RELEASING.md.
@@ -64,7 +64,8 @@ export function closeNotes(changelog: string, version: string, date: string): st
   return closed;
 }
 
-const PENDING = "The web app runs this version already. The extension follows with its next release.\n\n";
+/** Stands in docs/WHATS_NEW.md where the date goes, until there is one. */
+const PENDING = "The web app runs this version already. The extension follows with its next release.";
 
 export function bumpVersion(target?: string): string {
   const rootPkgPath = path.join(ROOT, "package.json");
@@ -79,7 +80,8 @@ export function bumpVersion(target?: string): string {
   const changelogPath = path.join(ROOT, "CHANGELOG.md");
   fs.writeFileSync(changelogPath, closeNotes(fs.readFileSync(changelogPath, "utf8"), nextVersion, new Date().toISOString().slice(0, 10)), "utf8");
   const newsPath = path.join(ROOT, "docs/WHATS_NEW.md");
-  fs.writeFileSync(newsPath, fs.readFileSync(newsPath, "utf8").replace(PENDING, ""), "utf8");
+  const today = new Date().toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" });
+  fs.writeFileSync(newsPath, fs.readFileSync(newsPath, "utf8").replace(PENDING, today), "utf8");
   console.info("  ✓ Updated CHANGELOG.md and docs/WHATS_NEW.md");
 
   // Update root package.json

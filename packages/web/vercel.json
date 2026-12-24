@@ -7,7 +7,7 @@
   "redirects": [
     {
       "source": "/downloads/kuracode-:browser(chrome|edge|firefox)-:version(\\d+\\.\\d+\\.\\d+).zip",
-      "destination": "https://github.com/GeniousSonu/KuraCode/releases/download/v:version/kuracode-:browser-:version.zip",
+      "destination": "https://github.com/WEFIK-INTERNATIONAL/KuraCode/releases/download/v:version/kuracode-:browser-:version.zip",
       "permanent": false
     },
     {

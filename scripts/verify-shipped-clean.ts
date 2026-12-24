@@ -15,7 +15,7 @@ const distDirs = [
 ];
 
 const forbiddenPatterns = [
-  { name: "Repository URL", regex: /github\.com\/GeniousSonu/i },
+  { name: "Repository URL", regex: /github\.com\/(GeniousSonu|WEFIK-INTERNATIONAL)/i },
   { name: "Source Mapping URL", regex: /sourceMappingURL/i },
   { name: "Local Host Path (G:\\)", regex: /G:\\\\Code-Works/i },
   { name: "Local User Path (C:\\Users)", regex: /C:\\\\Users\\\\[A-Za-z0-9_-]+/i },

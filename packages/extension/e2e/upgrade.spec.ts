@@ -16,7 +16,7 @@ async function released(folder: string): Promise<string> {
   const file = path.join(folder, "0.9.1.zip");
   if (existsSync(local)) cpSync(local, file);
   else {
-    const answer = await fetch("https://github.com/GeniousSonu/KuraCode/releases/download/v0.9.1/kuracode-chrome-0.9.1.zip");
+    const answer = await fetch("https://github.com/WEFIK-INTERNATIONAL/KuraCode/releases/download/v0.9.1/kuracode-chrome-0.9.1.zip");
     expect(answer.status).toBe(200);
     writeFileSync(file, Buffer.from(await answer.arrayBuffer()));
   }

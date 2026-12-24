@@ -2,7 +2,7 @@
 
 The web app and the API run what is on `main`. The extension people download is the newest tag. What is on `main` and not in a release yet stands under "Unreleased" in [../../CHANGELOG.md](../../CHANGELOG.md).
 
-- Repository: `github.com/GeniousSonu/KuraCode`. Every commit and push comes from GeniousSonu; `scripts/git-identity.sh` sets that up and the pre-push hook checks it.
+- Repository: `github.com/WEFIK-INTERNATIONAL/KuraCode`. Every commit and push comes from GeniousSonu; `scripts/git-identity.sh` sets that up and the pre-push hook checks it.
 - What it does and which test proves it: [FEATURES.md](FEATURES.md). How it works: [../ARCHITECTURE.md](../ARCHITECTURE.md). The contract of the live tier: [../LIVE.md](../LIVE.md).
 - Node 22 (24 for `packages/home`), pnpm 12.16.1, TypeScript 7, React 19.
 

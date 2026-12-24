@@ -13,7 +13,7 @@ jobs:
   nightly-audit:
     name: Nightly E2E & Policy Verification
     runs-on: ubuntu-latest
-    if: github.repository == 'GeniousSonu/KuraCode'
+    if: ${{ !github.event.repository.fork }}
     steps:
       - uses: actions/checkout@v7
 
@@ -53,6 +53,7 @@ jobs:
           pnpm build
 
       - name: Install Playwright Browsers (Chromium & Firefox)
+        timeout-minutes: 10 # it hung for 40 once
         run: pnpm --filter @kuracode/extension exec playwright install --with-deps chromium firefox
 
       - name: Run E2E Test Suite

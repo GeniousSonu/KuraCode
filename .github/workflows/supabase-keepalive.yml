@@ -39,7 +39,7 @@ jobs:
   keepalive:
     name: API Keep-Alive & Health Probe
     runs-on: ubuntu-latest
-    if: github.repository == 'GeniousSonu/KuraCode'
+    if: ${{ !github.event.repository.fork }}
     timeout-minutes: 5
     steps:
       - name: Ping the maintenance endpoint
