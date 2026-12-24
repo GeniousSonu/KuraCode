@@ -33,12 +33,14 @@ export const auth: Auth = {
       const fresh = s.expiresAt - Date.now() > 60_000;
       // Another page may have renewed it while this one waited.
       if (fresh && (!refresh || Date.now() - (s.renewedAt ?? 0) < 10_000)) return s.accessToken;
+      // While the answer is on its way, this person may sign out and somebody else in. Then it changes nothing here.
+      const still = async () => (await readSession())?.refreshToken === s.refreshToken;
       try {
         const next = await apiFetch(API_BASE, "/api/auth/refresh", null, { method: "POST", body: { refreshToken: s.refreshToken } });
-        await chrome.storage.local.set({ [SESSION]: { ...s, accessToken: next.accessToken, refreshToken: next.refreshToken, expiresAt: next.expiresAt, renewedAt: Date.now() } });
+        if (await still()) await chrome.storage.local.set({ [SESSION]: { ...s, accessToken: next.accessToken, refreshToken: next.refreshToken, expiresAt: next.expiresAt, renewedAt: Date.now() } });
         return next.accessToken as string;
       } catch (err) {
-        if (err instanceof ApiError && err.status === 401) await chrome.storage.local.remove(SESSION);
+        if (err instanceof ApiError && err.status === 401 && (await still())) await chrome.storage.local.remove(SESSION);
         throw err;
       }
     }),

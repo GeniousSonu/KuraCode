@@ -17,7 +17,7 @@ afterAll(() => {
   return stack?.close();
 });
 
-interface Device extends Engine { kv: KeyValue; offline: boolean; gate?: () => Promise<void>; endSession(): void; signIn(email: string): void }
+interface Device extends Engine { kv: KeyValue; offline: boolean; gate?: (refresh: boolean) => Promise<void>; endSession(): void; signIn(email: string): void }
 /** A browser of its own: separate storage, separate session. */
 function device(email: string | null, { kv = memoryKv(), live = true } = {}): Device {
   let session = email ? stack.supabase.signIn(email) : null;
@@ -27,9 +27,9 @@ function device(email: string | null, { kv = memoryKv(), live = true } = {}): De
       if (d.offline) throw new TypeError("Failed to fetch");
       return session && { id: session.user.id, name: session.user.user_metadata.full_name, email: session.user.email };
     },
-    token: async () => {
+    token: async (refresh) => {
       if (d.offline) throw new TypeError("Failed to fetch");
-      await d.gate?.();
+      await d.gate?.(refresh);
       if (!session) throw new ApiError(401, "Signed out");
       return session.access_token;
     },
@@ -231,6 +231,24 @@ describe.concurrent("signing in and out", () => {
     d.signIn(me);
     await until(() => isLive(d) && titles(d).join() === "Mine", "the first person finds what was waiting");
     expect(titles(await ready(device(me)))).toEqual(["Mine"]);
+  });
+
+  it("doesn't end the next person's session because the last one's ran out", async () => {
+    const [me, them] = [someone(), someone()];
+    const d = device(me);
+    await until(() => isLive(d), "it is live");
+    // The server refuses the token, and the answer to renewing it is still on its way when somebody else signs in.
+    const over = new ApiError(401, "Your sign-in ended.");
+    let answer = () => {};
+    const renewing = new Promise<void>((asked) => {
+      d.gate = (refresh) => (refresh ? new Promise((_, fail) => { asked(); answer = () => { d.gate = undefined; fail(over); }; }) : Promise.reject(over));
+    });
+    void d.syncNow().catch(() => {});
+    await renewing;
+    d.signIn(them);
+    await until(() => d.getState().account?.email === them, "the next person is signed in");
+    answer();
+    await until(() => isLive(d), "their library is live");
   });
 
   it("brings everything back when somebody signs out and in while a sync runs", async () => {

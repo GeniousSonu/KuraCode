@@ -95,6 +95,8 @@ export function createEngine({ kv, auth, apiBase, live, migrate, storageError }:
   /** The library the running sync started in. Once another one is open, that sync sends and stores nothing more. */
   let syncOf = 0;
   const overtaken = () => syncOf !== library;
+  /** Goes up whenever a session is found here. A request from before that can't say that this one has ended. */
+  let sessions = 0;
 
   const who = () => owner?.id ?? LOCAL;
   const at = (kind: "s" | "w" | "t", id: string) => `kura/${who()}/${kind}/${id}`;
@@ -277,6 +279,7 @@ export function createEngine({ kv, auth, apiBase, live, migrate, storageError }:
 
   async function call(path: string, init: { method?: string; body?: unknown } = {}, check?: () => Promise<void>): Promise<any> {
     if (!auth) throw new ApiError(401, "Sign in first.");
+    const session = sessions;
     const send = async (refresh: boolean) => {
       const token = await auth.token(refresh);
       await check?.();
@@ -290,7 +293,7 @@ export function createEngine({ kv, auth, apiBase, live, migrate, storageError }:
     try {
       return await send(true);
     } catch (err) {
-      if (signedOut(err) && owner && !leaving) {
+      if (signedOut(err) && owner && !leaving && session === sessions) {
         expired = true;
         disconnect();
         emit();
@@ -512,6 +515,7 @@ export function createEngine({ kv, auth, apiBase, live, migrate, storageError }:
       return emit();
     }
     expired = false;
+    sessions++;
     if (user.id !== owner?.id || user.name !== owner.name || user.email !== owner.email) await adopt(user);
     if (live) quietly();
   }

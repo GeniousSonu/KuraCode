@@ -48,6 +48,29 @@ describe("the session", () => {
     expect(await auth.user()).toBeNull();
   });
 
+  it("belongs to whoever is signed in when an answer comes late", async () => {
+    const late = () => { let answer!: (r: Response) => void; api.mockImplementationOnce(() => new Promise<Response>((r) => (answer = r))); return (r: Response) => answer(r); };
+    // Ana signs out while her token is being renewed: that doesn't sign her in again.
+    store[SESSION] = session();
+    let answer = late();
+    let token = auth.token(false);
+    await vi.waitFor(() => expect(api).toHaveBeenCalledTimes(1));
+    api.mockResolvedValueOnce(json(200, {}));
+    await auth.signOut();
+    answer(json(200, { accessToken: "new", refreshToken: "kura_rt_2", expiresAt: Date.now() + HOUR }));
+    await token;
+    expect(await auth.user()).toBeNull();
+    // Ben signs in while the server refuses Ana's: he stays signed in.
+    store[SESSION] = session();
+    answer = late();
+    token = auth.token(false);
+    await vi.waitFor(() => expect(api).toHaveBeenCalledTimes(3));
+    store[SESSION] = session({ refreshToken: "kura_rt_9", user: { id: "u2", name: "Ben", email: "ben@example.com" } });
+    answer(json(401, { error: "Signed out" }));
+    await expect(token).rejects.toMatchObject({ status: 401 });
+    expect(await auth.user()).toMatchObject({ id: "u2" });
+  });
+
   it("ends offline too when the person signs out", async () => {
     store[SESSION] = session();
     api.mockRejectedValue(new TypeError("Failed to fetch"));
