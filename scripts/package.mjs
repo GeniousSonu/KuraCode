@@ -10,8 +10,8 @@
  *  - release/SHA256SUMS.txt (cryptographic checksums)
  *  - release/kuracode-sbom-<version>.json (what the extension is made of, CycloneDX)
  *
- * With --downloads the files also become the ones on the download pages: their checksums go into
- * packages/web, which is committed. pnpm bump does that; packaging to look at something doesn't.
+ * With --downloads the files also become the ones on the download page: their checksums go into
+ * packages/home, which is committed. pnpm bump does that; packaging to look at something doesn't.
  */
 import fs from "node:fs";
 import { createWriteStream } from "node:fs";
@@ -144,12 +144,11 @@ const checksumFile = path.join(release, "SHA256SUMS.txt");
 await writeFile(checksumFile, checksumLines.join("\n") + "\n", "utf8");
 console.info(`  ✓ Checksums:     SHA256SUMS.txt (${checksumLines.length} files)`);
 
-// 7. The checksums on the download pages
+// 7. The checksums on the download page
 if (process.argv.includes("--downloads")) {
-  const sums = Object.fromEntries(["chrome", "edge", "firefox"].map((b) => [b, sha256File(path.join(release, `kuracode-${b}-${version}.zip`))]));
-  await writeFile(path.join(root, "packages/web/public/downloads/SHA256SUMS.txt"), Object.entries(sums).map(([b, sum]) => `${sum}  kuracode-${b}-${version}.zip\n`).join(""), "utf8");
-  await writeFile(path.join(root, "packages/web/src/checksums.json"), JSON.stringify({ version, ...sums }, null, 2) + "\n", "utf8");
-  console.info("  ✓ Download pages: checksums in packages/web");
+  const sums = ["chrome", "edge", "firefox"].map((b) => `kuracode-${b}-${version}.zip`).map((file) => `${sha256File(path.join(release, file))}  ${file}\n`);
+  await writeFile(path.join(root, "packages/home/src/data/SHA256SUMS.txt"), sums.join(""), "utf8");
+  console.info("  ✓ Download page: checksums in packages/home/src/data/SHA256SUMS.txt");
 }
 
 console.info(`\n[package] All release artifacts generated cleanly in release/\n`);

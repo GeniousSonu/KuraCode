@@ -9,7 +9,8 @@ echo "==> Cleaning all build, release, and cache outputs..."
 rm -rf .output
 rm -rf packages/extension/.output
 rm -rf packages/web/.output
-rm -rf packages/web/dist
+rm -rf packages/web/dist packages/web/old-address/dist
+rm -rf packages/home/dist packages/home/public/app packages/home/public/downloads packages/home/public/brand
 rm -rf dist
 rm -rf release
 rm -rf coverage

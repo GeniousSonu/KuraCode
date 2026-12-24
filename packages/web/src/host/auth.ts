@@ -60,9 +60,9 @@ export async function startSignIn(provider: Provider): Promise<string | null> {
 
 /** Where sign-in started. Only ever a path on this site. */
 export function takeReturnPath(): string {
-  const to = sessionStorage.getItem(RETURN_TO) ?? "/";
+  const to = sessionStorage.getItem(RETURN_TO) ?? "/app";
   sessionStorage.removeItem(RETURN_TO);
-  return /^\/(?![/\\])/.test(to) && !to.startsWith("/auth/") ? to : "/";
+  return /^\/(?![/\\])/.test(to) && !to.startsWith("/auth/") ? to : "/app";
 }
 
 /** Why the provider sent someone back without a session, read before supabase-js clears the address. */

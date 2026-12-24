@@ -1,20 +1,15 @@
 ---
 import Plans from "../Plans.astro";
 ---
-<section class="section pricing" id="pricing">
-  <div class="container">
-    <div class="section-head center">
-      <p class="eyebrow" data-reveal>Plans</p>
-      <h2 data-reveal>Free to use. Pro when you go live.</h2>
-      <p class="lead" data-reveal>Nothing on your device is ever limited or locked.</p>
-    </div>
-    <div data-reveal><Plans heading="h3" /></div>
-    <p class="note" data-reveal><a href="/pricing">What happens after early access</a></p>
+<section class="band paper" id="pricing">
+  <div class="wrap">
+    <h2 class="sr">Free and Pro</h2>
+    <Plans heading="h3" />
+    <p class="more"><a href="/pricing">What happens after early access</a></p>
   </div>
 </section>
 
 <style>
-  .pricing { border-top: 1px solid var(--line); }
-  .note { margin-top: 1.75rem; text-align: center; }
-  .note a { color: var(--brand-light); text-underline-offset: 4px; }
+  .more { margin-top: 1.4rem; }
+  .more a { color: var(--link); font-weight: 600; }
 </style>

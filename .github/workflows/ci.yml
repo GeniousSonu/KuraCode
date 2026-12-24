@@ -143,7 +143,7 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
-  # ── 4. Homepage (Node 24, separate pnpm filter) ──────────────────────────
+  # ── 4. The site: public pages and the app (Node 24) ──────────────────────
   homepage:
     name: Homepage (kuracode.wefik.world)
     runs-on: ubuntu-latest
@@ -166,11 +166,16 @@ jobs:
       - name: Unit tests
         run: pnpm --filter @kuracode/home test
 
-      - name: Build (fetches and checksum-verifies the release zips)
+      - name: Build (with the app, and the release zips checked against their checksums)
         run: pnpm --filter @kuracode/home build
 
       - name: Built-site checks (SEO, links, content rules, downloads)
         run: pnpm --filter @kuracode/home test:build
+
+      - name: What ships holds no secrets, test servers or repository links
+        run: |
+          node scripts/verify-client-secrets.ts
+          node scripts/verify-shipped-clean.ts
 
       - name: Cache Playwright browsers (home)
         uses: actions/cache@v6

@@ -4,23 +4,21 @@
  *  - the real API (packages/api) on its in-process Postgres, in its own process
  *  - a stand-in for the two Supabase features it uses: who a token belongs to, and
  *    Realtime Broadcast (a WebSocket speaking the same Phoenix messages)
- *  - the built web app
+ *  - the built web app, at the addresses it has on the site, with the API passed on under /api
  *
  * Used by the two-device end-to-end tests. Ports are fixed because the clients are built with them.
  */
 import { spawn } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
-import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
 import http from "node:http";
-import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { serveSite } from "./serve-site.mjs";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
-export const PORTS = { supabase: 8941, api: 8942, web: 8943 };
-export const URLS = { supabase: `http://localhost:${PORTS.supabase}`, api: `http://localhost:${PORTS.api}`, web: `http://localhost:${PORTS.web}` };
+export const PORTS = { supabase: 8941, api: 8942, web: 8943, old: 8944 };
+export const URLS = { supabase: `http://localhost:${PORTS.supabase}`, api: `http://localhost:${PORTS.api}`, web: `http://localhost:${PORTS.web}`, old: `http://localhost:${PORTS.old}` };
 export const ANON_KEY = "test-anon-key";
 
-const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2", ".json": "application/json", ".webmanifest": "application/manifest+json", ".ico": "image/x-icon" };
 const listen = (server, port) => new Promise((resolve, reject) => server.once("error", reject).listen(port, "localhost", resolve));
 
 // ---- Just enough WebSocket for small text messages -------------------------------------------
@@ -121,33 +119,18 @@ function fakeSupabase() {
   };
 }
 
-/** The web app the way Vercel serves it: packages/web/vercel.json decides about addresses and headers. */
-function serveWebApp(dist) {
-  const config = JSON.parse(readFileSync(path.join(ROOT, "packages/web/vercel.json"), "utf8"));
-  const matcher = (source) => new RegExp(`^${source.replace(/\/:\w+\*/g, "(?:/.*)?").replace(/\/:\w+\+/g, "/.+").replace(/:\w+(\([^)]*\))/g, "$1").replace(/:\w+/g, "[^/]+")}$`);
-  const redirects = config.redirects.map((r) => [matcher(r.source), r.destination]);
-  const rewrites = config.rewrites.map((r) => [matcher(r.source), r.destination]);
-  const headers = config.headers.map((h) => [matcher(h.source), h.headers.filter((x) => x.key !== "Strict-Transport-Security")]);
-  const local = (value) => value.replace("https://api.genioussonu.me", URLS.api).replace("https://*.supabase.co", URLS.supabase).replace("wss://*.supabase.co", URLS.supabase.replace("http", "ws"));
-  const find = (p) => [p, `${p}/index.html`].map((x) => path.join(dist, x)).find((x) => x.startsWith(dist) && existsSync(x) && statSync(x).isFile());
-  return http.createServer((req, res) => {
-    const pathname = decodeURIComponent(new URL(req.url, "http://x").pathname);
-    const moved = redirects.find(([re]) => re.test(pathname));
-    if (moved) return res.writeHead(307, { Location: moved[1] }).end();
-    const known = find(pathname) ?? find(rewrites.find(([re]) => re.test(pathname))?.[1] ?? "/missing");
-    const file = known ?? path.join(dist, "404.html");
-    const extra = headers.filter(([re]) => re.test(pathname)).flatMap(([, list]) => list.map((h) => [h.key, local(h.value)]));
-    res.writeHead(known ? 200 : 404, { "Content-Type": TYPES[path.extname(file)] ?? "application/octet-stream", ...Object.fromEntries(extra) });
-    createReadStream(file).pipe(res);
-  });
-}
-
-/** Starts all of it. `webDist` is a build made with URLS above; leave it out to skip the web app. */
-export async function startLiveStack({ webDist, apiEnv = {} } = {}) {
+/**
+ * Starts all of it. `site` is a folder with the web app, built with URLS above, under app/; `old` is a build of
+ * the page at the app's old address. Leave them out to do without.
+ */
+export async function startLiveStack({ site, old, apiEnv = {} } = {}) {
   const supabase = fakeSupabase();
   await listen(supabase.server, PORTS.supabase);
-  const web = webDist ? serveWebApp(path.resolve(webDist)) : null;
+  const swap = (value) => value.replace("https://*.supabase.co", URLS.supabase).replace("wss://*.supabase.co", URLS.supabase.replace("http", "ws"));
+  const web = site ? serveSite(site, { api: URLS.api, swap }) : null;
   if (web) await listen(web, PORTS.web);
+  const before = old ? serveSite(old, { config: new URL("../web/vercel.json", import.meta.url), swap: (value) => value.replace("https://kuracode.wefik.world", URLS.web) }) : null;
+  if (before) await listen(before, PORTS.old);
 
   let log = "";
   const api = spawn(process.execPath, ["--experimental-strip-types", "--no-warnings", "packages/api/src/server.ts"], {
@@ -170,7 +153,7 @@ export async function startLiveStack({ webDist, apiEnv = {} } = {}) {
       await gone;
       clearTimeout(force);
     }
-    for (const s of [supabase.server, web]) {
+    for (const s of [supabase.server, web, before]) {
       s?.closeAllConnections?.();
       await new Promise((r) => (s ? s.close(r) : r()));
     }

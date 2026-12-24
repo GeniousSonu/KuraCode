@@ -1,0 +1,87 @@
+---
+/** Three pages, three Save buttons, and the library they fill. The results come from the product's own code (data/samples.ts). */
+import Icon from "../Icon.astro";
+import { SAMPLES, languageOf } from "../../data/samples.ts";
+---
+<section class="band paper" id="how" data-save-demo>
+  <div class="wrap">
+    <div class="side">
+      <h2>Save it in one click</h2>
+      <p class="intro">Press Save on a block. Cleaning up, naming and checking for credentials work here exactly as they do in the extension. Nothing leaves this page.</p>
+      <div class="lib ink">
+        <p class="lib-head"><b>Your library</b> <span data-count>3 snippets</span></p>
+        <ul data-lib>
+          {SAMPLES.map((s, i) => (
+            <li data-entry={i}>
+              <p class="t">{s.title}</p>
+              <p class="m"><span class="lang"><i style={`background:${languageOf(s.language).dot}`}></i>{languageOf(s.language).name}</span><span>{s.site}</span></p>
+              {s.secret && <p class="keep"><Icon name="lock" size={15} />Kept on this device</p>}
+              <p class="do">
+                <button type="button" data-copy={s.code}>Copy</button>
+                {s.link && <a href={s.link}>Open as a link</a>}
+              </p>
+            </li>
+          ))}
+        </ul>
+        <p class="none" data-none hidden>Nothing saved yet.</p>
+      </div>
+      <p class="sr" role="status" data-say></p>
+    </div>
+    <ul class="pages">
+      {SAMPLES.map((s, i) => (
+        <li data-page={i}>
+          <p class="addr">{s.site}<span>{s.path}</span></p>
+          <div class="code">
+            <pre tabindex="0" aria-label={`${languageOf(s.language).name} code on ${s.site}`}><code>{s.lines.map((l) => <span class="line">{l.noise && <span class="noise">{l.noise}</span>}<Fragment set:html={l.html} />{"\n"}</span>)}</code></pre>
+            <button class="save" type="button" data-save hidden><Icon name="pin" size={15} /><span>Save</span></button>
+          </div>
+          <p class="told"><span data-before>{s.before}</span><span class="after" data-after hidden><Icon name={s.secret ? "lock" : "check"} size={18} /><span>{s.secret ? <>Recognized. It’s in your library and <b>never uploaded</b>, not even when you sign in.</> : <>Saved as <b>{s.title}</b>, {languageOf(s.language).name}, {s.removed}.</>}</span></span></p>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+
+<style>
+  .wrap { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(2rem, 6vw, 7rem); align-items: start; }
+  .side { position: sticky; top: 7rem; }
+  .intro { max-width: 31rem; margin-top: 1.2rem; color: var(--text-2); }
+  .lib { margin-top: 2rem; border-radius: var(--radius); overflow: hidden; }
+  .lib-head { display: flex; justify-content: space-between; gap: 1rem; padding: 0.95rem 1.25rem; background: var(--ink-3); }
+  .lib-head span { color: var(--text-2); }
+  .lib li { padding: 0.95rem 1.25rem 1rem; }
+  .lib li + li { border-top: 1px solid var(--line); }
+  .t { font-weight: 660; overflow-wrap: anywhere; }
+  .m { display: flex; flex-wrap: wrap; gap: 0.1rem 1.1rem; color: var(--text-2); font-size: 0.95rem; }
+  .lang { display: inline-flex; align-items: center; gap: 0.45rem; }
+  .lang i { width: 9px; height: 9px; border-radius: 50%; }
+  .keep { display: flex; align-items: center; gap: 0.4rem; color: var(--amber); font-size: 0.95rem; }
+  .do { display: flex; gap: 1.2rem; margin-top: 0.35rem; }
+  .do :is(button, a) { padding: 0.3rem 0; border: 0; background: none; color: var(--green); font-size: 0.97rem; font-weight: 600; text-decoration: underline; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+  .none { padding: 1.4rem 1.25rem 1.6rem; color: var(--text-2); }
+  .pages { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3.2rem; }
+  .addr { margin-bottom: 0.8rem; font-weight: 640; }
+  .addr span { color: var(--text-3); font-weight: 400; }
+  .code { position: relative; border-radius: var(--radius); }
+  pre { padding: 1.5rem 1.6rem 3.9rem; font-size: clamp(0.84rem, 1.1vw, 1rem); line-height: 1.85; overflow-x: auto; }
+  .line { display: block; }
+  .noise { display: inline-block; max-width: 4ch; overflow: hidden; vertical-align: bottom; color: #ffc04d; white-space: pre; transition: max-width 0.6s var(--ease), opacity 0.3s; }
+  .is-saved .noise { max-width: 0; opacity: 0; }
+  .save { position: absolute; right: 0.9rem; bottom: 0.9rem; display: inline-flex; align-items: center; gap: 0.45rem; min-height: 44px; padding: 0.4rem 1.05rem; border: 0; border-radius: 10px; background: var(--green); color: var(--ink); font-weight: 670; transition: background 0.2s, scale 0.2s; }
+  .save:hover { background: #fff; }
+  .save:active { scale: 0.96; }
+  .is-saved .save { background: var(--ink-3); color: var(--green); }
+  .told { min-height: 1.6em; margin-top: 0.9rem; color: var(--text-2); }
+  .after { display: flex; gap: 0.5rem; color: var(--green-deep); }
+  .after :global(svg) { flex: none; margin-top: 0.28em; }
+  .after b { font-weight: 680; }
+  .is-secret .after { color: var(--amber-deep); }
+  @media (max-width: 900px) {
+    .wrap { grid-template-columns: minmax(0, 1fr); }
+    .side { position: static; display: contents; }
+    .side > h2 { order: 0; }
+    .intro { margin-top: -1rem; order: 1; }
+    .pages { order: 2; gap: 2.4rem; }
+    .lib { order: 3; margin-top: 0; }
+  }
+</style>

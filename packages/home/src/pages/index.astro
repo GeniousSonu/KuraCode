@@ -1,34 +1,45 @@
 ---
 import Base from "../layouts/Base.astro";
-import Hero from "../components/home/Hero.astro";
-import HowItWorks from "../components/home/HowItWorks.astro";
-import Features from "../components/home/Features.astro";
-import ProductShot from "../components/home/ProductShot.astro";
-import Everywhere from "../components/home/Everywhere.astro";
-import PrivacySection from "../components/home/PrivacySection.astro";
-import CompareTeaser from "../components/home/CompareTeaser.astro";
-import Shortcuts from "../components/home/Shortcuts.astro";
+import Opening from "../components/home/Opening.astro";
+import Save from "../components/home/Save.astro";
+import Search from "../components/home/Search.astro";
+import Steps from "../components/home/Steps.astro";
+import Source from "../components/home/Source.astro";
+import Live from "../components/home/Live.astro";
+import Leaves from "../components/home/Leaves.astro";
+import More from "../components/home/More.astro";
+import Keys from "../components/home/Keys.astro";
 import Pricing from "../components/home/Pricing.astro";
+import Compare from "../components/home/Compare.astro";
+import Install from "../components/home/Install.astro";
 import Faq from "../components/home/Faq.astro";
-import FinalCta from "../components/home/FinalCta.astro";
+import End from "../components/home/End.astro";
 import { FAQ } from "../data/faq.ts";
 import { faqJsonLd, softwareJsonLd } from "../lib/seo.ts";
 ---
 <Base
   title="KuraCode: save code from any page, with its source"
-  description="Free browser extension that saves code from any web page with its source URL, cleans it, and keeps it in a searchable library on your device."
+  description="Free browser extension and web app that saves code from any page with its source, cleans it and finds it again. Works offline, without an account."
   path="/"
   jsonLd={[softwareJsonLd(), faqJsonLd(FAQ)]}
 >
-  <Hero />
-  <ProductShot />
-  <HowItWorks />
-  <Everywhere />
-  <Features />
-  <PrivacySection />
-  <Shortcuts />
-  <Pricing />
-  <CompareTeaser />
-  <Faq />
-  <FinalCta />
+  <div data-home>
+    <Opening />
+    <Save />
+    <Search />
+    <Steps />
+    <Source />
+    <Live />
+    <Leaves />
+    <More />
+    <Keys />
+    <Pricing />
+    <Compare />
+    <Install />
+    <Faq />
+    <End />
+  </div>
+  <script>
+    import "../scripts/home.ts";
+  </script>
 </Base>

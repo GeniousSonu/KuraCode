@@ -7,13 +7,14 @@ import { inflateRawSync } from "node:zlib";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { parseHTML } from "linkedom";
-import { CONTACT_EMAIL, DOWNLOADS, NOINDEX_PATHS, SITE_URL, WEB_APP_URL } from "../../src/lib/site.ts";
+import { CONTACT_EMAIL, DOWNLOADS, NOINDEX_PATHS, SITE_URL } from "../../src/lib/site.ts";
 import { BRAND_ASSETS, BRAND_ZIP } from "../../src/data/brand.ts";
 import { SHORTCUTS } from "../../src/data/shortcuts.ts";
 import { TOOLS } from "../../src/data/comparison.ts";
 
 const DIST = new URL("../../dist/", import.meta.url).pathname;
-const SUMS = new URL("../../../web/public/downloads/SHA256SUMS.txt", import.meta.url).pathname;
+const SUMS = new URL("../../src/data/SHA256SUMS.txt", import.meta.url).pathname;
+const VERCEL = JSON.parse(readFileSync(new URL("../../vercel.json", import.meta.url), "utf8"));
 
 // /data, /welcome, /update, /review are permanent redirects in vercel.json — no built HTML page.
 const PAGES = [
@@ -129,12 +130,15 @@ describe("whole site", () => {
           continue;
         }
         if (!href.startsWith("/")) continue;
-        const [pathPart, hash] = href.split("#");
+        const [address, hash] = href.split("#");
+        // The web app has more addresses than files: /s, /join and so on.
+        const opens = VERCEL.rewrites.find((r: { source: string; destination: string }) => r.source === address && r.destination === "/app");
+        const pathPart = opens ? opens.destination : address;
         const target = pathPart === "/" ? "index.html" : pathPart.slice(1);
         const candidates = [target, `${target}.html`, join(target, "index.html")].map((t) => join(DIST, t));
         const hit = candidates.find((c) => existsSync(c) && !c.endsWith("/"));
         if (!hit) broken.push(`${relative(DIST, f)} -> ${href}`);
-        else if (hash && hit.endsWith(".html") && !parseHTML(readFileSync(hit, "utf8")).document.getElementById(hash)) {
+        else if (hash && !opens && hit.endsWith(".html") && !parseHTML(readFileSync(hit, "utf8")).document.getElementById(hash)) {
           broken.push(`${relative(DIST, f)} -> ${href} (missing #${hash})`);
         }
       }
@@ -142,8 +146,8 @@ describe("whole site", () => {
     expect(broken).toEqual([]);
   });
 
-  it("only links out to Wefik, the web app, browsers' own pages and cited sources", () => {
-    const allowed = [/^https:\/\/(www\.)?wefik\.(in|world)\b/, new RegExp(`^${WEB_APP_URL.replace(/\./g, "\\.")}\\b`), /^mailto:/];
+  it("only links out to Wefik and cited sources", () => {
+    const allowed = [/^https:\/\/(www\.)?wefik\.(in|world)\b/, /^mailto:/];
     const offenders: string[] = [];
     for (const f of files) {
       const d = parseHTML(readFileSync(f, "utf8")).document;
@@ -157,7 +161,7 @@ describe("whole site", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("loads no third-party scripts, styles or fonts while analytics is unset", () => {
+  it("loads nothing from anywhere else, and has no script inside a page: the address holds people's libraries", () => {
     const external: string[] = [];
     for (const f of files) {
       const d = parseHTML(readFileSync(f, "utf8")).document;
@@ -165,9 +169,25 @@ describe("whole site", () => {
         const url = el.getAttribute("src") ?? el.getAttribute("href") ?? "";
         if (/^https?:/.test(url)) external.push(`${relative(DIST, f)} -> ${url}`);
       }
-      if (/googletagmanager|google-analytics|gtag\(/.test(readFileSync(f, "utf8"))) external.push(`${relative(DIST, f)}: analytics code`);
+      for (const s of d.querySelectorAll("script:not([src])")) if (!/json/.test(s.getAttribute("type") ?? "")) external.push(`${relative(DIST, f)}: ${s.textContent?.slice(0, 60)}`);
+      for (const el of d.querySelectorAll("*")) for (const { name } of el.attributes) if (/^on/.test(name)) external.push(`${relative(DIST, f)}: ${name}`);
     }
     expect(external).toEqual([]);
+    const csp = VERCEL.headers[0].headers.find((h: { key: string }) => h.key === "Content-Security-Policy").value;
+    expect(csp).toMatch(/default-src 'self'; script-src 'self';/);
+    expect(csp).toMatch(/frame-ancestors 'none'.*object-src 'none'.*base-uri 'none'/);
+  });
+
+  it("holds the web app at every address that leads to it", () => {
+    const app = readFileSync(join(DIST, "app/index.html"), "utf8");
+    expect(app).toMatch(/<script type="module" crossorigin src="\/app\/assets\//);
+    expect(app).toContain('content="noindex"');
+    for (const [, path] of app.matchAll(/(?:href|src)="(\/[^"]+)"/g)) expect(existsSync(join(DIST, path)), path).toBe(true);
+    expect(VERCEL.rewrites.filter((r: { destination: string }) => r.destination === "/app").map((r: { source: string }) => r.source)).toEqual(["/s", "/s/:id", "/join/:code", "/device", "/auth/callback", "/moved"]);
+    expect(readFileSync(join(DIST, "app/sw.js"), "utf8")).toContain('["/app","/app/assets/');
+    const installed = JSON.parse(readFileSync(join(DIST, "site.webmanifest"), "utf8"));
+    expect(installed.start_url).toBe("/app");
+    for (const icon of installed.icons) expect(existsSync(join(DIST, icon.src)), icon.src).toBe(true);
   });
 });
 
@@ -180,8 +200,8 @@ describe("homepage", () => {
     expect(blocks.some((b) => b["@type"] === "FAQPage")).toBe(true);
   });
 
-  it.each(["/", "/docs"])("%s lists every keyboard shortcut", (path) => {
-    const section = doc(path).querySelector("#shortcuts");
+  it("lists every keyboard shortcut, and the guide knows the same keys", () => {
+    const section = doc("/").querySelector("#shortcuts");
     expect(section).not.toBeNull();
     const text = section!.textContent!.replace(/\s+/g, " ");
     for (const s of SHORTCUTS) {
@@ -189,6 +209,8 @@ describe("homepage", () => {
       expect(text, s.win).toContain(s.win);
       expect(text, s.mac).toContain(s.mac);
     }
+    const guide = [...doc("/docs").querySelectorAll("code")].map((c) => c.textContent);
+    for (const key of SHORTCUTS.flatMap((s) => s.win.split(" "))) expect(guide, key).toContain(key);
   });
 
   it("says on the homepage when another tool fits better", () => {

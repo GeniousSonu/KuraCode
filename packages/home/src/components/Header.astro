@@ -1,81 +1,58 @@
 ---
 import LogoMark from "./LogoMark.astro";
-import WefikMark from "./WefikMark.astro";
-import Icon from "./Icon.astro";
+import { APP_URL } from "../lib/site.ts";
 
-const NAV = [
+const LINKS = [
   { href: "/#how", label: "How it works" },
-  { href: "/#features", label: "Features" },
-  { href: "/pricing", label: "Pricing" },
-  { href: "/compare", label: "Compare" },
-  { href: "/docs", label: "Docs" },
+  { href: "/pricing", label: "Free and Pro" },
+  { href: "/docs", label: "Guide" },
+  { href: "/changelog", label: "What’s new" },
+  { href: "/support", label: "Support" },
 ];
-const path = Astro.url.pathname.replace(/\.html$/, "");
+const here = Astro.url.pathname.replace(/\.html$/, "");
 ---
-<header class="site-header" data-header>
-  <div class="container bar">
-    <a class="brand" href="/" aria-label="KuraCode home">
-      <LogoMark size={30} />
-      <span class="wordmark">KuraCode</span>
-    </a>
-    <a class="endorse" href="https://wefik.in" rel="noopener">
-      <WefikMark size={20} />
-      <span>a Wefik product</span>
-    </a>
-    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="primary-nav" data-menu-toggle>
-      <span class="visually-hidden">Menu</span>
-      <Icon name="menu" class="i-open" />
-      <Icon name="close" class="i-close" />
-    </button>
-    <nav id="primary-nav" class="nav" aria-label="Primary" data-nav>
-      <ul>
-        {NAV.map((item) => (
-          <li><a href={item.href} aria-current={path === item.href ? "page" : undefined}>{item.label}</a></li>
-        ))}
-      </ul>
-      <a class="btn btn-primary nav-cta" href="/download"><Icon name="download" />Download</a>
-      <a class="endorse-mobile" href="https://wefik.in" rel="noopener"><WefikMark size={20} /><span>a Wefik product</span></a>
-    </nav>
-  </div>
+<header class="top">
+  <a class="brand" href="/" aria-label="KuraCode home"><LogoMark size={36} /><span>KuraCode</span></a>
+  <nav class="links" aria-label="Main">
+    {LINKS.map((l) => <a href={l.href} aria-current={here === l.href ? "page" : undefined}>{l.label}</a>)}
+  </nav>
+  <a class="btn btn-line btn-small app" href={APP_URL}>Open the app</a>
+  <a class="btn btn-ink btn-small" href="/download">Download</a>
+  <button class="menu-btn" type="button" popovertarget="menu" aria-label="Menu"><i></i><i></i></button>
 </header>
+<div id="menu" class="menu" popover>
+  <nav aria-label="Menu">{LINKS.map((l) => <a href={l.href}>{l.label}</a>)}</nav>
+  <a class="btn btn-line" href={APP_URL}>Open the app</a>
+  <a class="btn btn-ink" href="/download">Download</a>
+</div>
 
 <style>
-  .site-header {
-    position: sticky; top: 0; z-index: 50; height: var(--header-h);
-    background: rgba(12, 13, 16, 0.9); backdrop-filter: saturate(160%) blur(14px); -webkit-backdrop-filter: saturate(160%) blur(14px);
-    border-bottom: 1px solid transparent; transition: border-color 0.3s;
+  .top {
+    position: fixed; z-index: 50; top: 0.9rem; left: 50%; translate: -50% 0; width: min(1540px, calc(100% - 1.8rem)); display: flex; align-items: center; gap: 0.6rem;
+    padding: 0.5rem 0.55rem 0.5rem 1rem; border-radius: var(--radius); background: #fff; color: var(--ink);
+    box-shadow: 0 1px 0 #05140d14, 0 14px 34px -18px #05140d66; view-transition-name: top;
   }
-  .site-header.scrolled { border-bottom-color: var(--line); }
-  .bar { height: 100%; display: flex; align-items: center; gap: 1.25rem; }
-  .brand { display: inline-flex; align-items: center; gap: 0.6rem; text-decoration: none; }
-  .wordmark { font-weight: 700; font-size: 1.08rem; letter-spacing: -0.025em; }
-  .endorse {
-    display: none; align-items: center; gap: 0.45rem; padding: 0.25rem 0.6rem 0.25rem 0.5rem; border-radius: 999px;
-    border: 1px solid var(--line); color: var(--text-2); font-size: 0.78rem; text-decoration: none; white-space: nowrap;
+  .brand { display: inline-flex; align-items: center; gap: 0.6rem; font-size: 1.12rem; font-weight: 760; font-stretch: 112%; letter-spacing: -0.01em; text-decoration: none; white-space: nowrap; }
+  .links { display: flex; gap: 0.1rem; margin-left: auto; margin-right: 0.7rem; }
+  .links a { padding: 0.55rem 0.8rem; border-radius: 9px; font-size: 0.99rem; font-weight: 540; text-decoration: none; white-space: nowrap; }
+  .links a:is(:hover, [aria-current]) { background: var(--mist); }
+  .menu-btn { display: none; width: 46px; height: 46px; padding: 0; border: 0; border-radius: 10px; background: var(--mist); place-content: center; gap: 7px; }
+  .menu-btn i { display: block; width: 20px; height: 2px; background: var(--ink); }
+  .menu { width: auto; margin: 0; padding: 1.2rem; inset: 5.2rem 0.9rem auto; border: 0; border-radius: var(--radius); background: #fff; color: var(--ink); box-shadow: 0 30px 60px -20px #05140d99; }
+  .menu nav { display: grid; margin-bottom: 1rem; }
+  .menu nav a { padding: 0.75rem 0.3rem; font-size: 1.4rem; font-weight: 700; font-stretch: 112%; text-decoration: none; }
+  .menu .btn { display: flex; }
+  .menu .btn + .btn { margin-top: 0.6rem; }
+  /* Browsers without popovers (Firefox before 125): the footer has every link. */
+  @supports not selector(:popover-open) { .menu, .menu .btn { display: none; } }
+  @media (max-width: 1080px) {
+    .links { display: none; }
+    .app { margin-left: auto; }
+    .menu-btn { display: grid; }
   }
-  .endorse:hover { border-color: rgba(163, 230, 53, 0.45); color: var(--text); }
-  .nav { margin-left: auto; display: flex; order: 2; align-items: center; gap: 1.6rem; }
-  .nav ul { display: flex; gap: 1.5rem; list-style: none; margin: 0; padding: 0; }
-  .nav ul a { text-decoration: none; color: var(--text-2); font-size: 0.93rem; font-weight: 500; transition: color 0.15s; }
-  .nav ul a:hover, .nav ul a[aria-current="page"] { color: var(--text); }
-  .nav-cta { min-height: 38px; padding: 0.45rem 0.9rem; font-size: 0.9rem; }
-  .menu-btn { display: none; margin-left: auto; width: 44px; height: 44px; border-radius: var(--radius); border: 1px solid var(--line-strong); background: none; align-items: center; justify-content: center; cursor: pointer; }
-  .menu-btn :global(.i-close) { display: none; }
-  .menu-btn[aria-expanded="true"] :global(.i-open) { display: none; }
-  .menu-btn[aria-expanded="true"] :global(.i-close) { display: block; }
-  @media (min-width: 1080px) { .endorse { display: inline-flex; } }
-  .endorse-mobile { display: none; align-items: center; justify-content: center; gap: 0.5rem; color: var(--text-2); font-size: 0.85rem; text-decoration: none; padding-top: 0.25rem; }
-  @media (max-width: 880px) {
-    .menu-btn { display: inline-flex; }
-    .nav {
-      position: fixed; inset: var(--header-h) 0 auto 0; flex-direction: column; align-items: stretch; gap: 1rem;
-      padding: 1.25rem var(--gutter) 1.75rem; background: rgba(12, 13, 16, 0.97); border-bottom: 1px solid var(--line);
-      visibility: hidden; opacity: 0; transform: translateY(-8px); transition: opacity 0.2s, transform 0.2s var(--ease-out), visibility 0.2s;
-    }
-    .nav.open { visibility: visible; opacity: 1; transform: none; }
-    .nav ul { flex-direction: column; gap: 0; }
-    .nav ul a { display: block; padding: 0.85rem 0; font-size: 1.05rem; border-bottom: 1px solid var(--line); }
-    .nav-cta { min-height: 46px; }
-    .endorse-mobile { display: inline-flex; }
+  @media (max-width: 560px) {
+    .app { display: none; }
+    .top { padding-left: 0.8rem; }
+    .top .btn-ink { margin-left: auto; }
   }
 </style>

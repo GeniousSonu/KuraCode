@@ -9,6 +9,8 @@ const root = path.resolve(__dirname, "..");
 
 const distDirs = [
   path.join(root, "packages/web/dist"),
+  path.join(root, "packages/web/old-address/dist"),
+  path.join(root, "packages/home/dist"),
   path.join(root, "packages/extension/.output/chrome-mv3"),
   path.join(root, "packages/extension/.output/edge-mv3"),
   path.join(root, "packages/extension/.output/firefox-mv3"),

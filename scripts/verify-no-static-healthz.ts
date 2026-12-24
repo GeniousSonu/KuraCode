@@ -11,6 +11,8 @@ console.info("\n=== KuraCode Static Healthz / Readyz Fake File Guard ===");
 const forbiddenNames = ["healthz", "readyz"];
 const publicDirs = [
   path.join(root, "packages/web/public"),
+  path.join(root, "packages/home/public"),
+  path.join(root, "packages/home/dist"),
   path.join(root, "packages/web/dist"),
   path.join(root, "packages/api/public"),
   path.join(root, "packages/api/dist"),

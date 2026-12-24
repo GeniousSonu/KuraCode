@@ -3,8 +3,9 @@ import { isAllowedDeviceAuthOrigin, isAllowedFirstPartyOrigin } from "../src/ori
 
 describe("who may call the API from a browser", () => {
   it("allows configured web application origins", () => {
+    expect(isAllowedDeviceAuthOrigin("https://kuracode.wefik.world")).toBe(true);
     expect(isAllowedDeviceAuthOrigin("https://app.genioussonu.me")).toBe(true);
-    expect(isAllowedDeviceAuthOrigin("https://kuracode-web.vercel.app")).toBe(true);
+    expect(isAllowedDeviceAuthOrigin("https://kuracode-git-main-wefik-plugin.vercel.app")).toBe(true);
   });
 
   it("allows localhost origins for development and CI", () => {
@@ -24,8 +25,8 @@ describe("who may call the API from a browser", () => {
   });
 
   it("strictly restricts first-party authenticated routes from extension origins", () => {
+    expect(isAllowedFirstPartyOrigin("https://kuracode.wefik.world")).toBe(true);
     expect(isAllowedFirstPartyOrigin("https://app.genioussonu.me")).toBe(true);
-    expect(isAllowedFirstPartyOrigin("https://kuracode-web.vercel.app")).toBe(true);
     expect(isAllowedFirstPartyOrigin("http://localhost:5173")).toBe(true);
     // Extensions and random websites MUST NOT be allowed on first-party authenticated routes
     expect(isAllowedFirstPartyOrigin("chrome-extension://abcdefghijklmnopabcdefghijklmnop")).toBe(false);
@@ -33,6 +34,10 @@ describe("who may call the API from a browser", () => {
     expect(isAllowedFirstPartyOrigin("https://evil-tracker.com")).toBe(false);
     // A domain we don't own, so somebody else could register it.
     expect(isAllowedFirstPartyOrigin("https://kuracode.app")).toBe(false);
+    // Anybody can have a project with these names at Vercel.
+    expect(isAllowedFirstPartyOrigin("https://kuracode.vercel.app")).toBe(false);
+    expect(isAllowedFirstPartyOrigin("https://kuracode-web.vercel.app")).toBe(false);
+    expect(isAllowedFirstPartyOrigin("https://wefik.world")).toBe(false);
   });
 
   it("rejects unauthorized third-party origins on device auth endpoints", () => {

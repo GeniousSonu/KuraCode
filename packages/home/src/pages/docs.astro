@@ -1,7 +1,6 @@
 ---
 import Page from "../layouts/Page.astro";
 import ProseDoc from "../components/ProseDoc.astro";
-import Shortcuts from "../components/home/Shortcuts.astro";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
@@ -15,5 +14,4 @@ const source = readFileSync(resolve(process.cwd(), "../../docs/USER_GUIDE.md"), 
   lead="Everything you need to use KuraCode, from first save to export."
 >
   <ProseDoc source={source} />
-  <Shortcuts />
 </Page>

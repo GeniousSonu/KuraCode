@@ -1,0 +1,27 @@
+---
+/** The brackets close again. What stands between them now is KuraCode itself, in its own colors. */
+import Brackets from "../Brackets.astro";
+import LogoMark from "../LogoMark.astro";
+import { APP_URL } from "../../lib/site.ts";
+---
+<section class="end green" data-end>
+  <div class="wrap">
+    <div>
+      <h2>Keep the next one</h2>
+      <div class="acts"><a class="btn btn-ink" href="/download">Get the extension</a><a class="btn btn-line" href={APP_URL}>Open the app</a></div>
+    </div>
+    <div class="shut" aria-hidden="true">
+      <Brackets><path class="b-dia" d="M0 -232 L232 0 L0 232 L-232 0 Z" fill="#05140d" /></Brackets>
+      <LogoMark size={200} class="mark" />
+    </div>
+  </div>
+</section>
+
+<style>
+  .end { padding: clamp(6rem, 12vw, 11rem) 0; overflow: clip; }
+  .wrap { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 3rem; align-items: center; }
+  h2 { max-width: 7ch; font-size: clamp(3rem, 9.4vw, 9.4rem); font-weight: 840; font-stretch: 121%; letter-spacing: -0.04em; line-height: 0.95; }
+  .shut { position: relative; width: min(100%, 600px); justify-self: end; }
+  .shut :global(.mark) { position: absolute; left: 50%; top: 50%; width: 24%; height: auto; translate: -50% -50%; }
+  @media (max-width: 900px) { .wrap { grid-template-columns: minmax(0, 1fr); } .shut { width: min(74vw, 22rem); } }
+</style>

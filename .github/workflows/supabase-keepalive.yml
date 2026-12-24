@@ -44,7 +44,7 @@ jobs:
     steps:
       - name: Ping the maintenance endpoint
         run: |
-          BEAT=$(curl -fsS --max-time 30 --retry 4 --retry-delay 15 --retry-all-errors https://api.genioussonu.me/api/cron/maintenance)
+          BEAT=$(curl -fsS --max-time 30 --retry 4 --retry-delay 15 --retry-all-errors https://kuracode-api.vercel.app/api/cron/maintenance)
           echo "$BEAT"
           AGE=$(( $(date +%s) - $(jq '.lastRunAt / 1000 | floor' <<< "$BEAT") ))
           [ "$AGE" -lt 259200 ] || { echo "::error::The database was last written to $AGE seconds ago, more than 3 days."; exit 1; }
@@ -62,14 +62,14 @@ jobs:
               '',
               `The scheduled keep-alive did not complete on ${new Date().toISOString().split('T')[0]}.`,
               '',
-              'The maintenance endpoint at `https://api.genioussonu.me/api/cron/maintenance`',
+              'The maintenance endpoint at `https://kuracode-api.vercel.app/api/cron/maintenance`',
               'was unreachable or returned an error. If the gap since `lastRunAt` grows past',
               '7 days, Supabase may pause the Free plan project.',
               '',
               `- Failing run: ${runUrl}`,
               '',
               'Common causes: a failed deploy, a Vercel outage, or the Supabase project already paused.',
-              'To check: `curl https://api.genioussonu.me/api/cron/maintenance`',
+              'To check: `curl https://kuracode-api.vercel.app/api/cron/maintenance`',
             ].join('\n');
 
             const { data: open } = await github.rest.issues.listForRepo({

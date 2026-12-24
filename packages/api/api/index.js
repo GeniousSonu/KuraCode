@@ -5479,6 +5479,7 @@ var init_local_db = __esm({
     IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN CREATE ROLE anon; CREATE ROLE authenticated; END IF;
   END $$;
   CREATE SCHEMA IF NOT EXISTS auth;
+  CREATE TABLE IF NOT EXISTS auth.users (id uuid PRIMARY KEY, email text);
   CREATE OR REPLACE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS 'SELECT NULL::uuid';`;
   }
 });
@@ -5547,21 +5548,19 @@ import { randomUUID as randomUUID2 } from "node:crypto";
 
 // ../config/src/urls.ts
 var SUPPORT_EMAIL = "info@wefik.in";
+var SITE_URL = "https://kuracode.wefik.world";
+var OLD_APP_URL = "https://app.genioussonu.me";
 function setting(fallback, ...names) {
   const env = globalThis.process?.env ?? {};
-  return (names.map((name) => env[name]).find(Boolean) ?? fallback).replace(/\/$/, "");
+  return names.map((name) => env[name]?.replace(/\/$/, "")).find((value) => value && value !== OLD_APP_URL) ?? fallback;
 }
 function getAppUrls() {
-  const app = setting("https://app.genioussonu.me", "APP_BASE_URL", "VITE_APP_BASE_URL", "PUBLIC_APP_URL", "VITE_PUBLIC_APP_URL");
-  const hub = setting("https://app.genioussonu.me", "HUB_BASE_URL", "VITE_HUB_BASE_URL");
-  const site = setting("https://www.genioussonu.me", "SITE_BASE_URL", "VITE_SITE_BASE_URL");
-  const api = setting("https://api.genioussonu.me", "API_BASE_URL", "VITE_API_BASE_URL", "PUBLIC_API_URL");
+  const app = setting(OLD_APP_URL, "APP_BASE_URL", "PUBLIC_APP_URL");
   return {
     appBaseUrl: app,
-    apiBaseUrl: api,
-    homeUrl: `${site}/extensions/kuracode`,
-    supportUrl: `${hub}/support`,
-    changelogUrl: `${hub}/changelog`,
+    apiBaseUrl: setting("https://api.genioussonu.me", "API_BASE_URL"),
+    homeUrl: `${SITE_URL}/`,
+    supportUrl: `${app}/support`,
     joinUrl: (code) => `${app}/join/${encodeURIComponent(code)}`,
     shareUrl: (id) => `${app}/s/${encodeURIComponent(id)}`,
     deviceApproveUrl: (code) => code ? `${app}/device?code=${encodeURIComponent(code)}` : `${app}/device`
@@ -5571,7 +5570,9 @@ function getAppUrls() {
 // ../config/src/origins.ts
 function isAllowedFirstPartyOrigin(origin) {
   if (!origin) return false;
-  return [getAppUrls().appBaseUrl, "https://app.genioussonu.me", "https://www.genioussonu.me"].includes(origin) || /^https:\/\/kuracode-web(-[a-z0-9_-]+)?\.vercel\.app$/.test(origin) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+  return [getAppUrls().appBaseUrl, SITE_URL, OLD_APP_URL].includes(origin) || // the old one: tabs that were open there when the app moved
+  /^https:\/\/kuracode-[a-z0-9-]+-wefik-plugin\.vercel\.app$/.test(origin) || // only this team can have such addresses
+  /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
 }
 function isAllowedDeviceAuthOrigin(origin) {
   if (!origin) return false;
@@ -6142,6 +6143,11 @@ async function deleteAccount(user, body) {
   return { success: true, signInRemoved: await removeSignIn(user.id) };
 }
 async function removeSignIn(userId) {
+  try {
+    if ((await query("DELETE FROM auth.users WHERE id::text = $1 RETURNING id", [userId])).length) return true;
+  } catch (err) {
+    console.warn("[KuraCode API] the database didn't let go of a sign-in record:", err.message);
+  }
   const url = (process.env.SUPABASE_URL || process.env.PUBLIC_SUPABASE_URL || "").replace(/\/$/, "");
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) return false;

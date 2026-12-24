@@ -8,7 +8,7 @@
  *  - packages/extension/manifest.json version
  *  - packages/extension/manifest.firefox.json version
  *  - packages/web/package.json version
- *  - what the download pages and the API say: release.json, the checksums, the API bundle
+ *  - what the download page and the API say: the checksums, the API bundle
  *  - CHANGELOG.md latest release header
  *  - release/ zip filenames and SHA256SUMS entries
  *  - Scan built bundles for stale version strings & forbidden old product names
@@ -60,17 +60,14 @@ checkJsonVersion("packages/config/package.json", "Config package.json");
 checkJsonVersion("packages/api/package.json", "API package.json");
 checkJsonVersion("packages/ui/package.json", "UI package.json");
 checkJsonVersion("packages/home/package.json", "Product site package.json");
-checkJsonVersion("packages/web/public/release.json", "release.json");
-checkJsonVersion("packages/web/src/checksums.json", "Download checksums");
 
 const read = (file: string) => fs.readFileSync(path.join(ROOT, file), "utf8");
 if (read("packages/api/api/index.js").includes(`API_SERVER_VERSION = "${version}"`)) success(`API bundle matches: ${version}`);
 else error("packages/api/api/index.js was built for another version. Run pnpm --filter @kuracode/api build.");
 
-const sums = JSON.parse(read("packages/web/src/checksums.json"));
-const listed = ["chrome", "edge", "firefox"].map((b) => `${sums[b]}  kuracode-${b}-${version}.zip\n`).join("");
-if (read("packages/web/public/downloads/SHA256SUMS.txt") === listed) success("Both download pages show the same checksums");
-else error("packages/web/public/downloads/SHA256SUMS.txt and packages/web/src/checksums.json disagree. Run pnpm bump, it writes both.");
+const offered = read("packages/home/src/data/SHA256SUMS.txt").trim().split("\n").map((line) => /^[\da-f]{64} {2}(.+)$/.exec(line)?.[1]);
+if (offered.join() === ["chrome", "edge", "firefox"].map((b) => `kuracode-${b}-${version}.zip`).join()) success("The download page offers this version");
+else error("packages/home/src/data/SHA256SUMS.txt lists other files than this version's. Run pnpm bump.");
 
 // 3. Validate CHANGELOG.md top entry
 const changelogPath = path.join(ROOT, "CHANGELOG.md");

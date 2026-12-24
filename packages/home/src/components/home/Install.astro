@@ -1,0 +1,55 @@
+---
+/** Three steps for the visitor's own browser (scripts/home.ts picks it), and what the last version brought. */
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { renderMarkdown } from "@kuracode/config/markdown";
+import { APP_URL, DOWNLOADS } from "../../lib/site.ts";
+
+const news = readFileSync(resolve(process.cwd(), "../../docs/WHATS_NEW.md"), "utf8").split(/^## /m)[1];
+const items = news.split(/^- /m).slice(1, 4).map((t) => renderMarkdown(t.split(/\n(?:\n|#|- )/)[0].replace(/\s*\n\s*/g, " ")).replace(/^<p>|<\/p>\s*$/g, ""));
+if (items.length < 3) throw new Error("docs/WHATS_NEW.md needs at least three points for its newest version");
+---
+<section class="band paper" id="install">
+  <div class="wrap">
+    <div>
+      <h2>Get KuraCode</h2>
+      <ol data-steps-for="chrome">
+        <li>Download the file and unpack it into a folder you’ll keep.</li>
+        <li>Open <code data-extensions-page>chrome://extensions</code> and switch on <b>Developer mode</b>.</li>
+        <li>Press <b>Load unpacked</b> and choose the folder.</li>
+      </ol>
+      <ol data-steps-for="firefox" hidden>
+        <li>Download the file. Don’t unpack it.</li>
+        <li>Open <code>about:debugging#/runtime/this-firefox</code>.</li>
+        <li>Press <b>Load Temporary Add-on</b> and choose the file.</li>
+      </ol>
+      <div class="acts">
+        <a class="btn btn-ink" href={DOWNLOADS[0].href} download data-get>Download for Chrome</a>
+        <a class="btn btn-line" href={APP_URL}>Use it in this tab</a>
+      </div>
+      <p class="small">It isn’t in the browser stores yet, that’s why it takes these steps. <a href="/download">All browsers, checksums and updating</a></p>
+      {DOWNLOADS.map((d) => <link data-file={d.browser} data-label={d.label} href={d.href} />)}
+    </div>
+    <div class="news mist">
+      <h3>New in {news.split("\n")[0]}</h3>
+      <ul>{items.map((html) => <li set:html={html} />)}</ul>
+      <a href="/changelog">Everything that’s new</a>
+    </div>
+  </div>
+</section>
+
+<style>
+  .wrap { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(2.5rem, 6vw, 7rem); align-items: start; }
+  ol { counter-reset: n; max-width: 40rem; margin-top: 2rem; font-size: 1.18rem; }
+  ol li { counter-increment: n; position: relative; padding: 0.75rem 0 0.75rem 3.1rem; }
+  ol li::before { content: counter(n); position: absolute; left: 0; top: 0.4rem; color: var(--green-deep); font-size: 1.8rem; font-weight: 800; font-stretch: 116%; line-height: 1.4; }
+  code { padding: 0.12em 0.4em; border-radius: 6px; background: var(--mist); font-size: 0.88em; overflow-wrap: anywhere; }
+  .small { margin-top: 1.4rem; max-width: 36rem; }
+  .small a, .news > a { color: var(--link); font-weight: 600; }
+  .news { padding: clamp(1.4rem, 2.6vw, 2.4rem); border-radius: var(--radius); }
+  .news h3 { font-size: 1.8rem; font-weight: 740; }
+  .news ul { margin: 1rem 0 1.3rem; }
+  .news li { padding: 0.95rem 0; border-top: 1px solid var(--line); color: var(--text-2); }
+  .news li :global(strong) { color: var(--text); font-weight: 680; }
+  @media (max-width: 900px) { .wrap { grid-template-columns: minmax(0, 1fr); } }
+</style>

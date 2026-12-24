@@ -6,8 +6,7 @@
  *  - the version in every package, manifest and generated constant (scripts/sync-version.ts)
  *  - "Unreleased" in CHANGELOG.md becomes this version, and docs/WHATS_NEW.md gets the date where it said
  *    that the extension follows later
- *  - what carries the version in a built file: release.json, the API bundle, and the checksums the
- *    download pages show
+ *  - what carries the version in a built file: the API bundle, and the checksums of the downloads
  * KURACODE_VERSION=<x.y.z> works in place of the argument. Commit and tag it yourself; docs/RELEASING.md.
  */
 import { execFileSync } from "node:child_process";
@@ -94,7 +93,6 @@ export function bumpVersion(target?: string): string {
 
   // GitHub builds the same files byte for byte, so their checksums can be committed before the release exists.
   for (const command of [
-    "node --experimental-strip-types scripts/generate-release-json.ts",
     "pnpm --filter @kuracode/api build",
     "pnpm build:chrome",
     "pnpm build:edge",
@@ -112,7 +110,7 @@ v${nextVersion} is ready. If you change code before tagging, run "pnpm bump ${ne
   git tag v${nextVersion}
   git push origin v${nextVersion}
 
-GitHub tests it and publishes the files. When they are there, "git push origin main" updates the download pages.
+GitHub tests it and publishes the files. When they are there, "git push origin main" updates the site.
 `);
 
   return nextVersion;

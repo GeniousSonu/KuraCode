@@ -120,13 +120,13 @@ console.info("[truth] Scanning public files, web app, and documentation for cont
 
 // Scan critical user-facing files
 const filesToScan = [
-  path.join(root, "packages/web/public/release.json"),
-  path.join(root, "packages/web/public/.well-known/security.txt"),
+  path.join(root, "packages/home/public/.well-known/security.txt"),
+  path.join(root, "packages/web/index.html"),
+  path.join(root, "packages/web/old-address/index.html"),
+  path.join(root, "packages/web/old-address/main.ts"),
   path.join(root, "packages/config/src/urls.ts"),
   // The documents that are published as pages.
   ...["README.md", "PRIVACY.md", "TERMS.md", "SECURITY.md", "SUPPORT.md", "docs/USER_GUIDE.md", "docs/PRICING.md", "docs/PERMISSIONS.md", "docs/WHATS_NEW.md"].map((f) => path.join(root, f)),
-  path.join(root, "scripts/generate-release-json.ts"),
-  path.join(root, "scripts/prerender-pages.ts"),
 ];
 
 for (const f of filesToScan) {
@@ -135,13 +135,12 @@ for (const f of filesToScan) {
 
 // Scan the web app and the interface it shares with the extension.
 scanDirectory(path.join(root, "packages/web/src"), [".ts", ".tsx", ".md"]);
-scanDirectory(path.join(root, "packages/web/content"), [".md"]);
 scanDirectory(path.join(root, "packages/ui/src"), [".ts", ".tsx"]);
 
 // Scan store listing markdown
 scanDirectory(path.join(root, "store"), [".md"]);
 
-// Scan the product homepage (kuracode.wefik.world) sources
+// Scan the public pages
 scanDirectory(path.join(root, "packages/home/src"), [".astro", ".ts", ".md", ".css"]);
 
 // Scan the extension's own user-facing surfaces. Its popup, side panel and
@@ -157,9 +156,9 @@ if (fs.existsSync(apiBundle)) {
 }
 
 // Verify security.txt exists and has canonical email
-const secTxtPath = path.join(root, "packages/web/public/.well-known/security.txt");
+const secTxtPath = path.join(root, "packages/home/public/.well-known/security.txt");
 if (!fs.existsSync(secTxtPath)) {
-  reportError(secTxtPath, 1, "security.txt is missing from packages/web/public/.well-known/");
+  reportError(secTxtPath, 1, "security.txt is missing from packages/home/public/.well-known/");
 } else {
   const secContent = fs.readFileSync(secTxtPath, "utf8");
   if (!secContent.includes(`Contact: mailto:${ALLOWED_SUPPORT_EMAIL}`)) {

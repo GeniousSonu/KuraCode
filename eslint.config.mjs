@@ -17,6 +17,7 @@ export default tseslint.config(
       "**/.agents/**",
       "**/.private*",
       "packages/api/api/**",
+      "packages/home/public/**",
     ],
   },
   js.configs.recommended,
@@ -57,7 +58,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ["packages/web/src/sw.js"],
+    files: ["packages/web/src/sw.js", "packages/web/old-address/sw.js"],
     languageOptions: { globals: { ...globals.serviceworker, __FILES__: "readonly" } },
   },
   {

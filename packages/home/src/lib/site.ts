@@ -22,8 +22,8 @@ export const WEFIK = {
   location: "Kolkata, India",
 } as const;
 
-/** The signed-in web app. One setting so the homepage survives the app moving hosts. */
-export const WEB_APP_URL = (process.env.PUBLIC_WEB_APP_URL || "https://app.genioussonu.me").replace(/\/$/, "");
+/** The web app is part of this site: packages/web, built into public/app before the pages are. */
+export const APP_URL = "/app";
 
 export const BROWSERS = {
   chrome: { label: "Chrome", minVersion: "114", family: "Chromium" },

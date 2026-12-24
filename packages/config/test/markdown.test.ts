@@ -21,16 +21,16 @@ describe("the repository's documents as pages", () => {
   });
 
   it("links within the site stay there, others open beside it", () => {
-    expect(renderMarkdown("[a](https://app.genioussonu.me/docs) [b](https://example.com)")).toBe('<p><a href="/docs">a</a> <a href="https://example.com" target="_blank" rel="noopener">b</a></p>');
+    expect(renderMarkdown("[a](https://kuracode.wefik.world/docs) [b](https://example.com)")).toBe('<p><a href="/docs">a</a> <a href="https://example.com" target="_blank" rel="noopener">b</a></p>');
   });
 
-  it.each(["docs/WHATS_NEW.md", "PRIVACY.md", "TERMS.md", "SECURITY.md", "SUPPORT.md", "docs/USER_GUIDE.md", "docs/PRICING.md", "docs/PERMISSIONS.md", "packages/web/content/demo.md"])("%s uses nothing it can't render", (file) => {
+  it.each(["docs/WHATS_NEW.md", "PRIVACY.md", "TERMS.md", "SECURITY.md", "SUPPORT.md", "docs/USER_GUIDE.md", "docs/PRICING.md", "docs/PERMISSIONS.md"])("%s uses nothing it can't render", (file) => {
     const text = readFileSync(new URL(`../../../${file}`, import.meta.url), "utf8");
     const html = renderMarkdown(text);
     const words = html.replace(/<pre[\s\S]*?<\/pre>/g, "").replace(/<code>.*?<\/code>/g, "").replace(/<[^>]+>/g, " ");
     expect(words.match(/\*\*|\]\(|^#+ |^\s*[-|] /gm) ?? []).toEqual([]);
     // Links inside the documents lead somewhere.
-    const pages = new Set(["/", "/docs", "/pricing", "/download", "/changelog", "/privacy", "/terms", "/security", "/permissions", "/support", "/demo"]);
+    const pages = new Set(["/", "/app", "/docs", "/pricing", "/download", "/changelog", "/privacy", "/terms", "/security", "/permissions", "/support", "/demo"]);
     const ids = new Set([...html.matchAll(/id="([^"]+)"/g)].map((m) => m[1]));
     for (const [, href] of html.matchAll(/href="([^"]+)"/g)) {
       if (href.startsWith("/")) expect(pages, `${file} links to ${href}`).toContain(href.split("#")[0]);

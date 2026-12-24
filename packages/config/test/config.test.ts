@@ -4,14 +4,14 @@ import { getAppUrls, scanContentForSecrets } from "../src/index.ts";
 describe("addresses", () => {
   afterEach(() => {
     delete process.env.APP_BASE_URL;
-    delete process.env.HUB_BASE_URL;
+    delete process.env.API_BASE_URL;
   });
 
   it("are the live ones by default", () => {
     const urls = getAppUrls();
     expect(urls.appBaseUrl).toBe("https://app.genioussonu.me");
     expect(urls.apiBaseUrl).toBe("https://api.genioussonu.me");
-    expect(urls.homeUrl).toBe("https://www.genioussonu.me/extensions/kuracode");
+    expect(urls.homeUrl).toBe("https://kuracode.wefik.world/");
     expect(urls.supportUrl).toBe("https://app.genioussonu.me/support");
     expect(urls.joinUrl("INVITE 123")).toBe("https://app.genioussonu.me/join/INVITE%20123");
     expect(urls.shareUrl("snip-456")).toBe("https://app.genioussonu.me/s/snip-456");
@@ -21,9 +21,9 @@ describe("addresses", () => {
 
   it("follow the settings of the server", () => {
     process.env.APP_BASE_URL = "http://localhost:5173/";
-    process.env.HUB_BASE_URL = "https://kuracode.wefik.world";
+    process.env.API_BASE_URL = "http://localhost:3000";
+    expect(getAppUrls().apiBaseUrl).toBe("http://localhost:3000");
     expect(getAppUrls().shareUrl("a")).toBe("http://localhost:5173/s/a");
-    expect(getAppUrls().supportUrl).toBe("https://kuracode.wefik.world/support");
   });
 });
 

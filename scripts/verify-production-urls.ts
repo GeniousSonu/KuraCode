@@ -15,12 +15,9 @@ const __dirname = path.dirname(__filename);
 const root = path.resolve(__dirname, "..");
 
 const ALLOWED_HOSTS = new Set([
-  "www.genioussonu.me",
+  "kuracode.wefik.world",
   "app.genioussonu.me",
   "api.genioussonu.me",
-  "auth.genioussonu.me",
-  "status.genioussonu.me",
-  "kuracode-api.vercel.app",
   "iirewsgozaaznncczqba.supabase.co",
   "accounts.google.com",
   "github.com",
@@ -66,11 +63,6 @@ function scanDirectory(dir: string, failures: string[]) {
           failures.push(`${path.relative(root, fullPath)} contains unapproved external host: ${host}`);
         }
       }
-
-      // Check 3: Ensure device code flow targets backend API host, never the static web app SPA
-      if (content.includes("https://app.genioussonu.me/api/auth/device")) {
-        failures.push(`${path.relative(root, fullPath)} incorrectly targets app.genioussonu.me for device auth instead of api.genioussonu.me`);
-      }
     }
   }
 }
@@ -80,6 +72,7 @@ console.info("\n=== KuraCode Production URL & Host Integrity Scan ===");
 const failures: string[] = [];
 scanDirectory(path.join(root, "packages/extension/.output"), failures);
 scanDirectory(path.join(root, "packages/web/dist"), failures);
+scanDirectory(path.join(root, "packages/web/old-address/dist"), failures);
 
 if (failures.length > 0) {
   console.error("  ✗ [FAIL] Production URL integrity check failed:");

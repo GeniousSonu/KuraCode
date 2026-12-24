@@ -1,6 +1,7 @@
 ---
 import { statSync } from "node:fs";
 import { join } from "node:path";
+import "@fontsource/inter/latin-700.css";
 import Page from "../layouts/Page.astro";
 import Icon from "../components/Icon.astro";
 import { BRAND_ASSETS, BRAND_COLORS, BRAND_ZIP } from "../data/brand.ts";
@@ -25,12 +26,10 @@ const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-");
   path="/asset-library"
   heading="Brand assets"
   crumb="Brand assets"
-  eyebrow="Asset library"
   lead="Logos, icons, store images and colors for KuraCode. Use them to link to KuraCode or write about it."
-  wide
 >
   <div class="kit">
-    <a class="btn btn-primary" href={BRAND_ZIP.href} download><Icon name="download" />Download everything</a>
+    <a class="btn btn-ink" href={BRAND_ZIP.href} download><Icon name="download" />Download everything</a>
     <p class="muted">{fileCount} files in one zip ({zipMb} MB), with a short guide to using them.</p>
   </div>
 
@@ -39,7 +38,7 @@ const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-");
       <h2 id={slug(group)}>{group}</h2>
       <ul class:list={["grid", { logos: group === "Logo" }]}>
         {BRAND_ASSETS.filter((a) => a.group === group).map((a) => (
-          <li class="card asset">
+          <li class="asset">
             <div class:list={["preview", a.surface]}>
               <img src={a.preview} alt={`${a.title} preview`} loading="lazy" decoding="async" {...previewSize(a)} />
             </div>
@@ -50,7 +49,7 @@ const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-");
                 {a.files.map((f) => (
                   <li>
                     <a href={f.href} download>
-                      <Icon name="download" size={15} />{sizeLabel(f)}<span class="visually-hidden"> of {a.title}</span>
+                      <Icon name="download" size={15} />{sizeLabel(f)}<span class="sr"> of {a.title}</span>
                     </a>
                   </li>
                 ))}
@@ -66,7 +65,7 @@ const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-");
     <h2 id="colors">Colors</h2>
     <ul class="swatches">
       {BRAND_COLORS.map((c) => (
-        <li class="card swatch">
+        <li class="swatch">
           <span class="chip-color" style={`background:${c.hex}`}></span>
           <div>
             <p class="name">{c.name}</p>
@@ -82,8 +81,9 @@ const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-");
   <section class="group" aria-labelledby="type">
     <h2 id="type">Typography</h2>
     <div class="fonts">
-      <div class="card font"><p class="sample sans">Aa</p><div><p class="name">Inter</p><p class="role">Headings and interface text. Free under the SIL Open Font License.</p></div></div>
-      <div class="card font"><p class="sample mono">{"{ }"}</p><div><p class="name">JetBrains Mono</p><p class="role">Code and technical labels. Free under the SIL Open Font License.</p></div></div>
+      <div class="font"><p class="sample site" aria-hidden="true">Aa</p><div><p class="name">Hubot Sans</p><p class="role">This site. Free under the SIL Open Font License.</p></div></div>
+      <div class="font"><p class="sample app" aria-hidden="true">Aa</p><div><p class="name">Inter</p><p class="role">The app, the extension and the wordmark. Free under the SIL Open Font License.</p></div></div>
+      <div class="font"><p class="sample mono" aria-hidden="true">{"{ }"}</p><div><p class="name">JetBrains Mono</p><p class="role">Code, everywhere. Free under the SIL Open Font License.</p></div></div>
     </div>
   </section>
 
@@ -115,39 +115,31 @@ const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 </script>
 
 <style>
-  .kit { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; margin-bottom: 1rem; }
-  .group { margin-top: clamp(2.5rem, 2rem + 2vw, 4rem); }
-  .group > h2 { font-size: var(--step-3); margin-bottom: 1.25rem; }
-  .grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
+  .kit { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.4rem; }
+  .group { margin-top: clamp(3.5rem, 7vw, 6rem); }
+  .group > h2 { margin-bottom: 1.6rem; font-size: clamp(1.9rem, 4vw, 3.4rem); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 2.4rem 1.4rem; }
   .grid.logos { grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr)); }
-  .asset { display: grid; grid-template-rows: auto 1fr; overflow: hidden; }
-  .preview { display: grid; place-items: center; padding: 2rem 1.5rem; min-height: 190px; border-bottom: 1px solid var(--line); }
-  .preview.dark { background:
-      linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px) 0 0 / 24px 24px,
-      linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px) 0 0 / 24px 24px, #0c0d10; }
-  .preview.light { background: #f8fafc; }
+  .preview { display: grid; place-items: center; min-height: 210px; padding: 2rem 1.5rem; border-radius: var(--radius); }
+  .preview.dark { background: var(--ink); }
+  .preview.light { background: var(--mist); }
   .preview img { width: auto; max-width: 100%; max-height: 120px; object-fit: contain; }
-  .info { padding: 1.2rem 1.3rem 1.3rem; display: grid; gap: 0.5rem; align-content: start; }
-  .info h3 { font-size: 1.05rem; }
-  .info p { color: var(--text-2); font-size: 0.92rem; }
-  .files { list-style: none; margin: 0.4rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
-  .files a { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.4rem 0.7rem; border-radius: 8px; border: 1px solid var(--line-strong);
-    font-size: 0.82rem; font-family: var(--font-mono); color: var(--text); text-decoration: none; transition: border-color 0.15s, color 0.15s; }
-  .files a:hover { border-color: var(--brand-line); color: var(--brand-light); }
-  .swatches { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
-  .swatch { display: grid; grid-template-columns: auto 1fr auto; gap: 0.9rem; align-items: center; padding: 0.9rem; }
-  .chip-color { width: 52px; height: 52px; border-radius: 10px; border: 1px solid var(--line-strong); }
-  .name { font-weight: 600; color: var(--text); }
-  .hex code { font-size: 0.85rem; color: var(--text-2); }
-  .role { font-size: 0.82rem; color: var(--text-3); }
-  .copy { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 8px; border: 1px solid var(--line-strong); background: none; cursor: pointer; color: var(--text-2); }
-  .copy:hover { color: var(--text); }
-  .copy:global(.done) { color: var(--brand-light); border-color: var(--brand-line); }
-  .fonts { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
-  .font { display: flex; align-items: center; gap: 1.25rem; padding: 1.25rem; }
-  .sample { font-size: 3rem; line-height: 1; color: var(--brand-light); min-width: 2.2em; text-align: center; }
-  .sample.sans { font-family: var(--font-sans); font-weight: 700; letter-spacing: -0.04em; }
+  .info { display: grid; gap: 0.35rem; padding-top: 1rem; }
+  .info p { color: var(--text-2); }
+  .files { display: flex; flex-wrap: wrap; gap: 0.2rem 1.2rem; }
+  .files a { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.4rem 0; color: var(--link); font-weight: 600; }
+  .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 1.4rem; }
+  .swatch { display: grid; grid-template-columns: auto 1fr auto; gap: 1rem; align-items: center; }
+  .chip-color { width: 68px; height: 68px; border-radius: 12px; box-shadow: inset 0 0 0 1px #05140d26; }
+  .name { font-weight: 680; }
+  .role { color: var(--text-2); font-size: 0.95rem; line-height: 1.4; }
+  .copy { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 10px; background: var(--mist); }
+  .copy:hover, .copy:global(.done) { background: var(--green); }
+  .fonts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 1.4rem; }
+  .font { display: flex; align-items: center; gap: 1.4rem; }
+  .sample { min-width: 2em; font-size: 3.4rem; line-height: 1; }
+  .sample.site { font-weight: 800; font-stretch: 118%; }
+  .sample.app { font-family: Inter, sans-serif; font-weight: 700; letter-spacing: -0.04em; }
   .sample.mono { font-family: var(--font-mono); }
-  .guide { max-width: 760px; }
   .guide h2 { margin-top: 0; }
 </style>

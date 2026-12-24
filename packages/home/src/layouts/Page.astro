@@ -8,45 +8,28 @@ interface Props {
   path: string;
   heading: string;
   lead?: string;
-  eyebrow?: string;
   crumb?: string;
   noindex?: boolean;
-  updated?: string;
   jsonLd?: object[];
-  wide?: boolean;
 }
-const { title, description, path, heading, lead, eyebrow, crumb = heading, noindex, updated, jsonLd = [], wide } = Astro.props;
+const { title, description, path, heading, lead, crumb = heading, noindex, jsonLd = [] } = Astro.props;
 const structured = noindex ? jsonLd : [breadcrumbJsonLd([{ name: crumb, path }]), ...jsonLd];
 ---
 <Base title={title} description={description} path={path} noindex={noindex} jsonLd={structured}>
-  <section class="page-hero">
-    <div class="container">
-      {!noindex && (
-        <nav class="crumbs" aria-label="Breadcrumb">
-          <ol><li><a href="/">Home</a></li><li aria-current="page">{crumb}</li></ol>
-        </nav>
-      )}
-      {eyebrow && <p class="eyebrow">{eyebrow}</p>}
+  <div class="phead green">
+    <div class="wrap">
       <h1>{heading}</h1>
-      {lead && <p class="lead">{lead}</p>}
-      {updated && <p class="updated">Last updated {updated}</p>}
+      {lead && <p>{lead}</p>}
     </div>
-  </section>
-  <div class:list={["container", "page-body", { wide }]}>
-    <slot />
+  </div>
+  <div class="pbody paper">
+    <div class="wrap"><slot /></div>
   </div>
 </Base>
 
 <style>
-  .page-hero { padding-block: clamp(3rem, 2rem + 5vw, 6rem) clamp(2rem, 1.5rem + 2vw, 3rem); border-bottom: 1px solid var(--line); background:
-    linear-gradient(180deg, rgba(0, 185, 108, 0.05), transparent 70%); }
-  .page-hero .container { display: grid; gap: 1.1rem; }
-  .page-hero h1 { font-size: var(--step-4); max-width: 20ch; }
-  .crumbs ol { list-style: none; display: flex; gap: 0.5rem; margin: 0; padding: 0; font-size: 0.85rem; color: var(--text-3); }
-  .crumbs li + li::before { content: "/"; margin-right: 0.5rem; color: var(--text-3); }
-  .crumbs a { color: var(--text-2); text-decoration: none; }
-  .crumbs a:hover { color: var(--text); }
-  .updated { font-size: 0.85rem; color: var(--text-3); font-family: var(--font-mono); }
-  .page-body { padding-block: clamp(2.5rem, 2rem + 3vw, 4.5rem) var(--section); }
-  .page-body:not(.wide) { max-width: min(100% - 2 * var(--gutter), 860px); }
+  .phead { padding: clamp(8.5rem, 14vw, 12rem) 0 clamp(2.5rem, 5vw, 4.5rem); }
+  h1 { max-width: 14ch; font-size: clamp(2.7rem, 8.6vw, 8.2rem); font-weight: 840; font-stretch: 122%; letter-spacing: -0.035em; line-height: 0.98; overflow-wrap: break-word; }
+  .phead p { max-width: 38rem; margin-top: 1.4rem; font-size: clamp(1.1rem, 1.4vw, 1.3rem); line-height: 1.5; }
+  .pbody { padding: clamp(3rem, 6vw, 5.5rem) 0 var(--gap); }
 </style>
