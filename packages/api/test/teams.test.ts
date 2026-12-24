@@ -99,12 +99,7 @@ describe("teams", () => {
 
   beforeEach(async () => {
     resetRateLimitsForTests();
-    if (USE_EXTERNAL_DB) {
-      const db = await getDb();
-      await db.query(TRUNCATE_SQL);
-    } else {
-      await resetDbForTests();
-    }
+    await (await getDb()).query(TRUNCATE_SQL);
   });
 
   // Helper: Alice creates TEAM_WS and returns an invite code for a given role

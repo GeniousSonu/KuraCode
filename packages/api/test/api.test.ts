@@ -95,13 +95,7 @@ describe("@kuracode/api", () => {
 
   beforeEach(async () => {
     resetRateLimitsForTests();
-    if (USE_EXTERNAL_DB) {
-      const db = await getDb();
-      await db.query(TRUNCATE_SQL);
-    } else {
-      // Fresh in-process PGlite: resetDbForTests() closes it; next query re-opens with migrations.
-      await resetDbForTests();
-    }
+    await (await getDb()).query(TRUNCATE_SQL);
   });
 
   // ---------------------------------------------------------------------------
