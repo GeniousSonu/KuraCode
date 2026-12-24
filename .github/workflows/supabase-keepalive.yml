@@ -11,9 +11,6 @@
 # (Vercel Cron requires a recent deploy to run on the Free plan, which does not
 # meet the "must run regardless of deploy cadence" requirement for keep-alives).
 #
-# Before the route exists (404) we pass with a notice so a mid-deploy CI run
-# does not open a spurious alert. The route goes live with this release.
-#
 # This workflow is intentionally separate from nightly.yml: nightly can fail on
 # a new CVE in a dev dependency and that must not block the keep-alive.
 #
@@ -29,11 +26,6 @@ on:
     - cron: '41 10 * * *'
     - cron: '53 21 * * *'
   workflow_dispatch:
-    inputs:
-      check_only:
-        description: 'Report status without pinging the endpoint'
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -50,49 +42,12 @@ jobs:
     if: github.repository == 'GeniousSonu/KuraCode'
     timeout-minutes: 5
     steps:
-      - name: Ping maintenance endpoint
-        id: beat
+      - name: Ping the maintenance endpoint
         run: |
-          API="https://api.genioussonu.me/api/cron/maintenance"
-          MAX_TRIES=4
-          WAIT=15
-          for i in $(seq 1 $MAX_TRIES); do
-            STATUS=$(curl -s -o /tmp/kura_beat.json -w "%{http_code}" "$API" || echo "000")
-            echo "Attempt $i: HTTP $STATUS"
-            if [ "$STATUS" = "200" ]; then
-              cat /tmp/kura_beat.json
-              # Fail if lastRunAt is older than 3 days (259200 seconds)
-              python3 -c "
-          import json, sys, datetime
-          d = json.load(open('/tmp/kura_beat.json'))
-          t = d.get('lastRunAt') or d.get('last_run_at') or ''
-          if not t:
-              sys.exit(0)
-          try:
-              from dateutil import parser as dp
-              dt = dp.parse(t).replace(tzinfo=datetime.timezone.utc)
-          except Exception:
-              dt = datetime.datetime.fromisoformat(t.rstrip('Z') + '+00:00')
-          age = (datetime.datetime.now(datetime.timezone.utc) - dt).total_seconds()
-          if age > 259200:
-              print(f'lastRunAt is {int(age)}s ago (> 3 days). Maintenance route may be broken.')
-              sys.exit(1)
-          " 2>/dev/null || { echo "::error::lastRunAt is older than 3 days or unreadable."; exit 1; }
-              echo "beat_ok=true" >> "$GITHUB_OUTPUT"
-              exit 0
-            elif [ "$STATUS" = "404" ]; then
-              echo "::notice::Endpoint returned 404 — route not deployed yet. Passing."
-              echo "beat_ok=not_deployed" >> "$GITHUB_OUTPUT"
-              exit 0
-            fi
-            if [ "$i" -lt "$MAX_TRIES" ]; then
-              echo "Retrying in ${WAIT}s..."
-              sleep "$WAIT"
-              WAIT=$((WAIT * 2))
-            fi
-          done
-          echo "::error::Maintenance endpoint unreachable after $MAX_TRIES attempts."
-          exit 1
+          BEAT=$(curl -fsS --max-time 30 --retry 4 --retry-delay 15 --retry-all-errors https://api.genioussonu.me/api/cron/maintenance)
+          echo "$BEAT"
+          AGE=$(( $(date +%s) - $(jq '.lastRunAt / 1000 | floor' <<< "$BEAT") ))
+          [ "$AGE" -lt 259200 ] || { echo "::error::The database was last written to $AGE seconds ago, more than 3 days."; exit 1; }
 
       - name: Alert on failure
         if: failure()
