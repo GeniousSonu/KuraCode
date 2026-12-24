@@ -1,53 +1,32 @@
-# KuraCode Service Setup & Integration Guide
+# The services behind KuraCode
 
-Welcome to the KuraCode External Service Integration Guide. KuraCode is built **credential-ready**: the codebase runs 100% offline out-of-the-box (Zero-Account mode), and you can connect external cloud services one by one at your own pace without changing code.
+You need none of this to work on the code. `pnpm install`, then `pnpm dev:extension` or `pnpm dev:web`. Without settings the app works on the device alone, and `pnpm dev:api` starts the API with a database in memory.
 
-Whenever you add environment variables for a service in `.env.local` or GitHub Actions Secrets, its corresponding feature automatically activates.
+## What the live service needs
 
----
+| Service | What for | Guide |
+| :--- | :--- | :--- |
+| Vercel | Hosts the web app, the API and the product site, and holds their settings | [vercel.md](setup/vercel.md) |
+| Supabase | Accounts, database, live updates | [04-supabase.md](setup/04-supabase.md) |
+| GitHub | The repository, its checks and releases, and "Continue with GitHub" | [01-github.md](setup/01-github.md) |
+| Google Cloud | "Continue with Google" | [02-google-cloud.md](setup/02-google-cloud.md) |
+| Cloudflare | The addresses (DNS) | [03-cloudflare.md](setup/03-cloudflare.md) |
 
-## 1. Quick Verification Commands
+## What it can use as well
 
-Check the current state of all 16 capabilities anytime:
-```bash
-# Print current capability table and missing variables
-pnpm setup:status
+| Service | What for | Without it | Guide |
+| :--- | :--- | :--- | :--- |
+| Upstash | One count for rate limits | Each server instance counts for itself | [07-upstash-redis.md](setup/07-upstash-redis.md) |
+| Sentry | Reports of server errors | They are in Vercel's log only | [06-sentry.md](setup/06-sentry.md) |
+| UptimeRobot | An email when something is down | You hear it from people | [08-uptimerobot.md](setup/08-uptimerobot.md) |
+| Extension stores | Installing with one click | People install the file by hand | [10-stores.md](setup/10-stores.md) |
+| Your own address for Supabase | A nicer name on Google's sign-in page | It shows Supabase's address | [supabase-custom-domain.md](setup/supabase-custom-domain.md) |
 
-# Scaffold a local .env.local file from .env.example
-pnpm setup:env
+Where the secrets are, and what to do when one leaks: [11-secret-hygiene.md](setup/11-secret-hygiene.md).
 
-# Test connectivity and permissions for a specific service
-pnpm setup:test <service-name>
-# Examples:
-# pnpm setup:test github
-# pnpm setup:test supabase
-# pnpm setup:test resend
-```
+## When a service is down
 
----
-
-## 2. Recommended Setup Order
-
-Follow these guides in the numbered order below:
-
-| Step | Service | What It Enables | Priority | Setup Guide |
-| :---: | :--- | :--- | :---: | :--- |
-| **01** | **GitHub** | Repository branch protection, CI/CD, Releases & GitHub Sign-In | P0 | [01-github.md](./setup/01-github.md) |
-| **02** | **Google Cloud** | Google Sign-In with OAuth 2.0 / OIDC consent screen | P0 | [02-google-cloud.md](./setup/02-google-cloud.md) |
-| **03** | **Cloudflare & ALTCHA** | DNS for `genioussonu.me`, status page CNAME, ALTCHA PoW bot protection | P0 | [03-cloudflare.md](./setup/03-cloudflare.md) |
-| **04** | **Supabase** | PostgreSQL 16 database, RLS multi-tenancy, Realtime WebSocket sync | P0 | [04-supabase.md](./setup/04-supabase.md) |
-| **05** | **Resend** | Transactional emails (workspace invites, security alerts, magic links) | P1 | [05-resend.md](./setup/05-resend.md) |
-| **06** | **Sentry** | Error tracking for Web App and Edge API with PII scrubbing | P1 | [06-sentry.md](./setup/06-sentry.md) |
-| **07** | **Upstash Redis** | Distributed rate limiting & temporary share code cache | P1 | [07-upstash-redis.md](./setup/07-upstash-redis.md) |
-| **08** | **UptimeRobot** | External uptime monitoring, health checks & public status page | P1 | [08-uptimerobot.md](./setup/08-uptimerobot.md) |
-| **09** | **GitLab & Microsoft** | Optional alternative OAuth identity providers | P2 | [09-gitlab-microsoft.md](./setup/09-gitlab-microsoft.md) |
-| **10** | **App Stores** | Automated release publishing to Chrome Web Store, Edge, and AMO | P1 | [10-stores.md](./setup/10-stores.md) |
-| **11** | **Secret Hygiene** | Rotation policies, password managers, and leak mitigation | **CRITICAL** | [11-secret-hygiene.md](./setup/11-secret-hygiene.md) |
-
----
-
-## 3. Redirect URIs Reference
-
-For all OAuth identity providers and callbacks, refer to the single source of truth:
-👉 [docs/setup/redirect-uris.md](./setup/redirect-uris.md)
-
+- **Vercel:** the web app opens from the browser's own copy and works on the device. The extension keeps working. Sync waits.
+- **Supabase:** the same, and nobody can sign in. Changes stay on the device and go up later. `https://api.genioussonu.me/readyz` answers 503.
+- **Only its live updates, or more than 200 people connected on the free plan** (as of November 2026): changes arrive within 30 seconds instead of one or two.
+- **Upstash:** each server instance counts attempts for itself.

@@ -1,85 +1,23 @@
-# Setup Guide 02: Google Cloud Console (Google Sign-In)
+# Google
 
-*Verified Date: November 2026*
+"Continue with Google" runs through Supabase, so Google only has to know Supabase's address. Everything is in the project *KuraCode* in the [Google Cloud console](https://console.cloud.google.com/).
 
-This guide sets up the Google Cloud project, OAuth consent screen, and OAuth 2.0 Web/Extension Client IDs to enable "Continue with Google".
+## The client
 
----
+*APIs & Services → Credentials → KuraCode Client*, type *Web application*:
 
-## 1. Project & OAuth Consent Screen Setup
+- Authorized redirect URI: `https://iirewsgozaaznncczqba.supabase.co/auth/v1/callback`
+- Client ID: `606145653297-cuppiufpeh2h977h5csd3vbofdlqlgj7.apps.googleusercontent.com`
 
-1. Open [Google Cloud Console](https://console.cloud.google.com/).
-2. Select or create a project named `KuraCode`.
-3. Go to **APIs & Services** -> **OAuth consent screen**:
-   - **User Type:** Select **External** and click **Create**.
-   - **App name:** `KuraCode`
-   - **User support email:** Select your developer email.
-   - **App logo:** Optional (upload `brand/generated/web/pwa-192.png`).
-   - **Application home page:** `https://www.genioussonu.me/extensions/kuracode`
-   - **Application privacy policy link:** `https://www.genioussonu.me/extensions/kuracode#privacy` (or `/privacy`)
-   - **Application terms of service link:** `https://www.genioussonu.me/extensions/kuracode#terms`
-   - **Authorized domains:** Add `genioussonu.me`
-   - **Developer contact information:** Your developer email address.
-4. Click **Save and Continue**.
-5. On the **Scopes** page:
-   - Click **Add or Remove Scopes**.
-   - Select ONLY non-sensitive identity scopes:
-     - `.../auth/userinfo.email`
-     - `.../auth/userinfo.profile`
-     - `openid`
-   - *(Never select Google Drive, Gmail, or sensitive scopes)*
-6. Click **Save and Continue**.
-7. Under **Test users** (while in Testing mode):
-   - Add your own email address so you can test sign-in immediately.
-   *(Note on Verification: Because KuraCode uses only non-sensitive scopes `openid, email, profile`, full Google app verification is NOT required for production release; you simply click "Publish App" on the consent screen).*
+The client ID and its secret go into Supabase under *Authentication → Providers → Google*. Other addresses in that list, such as those ending in `chromiumapp.org`, are left over from earlier versions and can go.
 
----
+## The page people see
 
-## 2. Create OAuth Client ID
+Until Google has checked the brand, it says "to continue to iirewsgozaaznncczqba.supabase.co". The check is free:
 
-1. Go to **APIs & Services** -> **Credentials**.
-2. Click **+ Create Credentials** -> **OAuth client ID**.
-3. **Application type:** Select **Web application**.
-4. **Name:** `KuraCode Client`
-5. **Authorized JavaScript origins:**
-   - `https://app.genioussonu.me`
-   - `https://kuracode-web.vercel.app`
-   - `https://www.genioussonu.me`
-   - `http://localhost:5173`
-   - `http://localhost:3000`
-6. **Authorized redirect URIs:**
-   - Supabase Auth Bridge: `https://iirewsgozaaznncczqba.supabase.co/auth/v1/callback`
-   - Web App Custom Domain: `https://app.genioussonu.me/auth/callback`
-   - Web App Vercel Production: `https://kuracode-web.vercel.app/auth/callback`
-   - Chrome Extension Identity: `https://kmbodbaepkmhfeohkbfbkpmnnjfkknmg.chromiumapp.org/`
-   - Local Development: `http://localhost:5173/auth/callback`
-7. Click **Create**.
-8. Copy the **Client ID** and **Client Secret**.
+1. In [Search Console](https://search.google.com/search-console), with the same Google account, `genioussonu.me` has to be verified. If it isn't, add the TXT record it shows at Cloudflare.
+2. *OAuth consent screen*: name `KuraCode`, logo `brand/generated/oauth/google-app-logo-120x120.png`, home page `https://app.genioussonu.me`, privacy policy `https://app.genioussonu.me/privacy`, terms `https://app.genioussonu.me/terms`, authorized domain `genioussonu.me`.
+3. Scopes: only `openid`, `userinfo.email` and `userinfo.profile`. With these Google asks for no security assessment.
+4. *Publish app*, then *Submit for verification*.
 
----
-
-## 3. Environment Variables
-
-Add to `.env.local`:
-```bash
-PUBLIC_GOOGLE_CLIENT_ID="<your-google-client-id>.apps.googleusercontent.com"
-GOOGLE_CLIENT_SECRET="<your-google-client-secret>"
-```
-
-### Testing the Integration
-```bash
-pnpm setup:test google
-```
-
-**Success output:**
-```
-✔ [PASS] Google OAuth Client verified. Capability 'auth.google' is now ENABLED.
-```
-
----
-
-## 4. Free-Tier Limits & Rotation
-
-- **Limits:** Google Identity Services is free with no quota limits for standard consumer sign-in.
-- **Rotation:** If exposed, go to Credentials -> Edit OAuth Client -> click **Reset secret**, update `.env.local`, and delete the previous secret.
-
+If Google insists on proof for Supabase's address too, the way left is [an address of your own](supabase-custom-domain.md), which costs money.

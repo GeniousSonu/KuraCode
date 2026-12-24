@@ -47,8 +47,6 @@
 | **Support Center** | `https://app.genioussonu.me/support` |
 | **Permissions Audit** | `https://app.genioussonu.me/permissions` |
 | **Security Disclosures** | `https://app.genioussonu.me/security` |
-| **Data Rights & Portability** | `https://app.genioussonu.me/data` |
-| **System Status** | `https://status.genioussonu.me` |
 | **Public Release Feed** | `https://app.genioussonu.me/release.json` |
 | **Security Contact TXT** | `https://app.genioussonu.me/.well-known/security.txt` |
 

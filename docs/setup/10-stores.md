@@ -1,95 +1,33 @@
-# Setup Guide 10: Extension Store Accounts & Automated Publishing
+# Extension stores
 
-*Verified Date: November 2026*
+KuraCode isn't in a store yet. Each store wants the first version sent in by hand. Texts, reasons for the permissions and answers about privacy are in `store/`. The files are those of the newest [release](https://github.com/GeniousSonu/KuraCode/releases/latest), the pictures are in `brand/generated/store/`.
 
-This guide sets up official developer accounts for the three primary browser extension marketplaces:
-1. **Google Chrome Web Store**
-2. **Microsoft Edge Add-ons (Partner Center)**
-3. **Mozilla Firefox Add-ons (AMO)**
+## Chrome Web Store
 
-> [!IMPORTANT]
-> **Store Policy Rule:** The initial version of any extension MUST be submitted manually once through the web dashboard so store reviewers can verify ownership, privacy disclosures, and single-purpose descriptions. Once approved, subsequent releases are automated via GitHub Actions (`publish.yml`).
+5 dollars once. The Google account needs two-step verification.
 
----
+1. In the [Developer Dashboard](https://chrome.google.com/webstore/devconsole) press *New item* and upload `kuracode-chrome-<version>.zip`.
+2. Fill in the listing and the privacy page from `store/chrome/en/listing.md`. Pictures: `chrome-web-store-128.png`, `promo-440x280.png`, `marquee-1400x560.png`.
+3. Submit it for review.
 
-## 1. Google Chrome Web Store
+After that, releases can upload themselves. In the GitHub environment `chrome-web-store` set `CHROME_EXTENSION_ID` (from the dashboard), `CHROME_CLIENT_ID`, `CHROME_CLIENT_SECRET` and `CHROME_REFRESH_TOKEN`; `npx chrome-webstore-upload-keys` leads you to the last three. You still press *Submit for review* in the dashboard.
 
-- **Account Signup:** [Chrome Developer Dashboard](https://chrome.google.com/webstore/devconsole/)
-- **Registration Fee:** \$5 one-time developer registration fee.
-- **Two-Step Verification:** Required on the Google developer account.
-- **Initial Submission:**
-  - Package: `release/kuracode-chrome-<version>.zip`
-  - Promotional Assets: Use generated assets from `brand/generated/store/` (`chrome-web-store-128.png`, `promo-440x280.png`, `marquee-1400x560.png`).
-  - Single-Purpose Description: *"Capture, organize, and collaborate on code snippets with full context."*
-  - Permissions Justifications: Documented in [`docs/STORE_POLICY_AUDIT.md`](../../docs/STORE_POLICY_AUDIT.md).
-- **Automated Publishing API (OAuth2):**
-  - Create a GCP project, enable the **Chrome Web Store API**, generate OAuth Client ID and refresh token per [Chrome Web Store API Docs](https://developer.chrome.com/docs/webstore/using_webstore_api/).
-  - Map to GitHub Environment `chrome-web-store`:
-    - `CHROME_EXTENSION_ID`
-    - `CHROME_CLIENT_ID`
-    - `CHROME_CLIENT_SECRET`
-    - `CHROME_REFRESH_TOKEN`
+## Firefox
 
----
+Free.
 
-## 2. Microsoft Edge Add-ons (Partner Center)
+1. In the [Developer Hub](https://addons.mozilla.org/developers/) choose *Submit a New Add-on*, then *On this site*, and upload `kuracode-firefox-<version>.zip`.
+2. When asked about generated code, say yes and upload `kuracode-source-<version>.zip`. Paste `SOURCE_BUILD_INSTRUCTIONS.md` into the notes for the reviewer.
+3. Fill in the listing from `store/firefox/en/listing.md`.
 
-- **Account Signup:** [Microsoft Partner Center](https://partner.microsoft.com/dashboard/microsoftedge)
-- **Registration Fee:** Free.
-- **Configured Store Identifiers:**
-  - **Product ID:** `d6ed537b-0c92-4fec-a913-85e2146b2b0f`
-  - **Store ID:** `0RDCKDW32D90`
-  - **CRX ID (Extension ID):** `fagdlcciolamdbbfndgjibihkgoicink`
-  - **Store Listing URL:** `https://microsoftedge.microsoft.com/addons/detail/kuracode/0RDCKDW32D90`
-  - **Identity Redirect URI (OAuth):** `https://fagdlcciolamdbbfndgjibihkgoicink.chromiumapp.org/`
-  - **Public Key (PEM):**
-    ```
-    -----BEGIN PUBLIC KEY-----
-    MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqy64ckMlI6wUh0bM/NV3
-    I/yhs3f7ICmp+1yQMzG81PwhlU1R9GUrBEntTMBvCSkz84gp/0l3q8c2qZlfd1PI
-    0Zts5l2qm9VybbWM94nNZr9F0aDfLWxkWHUWaxs8rkRMhMSj7YIlrJpwMPL29viI
-    E3EyEJWGzjyyAFLpLzUpkAfhMe0JJKkby1+tsKBBr570BrvF3RkBC7DyPG8acxwx
-    MhkpudQnqk1rMN+Y/Wwezh2dIBjmrP22GIru8pIBBTHQzWrloW9BgptgxGOTscIT
-    6d/0Y1uAFcKAlo15PVELFeSbqeban0AwCRZGjPE3iXZidBV+DVt/EY5vZVJLOA02
-    nwIDAQAB
-    -----END PUBLIC KEY-----
-    ```
-- **Initial Submission:**
-  - Package: `release/kuracode-edge-<version>.zip`
-  - Store Asset: `brand/generated/store/edge-300.png`.
-- **Automated Publishing API:**
-  - Go to Partner Center -> Settings -> Developer settings -> API keys.
-  - Map to GitHub Environment `edge-addons`:
-    - `EDGE_PRODUCT_ID` (`d6ed537b-0c92-4fec-a913-85e2146b2b0f`)
-    - `EDGE_STORE_ID` (`0RDCKDW32D90`)
-    - `EDGE_CRX_ID` (`fagdlcciolamdbbfndgjibihkgoicink`)
-    - `EDGE_CLIENT_ID` (`8ba51345-4015-4ae4-ba61-f24ac725d48b`)
-    - `EDGE_API_KEY` (Key name `Key_1`)
+After that, releases submit themselves once `FIREFOX_API_KEY` and `FIREFOX_API_SECRET` (*Tools → Manage API Keys*) are in the GitHub environment `firefox-amo`. The add-on's ID is `kuracode@sahinur.islam`.
 
----
+## Edge
 
-## 3. Mozilla Firefox Add-ons (AMO)
+Free. The product exists already in [Partner Center](https://partner.microsoft.com/dashboard/microsoftedge): product ID `d6ed537b-0c92-4fec-a913-85e2146b2b0f`, store ID `0RDCKDW32D90`, extension ID `fagdlcciolamdbbfndgjibihkgoicink`.
 
-- **Account Signup:** [Mozilla Add-ons Developer Hub](https://addons.mozilla.org/developers/)
-- **Registration Fee:** Free.
-- **Fixed Gecko ID:** `kuracode@sahinur.islam` (set in `manifest.firefox.json`).
-- **Initial Submission:**
-  - Package: `release/kuracode-firefox-<version>.zip`
-  - Source Code Archive: `release/kuracode-source-<version>.zip` (Clean TypeScript source with build instructions in `SOURCE_BUILD_INSTRUCTIONS.md`).
-- **Automated Signing & Publishing API:**
-  - Go to AMO -> Tools -> Manage API Keys.
-  - Generate JWT issuer key and secret.
-  - Map to GitHub Environment `firefox-amo`:
-    - `FIREFOX_API_KEY`
-    - `FIREFOX_API_SECRET`
-    - `FIREFOX_EXTENSION_ID` (`kuracode@sahinur.islam`)
+Upload `kuracode-edge-<version>.zip`, use the texts from `store/edge/en/listing.md` and the logo `edge-300.png`. Later versions go up by hand as well.
 
----
+## When a listing is online
 
-## 4. Emergency Kill Switch (`RELEASE_FROZEN`)
-
-If any store issue or token compromise occurs:
-Go to **GitHub Repo** -> **Settings** -> **Secrets and variables** -> **Actions** -> **Variables**:
-Set `RELEASE_FROZEN="true"`.
-All publishing workflows immediately exit with status code 0 and release assets are safely halted.
-
+Its status and address go into `scripts/generate-release-json.ts`, and the install steps on the download pages (`packages/web/src/docs.ts`, `packages/home/src/pages/download.astro`) can become one button.

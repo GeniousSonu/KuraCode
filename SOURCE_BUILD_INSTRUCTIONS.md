@@ -47,12 +47,14 @@ Confirm core assets exist:
 ```bash
 ls -la packages/extension/.output/firefox-mv3/
 # Expected files:
-#  - manifest.json (contains gecko id: kuracode@sahinur.islam, version: 0.9.0)
+#  - manifest.json (contains gecko id: kuracode@sahinur.islam)
 #  - background.js
 #  - content.js
-#  - popup.html & popup.js
-#  - sidepanel.html & sidepanel.js
-#  - options.html & options.js
+#  - app.js  (single bundle serving popup, side panel, and full-tab views)
+#  - app.css
+#  - popup.html
+#  - sidepanel.html
+#  - options.html & options.js & options.css
 #  - fonts/ (bundled Inter and JetBrains Mono WOFF2)
 #  - icons/ and action/ (multi-size PNG icons)
 ```
@@ -66,11 +68,11 @@ Expected result: **0 errors**.
 ---
 
 ## 3. Toolchain & Bundling Notes
-- **Bundler:** `esbuild` v0.28.2
-  - Config file: `packages/extension/build.mjs`
-  - Target: `chrome114` / modern ES (fully compatible with Firefox 115+ ESR)
-  - Format: IIFE (required by browser MV3 content scripts)
-  - Sourcemaps: Generated alongside `.js` files as `.map` for inspection
-- **Zero Obfuscation:** Code is bundled from clean TypeScript sources without identifier mangling or minification obfuscation.
-- **Zero Remote Code:** No remote scripts, fonts, or tracking pixels are fetched at runtime (strict Content Security Policy).
-- **Offline Fonts:** Inter and JetBrains Mono are bundled locally as subsetted WOFF2 files in `fonts/`.
+- **Bundler:** `esbuild`, set up in `packages/extension/build.mjs`
+  - Target: `chrome114`, which Firefox 115 and later run as well
+  - Format: IIFE, because content scripts can't be modules
+  - White space is removed and syntax shortened. Names are kept, so the output stays readable.
+  - The release holds no source maps. `pnpm --filter @kuracode/extension dev:firefox` builds with inline ones.
+- **No obfuscation.** The code comes from the TypeScript sources in `packages/extension/src`, `packages/ui/src` and `packages/config/src`, plus React.
+- **No remote code.** Scripts, styles and fonts are all in the package.
+- **Fonts:** Inter and JetBrains Mono as WOFF2 files in `fonts/`.

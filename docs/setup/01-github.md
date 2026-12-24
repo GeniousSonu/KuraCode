@@ -1,84 +1,32 @@
-# Setup Guide 01: GitHub (Repository & OAuth App)
+# GitHub
 
-*Verified Date: November 2026*
+## "Continue with GitHub"
 
-This guide configures two aspects of GitHub:
-1. **GitHub OAuth App:** Enables "Continue with GitHub" sign-in for KuraCode.
-2. **GitHub Repository Settings:** Configures branch protection, protected environments, and release publishing.
+Supabase does the signing in, so GitHub only has to know Supabase's address.
 
----
+1. *Settings → Developer settings → OAuth Apps → KuraCode*
+2. Homepage URL: `https://app.genioussonu.me`. Authorization callback URL: `https://iirewsgozaaznncczqba.supabase.co/auth/v1/callback`
+3. The client ID (`Ov23liAnyWfPpHYX9vOT`) and a client secret go into Supabase under *Authentication → Providers → GitHub*
 
-## 1. GitHub OAuth App Setup (Sign-In)
+KuraCode gets the name, the picture and the email address. It has no access to repositories.
 
-### Exact Steps
-1. Log in to GitHub and open **Settings** (top right avatar -> Settings).
-2. In the left navigation, scroll to the bottom and click **Developer settings**.
-3. Click **OAuth Apps** -> **New OAuth App**.
-4. Fill in the exact registration form:
-   - **Application name:** `KuraCode`
-   - **Homepage URL:** `https://www.genioussonu.me/extensions/kuracode`
-   - **Application description:** `Code snippet capture, search, and team workspaces.`
-   - **Authorization callback URL:**
-     - Supabase Auth Bridge: `https://iirewsgozaaznncczqba.supabase.co/auth/v1/callback`
-     - Web App Custom Domain: `https://app.genioussonu.me/auth/callback`
-     - Web App Vercel Production: `https://kuracode-web.vercel.app/auth/callback`
-     - Chrome Extension Identity: `https://kmbodbaepkmhfeohkbfbkpmnnjfkknmg.chromiumapp.org/`
-     - Local Development: `http://localhost:5173/auth/callback`
-5. Click **Register application**.
-6. On the application details page:
-   - Copy the **Client ID**.
-   - Click **Generate a new client secret** and copy the secret immediately.
+## The repository
 
-### Scopes Requested
-KuraCode requests the absolute minimum scopes required:
-- `read:user` (to read public profile name and avatar)
-- `user:email` (to associate account with snippets)
-*(Never request `repo`, `write`, or administrative scopes)*
+- *Settings → Rules*: protect `main` against force pushes and deletion. Don't require pull requests as long as you push to `main` yourself.
+- *Settings → Code security*: turn on *Secret scanning* and *Push protection*.
+- *Settings → Environments*: `chrome-web-store` and `firefox-amo` hold the [store keys](10-stores.md). Add yourself under *Required reviewers* to approve each upload.
 
-*Note on future VS Code extension:* For VS Code and IDE integrations, GitHub's Device Authorization Flow (`/login/device/code`) will use the same Client ID without client secrets.
+Every commit and push comes from GeniousSonu. `scripts/git-identity.sh` sets that up in a new copy of the repository, and the hook before a push checks it.
 
-### Environment Variables
-Add to `.env.local`:
-```bash
-PUBLIC_GITHUB_CLIENT_ID="<your-client-id>"
-GITHUB_CLIENT_SECRET="<your-client-secret>"
-```
+## What runs by itself
 
-### Testing the Integration
-```bash
-pnpm setup:test github
-```
-**Success output:**
-```
-✔ [PASS] GitHub OAuth App credentials verified. Capability 'auth.github' is now ENABLED.
-```
-
----
-
-## 2. GitHub Repository Settings & CI/CD Protection
-
-To protect the `main` branch from regression and configure automated store releases:
-
-1. Open your repository on GitHub: `https://github.com/GeniousSonu/KuraCode`
-2. Navigate to **Settings** -> **Branches** -> **Add branch ruleset** (or **Add rule**):
-   - **Branch name pattern:** `main`
-   - Check **Require a pull request before merging**
-   - Check **Require status checks to pass before merging**
-     - Select check: `ci / quality-gate`
-   - Check **Do not allow bypassing the above settings**
-3. Navigate to **Settings** -> **General** -> Under **Pull Requests**:
-   - Check **Allow auto-merge** (permits automated clean updates)
-4. Navigate to **Settings** -> **Environments** -> Click **New environment**:
-   - Create 3 protected environments for store deployments:
-     1. `chrome-web-store`
-     2. `edge-addons`
-     3. `firefox-amo`
-   - For each environment, check **Required reviewers** (add yourself) so releases require explicit owner approval.
-
----
-
-## 3. Free-Tier Limits & Rotation
-
-- **Limits:** Unlimited public repository build minutes, OAuth free tier has no user limits.
-- **Revocation / Rotation:** If `GITHUB_CLIENT_SECRET` is ever exposed, open the OAuth App page, click **Revoke all user tokens**, click **Generate a new client secret**, and delete the old secret.
-
+| When | Workflow | What it does |
+| :--- | :--- | :--- |
+| Every push to `main`, every pull request | `ci.yml` | Types, lint, all tests in Chromium and Firefox, the release files, the product site, a build on Windows and macOS |
+| The same, and Mondays | `codeql.yml` | Looks for security mistakes |
+| Every push | `secret-scanning.yml` | Looks for keys and passwords |
+| Every night, 02:00 UTC | `nightly.yml` | The browser tests again, and known problems in packages. Opens an issue when it fails, closes it when it works again |
+| Three times a day | `supabase-keepalive.yml` | [Keeps the database awake](04-supabase.md) |
+| Sundays, 03:00 UTC | `cleanup.yml` | Deletes runs and draft releases older than 30 days |
+| A tag like `v0.10.0` | `release.yml` | [Releases the extension](../RELEASING.md) |
+| Weekly | Dependabot | Suggests package updates |
