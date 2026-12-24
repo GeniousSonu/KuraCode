@@ -1,12 +1,13 @@
 /**
- * Config-driven plans and snippet limits for KuraCode (PLAN-1)
+ * Plans (PLAN-1).
  *
- * Single content model: Snippets saved on purpose and kept until deleted.
- * Zero automatic clipboard history anywhere.
+ * Free is everything on this device: unlimited snippets, capture, search, workspaces,
+ * export and links that carry the code inside them. No account, works offline, forever.
+ * Pro is the live part: sign-in, realtime sync, cloud backup, short links, team workspaces.
  *
- * Limits never delete or lock user data:
- * Items beyond the sync cap remain fully saved, readable, searchable,
- * and exportable locally on the client.
+ * Only the API decides what an account may do (packages/api/src/entitlements.ts). Clients
+ * show what `Entitlements` says and never work it out themselves. When Pro ends, uploads
+ * stop; nothing is deleted, and downloading what is already in the cloud keeps working.
  */
 
 export type SnippetOrigin =
@@ -17,46 +18,58 @@ export type SnippetOrigin =
   | "desktop_hotkey"
   | "shared_import";
 
-export interface PlanLimits {
-  id: "free" | "pro";
-  name: string;
+export const SNIPPET_ORIGINS: readonly SnippetOrigin[] = [
+  "selection",
+  "code_block",
+  "paste",
+  "import",
+  "desktop_hotkey",
+  "shared_import",
+];
+
+export type PlanId = "free" | "pro";
+
+/**
+ * Why the account has the plan it has:
+ *  - early_access: Pro is free for everyone who signs in, because billing isn't open yet
+ *  - trial:        the first PRO_TRIAL_DAYS after sign-in once billing is open
+ *  - active:       paid, or granted by the owner
+ *  - ended:        trial or paid period is over; the account is on Free
+ */
+export type PlanStatus = "early_access" | "trial" | "active" | "ended";
+
+export interface Entitlements {
+  plan: PlanId;
+  status: PlanStatus;
+  /** May upload changes, receive live updates, and create links and invites. */
+  cloudSync: boolean;
   maxSyncedSnippets: number;
-  maxSyncedDevices: number;
-  trashRetentionDaysDefault: number;
-  trashRetentionOptionsDays: number[];
+  /** When the trial or paid period ends (ms). Null when it has no end date. */
+  endsAt: number | null;
 }
 
-export const PLAN_LIMITS: Record<"free" | "pro", PlanLimits> = {
-  free: {
-    id: "free",
-    name: "Free",
-    maxSyncedSnippets: 500,
-    maxSyncedDevices: 2,
-    trashRetentionDaysDefault: 30,
-    trashRetentionOptionsDays: [7, 30, 90],
-  },
-  pro: {
-    id: "pro",
-    name: "Pro",
-    maxSyncedSnippets: 50000,
-    maxSyncedDevices: 4,
-    trashRetentionDaysDefault: 30,
-    trashRetentionOptionsDays: [7, 30, 90],
-  },
+export const PRO_TRIAL_DAYS = 14;
+
+/** Generous for people, small enough that one account can't fill the database. */
+export const PRO_LIMITS = {
+  syncedSnippets: 10_000,
+  storageBytes: 50 * 1024 * 1024,
+  activeShares: 200,
+  workspaces: 50,
+  membersPerWorkspace: 25,
+} as const;
+
+export interface PlanLimits {
+  id: PlanId;
+  name: string;
+  maxSyncedSnippets: number;
+}
+
+export const PLAN_LIMITS: Record<PlanId, PlanLimits> = {
+  free: { id: "free", name: "Free", maxSyncedSnippets: 0 },
+  pro: { id: "pro", name: "Pro", maxSyncedSnippets: PRO_LIMITS.syncedSnippets },
 };
 
 export type DuplicateHandlingMode = "ask" | "allow" | "skip";
-export type TrashRetentionDays = 7 | 30 | 90;
-
-export interface UserSnippetPreferences {
-  duplicateMode: DuplicateHandlingMode;
-  trashRetentionDays: number;
-  activePlan: "free" | "pro";
-}
-
-export const DEFAULT_SNIPPET_PREFERENCES: UserSnippetPreferences = {
-  duplicateMode: "ask",
-  trashRetentionDays: 30,
-  activePlan: "free",
-};
-
+export const TRASH_RETENTION_DAYS = [7, 30, 90] as const;
+export type TrashRetentionDays = (typeof TRASH_RETENTION_DAYS)[number];

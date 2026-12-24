@@ -78,6 +78,11 @@ export const ServerConfigSchema = z.object({
   SUPABASE_PROJECT_REF: z.string().min(1).optional(),
   SUPABASE_POOLER_HOST: z.string().min(1).optional(),
 
+  // Plan mode: "early_access" gives everyone Pro; "paid" starts a 14-day trial then requires a subscription row.
+  KURACODE_PRO_MODE: z.enum(["early_access", "paid"]).default("early_access").optional(),
+  // Where the "Upgrade" button links when KURACODE_PRO_MODE=paid and there is no active subscription.
+  PRO_UPGRADE_URL: z.string().url().optional(),
+
   // Resend API key for transactional emails
   RESEND_API_KEY: z.string().min(1).optional(),
   EMAIL_FROM_ADDRESS: z.string().email().default("notifications@kuracode.app"),

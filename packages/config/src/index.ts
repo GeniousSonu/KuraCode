@@ -10,3 +10,7 @@ export * from "./plans.ts";
 export * from "./cors.ts";
 export * from "./hash.ts";
 export * from "./hlc.ts";
+export * from "./highlight.ts";
+export * from "./share-link.ts";
+export * from "./realtime.ts";
+export * from "./sync-protocol.ts";

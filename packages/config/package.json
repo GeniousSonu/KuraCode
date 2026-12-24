@@ -12,7 +12,17 @@
     "./schema": "./src/schema.ts",
     "./plans": "./src/plans.ts",
     "./hash": "./src/hash.ts",
-    "./hlc": "./src/hlc.ts"
+    "./hlc": "./src/hlc.ts",
+    "./highlight": "./src/highlight.ts",
+    "./share-link": "./src/share-link.ts",
+    "./realtime": "./src/realtime.ts",
+    "./workspaces": "./src/workspaces.ts",
+    "./sync-protocol": "./src/sync-protocol.ts",
+    "./secret-scanner": "./src/secret-scanner.ts",
+    "./detect": "./src/detect.ts",
+    "./detect-page": "./src/detect-page.ts",
+    "./auto-title": "./src/auto-title.ts",
+    "./markdown": "./src/markdown.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
