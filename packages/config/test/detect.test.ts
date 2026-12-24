@@ -3,6 +3,7 @@ import { detectLanguage } from "../src/detect.ts";
 import { CLUES } from "../src/detect-clues.ts";
 import { LANGUAGES, languageName, normalizeLanguage } from "../src/highlight.ts";
 import corpus from "./detect-corpus.json";
+import { computed } from "./computed.ts";
 
 const guess = (code: string) => normalizeLanguage(detectLanguage(null, code, "plaintext"));
 
@@ -56,9 +57,7 @@ describe("what the code says", () => {
   it("stays quick on text made to be slow", () => {
     const hostile = [" ".repeat(20_000), "a".repeat(20_000), "<".repeat(20_000), "(".repeat(20_000), "a ".repeat(10_000), "{ ".repeat(10_000), "[a](".repeat(5_000), "\"'`".repeat(6_600), "function (".repeat(2_000), "for a in ".repeat(2_200), "- ".repeat(10_000), "x = y if ".repeat(2_200), "\n ".repeat(10_000), "a:\n".repeat(6_600), "$a[".repeat(6_600), "# ".repeat(10_000), "&a, ".repeat(5_000), "<a b=\"".repeat(3_300)];
     for (const text of hostile) {
-      const start = performance.now();
-      detectLanguage(null, text);
-      expect(performance.now() - start, JSON.stringify(text.slice(0, 12))).toBeLessThan(400);
+      expect(computed(() => detectLanguage(null, text)), JSON.stringify(text.slice(0, 12))).toBeLessThan(400);
     }
   });
 });
