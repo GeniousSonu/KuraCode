@@ -21,7 +21,6 @@
 --     explicit `::text` cast in every policy.
 -- ==============================================================================
 
-BEGIN;
 
 -- ------------------------------------------------------------------------------
 -- 1. public.sync_change_log — per-user sync feed (payload contains snippet
@@ -148,4 +147,3 @@ BEGIN
     RAISE NOTICE 'SEC-RLS-001 verification passed: every table in public has row-level security enabled.';
 END $$;
 
-COMMIT;

@@ -7,13 +7,13 @@
  *  - Supabase access tokens from the web app: verified by asking Supabase Auth
  *    (`GET /auth/v1/user`), which works for both legacy HS256 and asymmetric keys.
  *
- * Refresh tokens (`kura_rt_<jwt>`) are stateless too; revocation is checked at
- * refresh time against `public.devices.revoked`, so a revoked device keeps its
- * current access token for at most ACCESS_TTL.
+ * Every request with a `kura_at_` token checks that its device hasn't been signed out.
+ * Refresh tokens (`kura_rt_<jwt>`) rotate: using one retires it, and presenting a retired
+ * one signs the device out, because it means the token was copied.
  */
 import { randomBytes, createHash, createHmac, timingSafeEqual } from "node:crypto";
-import { PLAN_LIMITS } from "@kuracode/config/plans";
-import { hasDb, query } from "./db.ts";
+import { isProduction, query } from "./db.ts";
+import { epochMs, num, randomCode } from "./http.ts";
 
 export interface AuthUser {
   id: string;
@@ -48,18 +48,8 @@ const REFRESH_TTL_MS = 30 * 86_400 * 1000;
 const DEVICE_CODE_TTL_MS = 10 * 60 * 1000;
 const RETRY_WINDOW_MS = 30_000;
 const MAX_VERIFIER_FAILURES = 5;
-// Unambiguous alphabet: no 0/O, 1/I/L, U, vowels (avoids accidental words).
-const CODE_ALPHABET = "BCDFGHJKMNPQRSTVWXYZ23456789";
-
-export const FREE_ENTITLEMENTS = {
-  plan: "free" as const,
-  maxSyncedSnippets: PLAN_LIMITS.free.maxSyncedSnippets,
-  cloudSync: true,
-};
-
-export function isProduction(): boolean {
-  return process.env.NODE_ENV === "production" || process.env.VERCEL_ENV === "production";
-}
+/** How long the previous refresh token still works, for a response that got lost on the way. */
+const ROTATION_GRACE_MS = 10 * 60_000;
 
 function jwtSecret(): string {
   const secret = process.env.JWT_SECRET?.trim();
@@ -73,6 +63,9 @@ function jwtSecret(): string {
 
 const b64url = (buf: Buffer) => buf.toString("base64url");
 const sha256 = (s: string) => createHash("sha256").update(s).digest();
+
+/** Values only this server can derive (realtime topics). */
+export const hmacHex = (value: string): string => createHmac("sha256", jwtSecret()).update(value).digest("hex");
 
 function signJwt(claims: Record<string, unknown>): string {
   const header = b64url(Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })));
@@ -98,13 +91,15 @@ function verifyJwt(token: string): Record<string, any> | null {
   }
 }
 
-function mintTokens(user: AuthUser, deviceId: string) {
+const newJti = () => b64url(randomBytes(12));
+
+function mintTokens(user: AuthUser, deviceId: string, jti = newJti()) {
   const now = Date.now();
   const base = { sub: user.id, email: user.email, name: user.name, provider: user.provider, did: deviceId };
   const expiresAt = now + ACCESS_TTL_MS;
   return {
     accessToken: `kura_at_${signJwt({ ...base, typ: "access", iat: Math.floor(now / 1000), exp: Math.floor(expiresAt / 1000) })}`,
-    refreshToken: `kura_rt_${signJwt({ ...base, typ: "refresh", jti: b64url(randomBytes(12)), iat: Math.floor(now / 1000), exp: Math.floor((now + REFRESH_TTL_MS) / 1000) })}`,
+    refreshToken: `kura_rt_${signJwt({ ...base, typ: "refresh", jti, iat: Math.floor(now / 1000), exp: Math.floor((now + REFRESH_TTL_MS) / 1000) })}`,
     expiresAt,
   };
 }
@@ -166,39 +161,28 @@ export async function authenticate(token: string): Promise<AuthResult> {
   if (token.startsWith("kura_at_")) {
     const claims = verifyJwt(token.slice(8));
     if (!claims || (claims.typ && claims.typ !== "access")) return { valid: false, error: "Invalid or expired token" };
-    return { valid: true, user: userFromClaims(claims), deviceId: claims.did || claims.deviceId || "extension" };
+    const deviceId = claims.did || claims.deviceId || "extension";
+    if ((await findDevice(deviceId, claims.sub))?.revoked) return { valid: false, error: "This device was signed out" };
+    return { valid: true, user: userFromClaims(claims), deviceId };
   }
   const user = await verifySupabaseToken(token);
   return user ? { valid: true, user, deviceId: "web" } : { valid: false, error: "Invalid or expired token" };
 }
 
 // ---------------------------------------------------------------------------
-// Device-code sessions: Postgres when configured (shared across serverless
-// instances), in-memory for local dev and tests.
+// Device-code sessions
 // ---------------------------------------------------------------------------
 
-const memSessions = new Map<string, DeviceSession>();
-
 async function saveSession(s: DeviceSession): Promise<void> {
-  if (!hasDb()) {
-    memSessions.set(s.id, s);
-    return;
-  }
   await query(
     `INSERT INTO public.device_auth_sessions (id, user_code, data, expires_at)
-     VALUES ($1, $2, $3, to_timestamp($4 / 1000.0))
+     VALUES ($1, $2, $3, to_timestamp($4::double precision / 1000.0))
      ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data`,
     [s.id, s.userCode, JSON.stringify(s), s.expiresAt]
   );
 }
 
 async function loadSession(by: "id" | "user_code", value: string): Promise<DeviceSession | null> {
-  if (!hasDb()) {
-    for (const s of memSessions.values()) {
-      if ((by === "id" ? s.id : s.userCode) === value) return s;
-    }
-    return null;
-  }
   const rows = await query<{ data: DeviceSession }>(
     `SELECT data FROM public.device_auth_sessions WHERE ${by === "id" ? "id" : "user_code"} = $1`,
     [value]
@@ -207,19 +191,7 @@ async function loadSession(by: "id" | "user_code", value: string): Promise<Devic
 }
 
 async function purgeExpiredSessions(): Promise<void> {
-  const cutoff = Date.now() - RETRY_WINDOW_MS;
-  if (!hasDb()) {
-    for (const [id, s] of memSessions) if (s.expiresAt < cutoff) memSessions.delete(id);
-    return;
-  }
-  await query(`DELETE FROM public.device_auth_sessions WHERE expires_at < to_timestamp($1 / 1000.0)`, [cutoff]);
-}
-
-function generateUserCode(): string {
-  const bytes = randomBytes(8);
-  let code = "";
-  for (const b of bytes) code += CODE_ALPHABET[b % CODE_ALPHABET.length];
-  return `${code.slice(0, 4)}-${code.slice(4)}`;
+  await query("DELETE FROM public.device_auth_sessions WHERE expires_at < NOW() - INTERVAL '1 minute'");
 }
 
 const normalizeCode = (c: unknown) => (typeof c === "string" ? c.trim().toUpperCase() : "");
@@ -233,7 +205,7 @@ export async function createDeviceSession(codeChallenge: unknown, clientName: un
   const id = randomBytes(24).toString("hex");
   const session: DeviceSession = {
     id,
-    userCode: generateUserCode(),
+    userCode: randomCode(2),
     codeChallenge,
     clientName: typeof clientName === "string" && clientName.trim() ? clientName.trim().slice(0, 80) : "KuraCode Extension",
     status: "pending",
@@ -298,12 +270,11 @@ export async function exchangeDeviceSession(deviceSessionId: unknown, codeVerifi
     s.status = "consumed";
     s.redeemedAt = Date.now();
     await saveSession(s);
-    await registerDevice(s.deviceId, s.user.id, s.clientName);
   }
 
   return {
     status: "success" as const,
-    session: { ...mintTokens(s.user!, s.deviceId), deviceId: s.deviceId, user: s.user!, entitlements: FREE_ENTITLEMENTS },
+    session: { ...(await issueFirstTokens(s.user!, s.deviceId, s.clientName)), deviceId: s.deviceId, user: s.user! },
   };
 }
 
@@ -311,48 +282,77 @@ export async function exchangeDeviceSession(deviceSessionId: unknown, codeVerifi
 // Devices: refresh + revocation
 // ---------------------------------------------------------------------------
 
-const memRevoked = new Set<string>();
-
-async function registerDevice(deviceId: string, userId: string, clientName: string): Promise<void> {
-  if (!hasDb()) return;
-  await query(
-    `INSERT INTO public.devices (id, user_id, device_name, platform, client_version)
-     VALUES ($1, $2, $3, 'extension', 'unknown')
-     ON CONFLICT (id) DO UPDATE SET last_seen_at = NOW()`,
-    [deviceId, userId, clientName]
-  );
+interface DeviceRow {
+  revoked: boolean;
+  refresh_jti: string | null;
+  previous_jti: string | null;
+  rotatedAt: unknown;
 }
 
-async function isDeviceRevoked(deviceId: string, userId: string): Promise<boolean> {
-  if (!hasDb()) return memRevoked.has(deviceId);
-  const rows = await query<{ revoked: boolean }>(
-    `SELECT revoked FROM public.devices WHERE id = $1 AND user_id = $2`,
+async function findDevice(deviceId: string, userId: string): Promise<DeviceRow | undefined> {
+  const rows = await query<DeviceRow>(
+    `SELECT revoked, refresh_jti, previous_jti, ${epochMs("rotated_at")} AS "rotatedAt" FROM public.devices WHERE id = $1 AND user_id = $2`,
     [deviceId, userId]
   );
-  return rows[0]?.revoked === true;
+  return rows[0];
 }
+
+async function issueFirstTokens(user: AuthUser, deviceId: string, clientName: string) {
+  const jti = newJti();
+  await query(
+    `INSERT INTO public.devices (id, user_id, device_name, platform, client_version, refresh_jti, rotated_at)
+     VALUES ($1, $2, $3, 'extension', 'unknown', $4, NOW())
+     ON CONFLICT (id) DO UPDATE SET last_seen_at = NOW(), refresh_jti = EXCLUDED.refresh_jti, previous_jti = NULL, rotated_at = NOW()`,
+    [deviceId, user.id, clientName, jti]
+  );
+  return mintTokens(user, deviceId, jti);
+}
+
+const signedOut = (error: string) => ({ success: false as const, error });
 
 export async function refreshSession(refreshToken: unknown) {
-  if (typeof refreshToken !== "string" || !refreshToken.startsWith("kura_rt_")) {
-    return { success: false as const, error: "Invalid refresh token" };
-  }
+  if (typeof refreshToken !== "string" || !refreshToken.startsWith("kura_rt_")) return signedOut("Invalid refresh token");
   const claims = verifyJwt(refreshToken.slice(8));
-  if (!claims || claims.typ !== "refresh" || !claims.did) return { success: false as const, error: "Invalid or expired refresh token" };
-  if (await isDeviceRevoked(claims.did, claims.sub)) return { success: false as const, error: "Device was signed out" };
-  return { success: true as const, ...mintTokens(userFromClaims(claims), claims.did) };
+  if (!claims || claims.typ !== "refresh" || !claims.did || !claims.jti) return signedOut("Invalid or expired refresh token");
+  const user = userFromClaims(claims);
+
+  // Two passes: when another request rotates between our read and write, the second pass sees its result.
+  for (let pass = 0; pass < 2; pass++) {
+    const device = await findDevice(claims.did, claims.sub);
+    if (device?.revoked) return signedOut("This device was signed out");
+
+    if (device?.refresh_jti && claims.jti !== device.refresh_jti) {
+      const recent = Date.now() - (num(device.rotatedAt) ?? 0) < ROTATION_GRACE_MS;
+      if (claims.jti === device.previous_jti && recent) return { success: true as const, ...mintTokens(user, claims.did, device.refresh_jti) };
+      await revokeDevice(claims.did, claims.sub);
+      return signedOut("This sign-in was used twice, so it was ended to keep your account safe. Sign in again.");
+    }
+
+    const next = newJti();
+    const rotated = await query(
+      `INSERT INTO public.devices AS d (id, user_id, device_name, platform, client_version, refresh_jti, previous_jti, rotated_at)
+       VALUES ($1, $2, 'KuraCode', 'extension', 'unknown', $3, $4, NOW())
+       ON CONFLICT (id) DO UPDATE SET refresh_jti = $3, previous_jti = $4, rotated_at = NOW(), last_seen_at = NOW()
+       WHERE d.user_id = $2 AND d.revoked = FALSE AND (d.refresh_jti IS NULL OR d.refresh_jti = $4)
+       RETURNING id`,
+      [claims.did, claims.sub, next, claims.jti]
+    );
+    if (rotated.length) return { success: true as const, ...mintTokens(user, claims.did, next) };
+  }
+  return signedOut("Could not refresh this session. Sign in again.");
 }
 
-/** Signs out the caller's own device; later refreshes fail. */
+/** Signs a device out: its next request fails. Only ever touches the caller's own devices. */
 export async function revokeDevice(deviceId: string, userId: string): Promise<void> {
-  if (!hasDb()) {
-    memRevoked.add(deviceId);
-    return;
-  }
-  // Upsert: sessions minted before devices were registered have no row yet.
+  await query("UPDATE public.devices SET revoked = TRUE, last_seen_at = NOW() WHERE id = $1 AND user_id = $2", [deviceId, userId]);
+}
+
+/** The same for the device that is asking. Sessions from before devices were registered have no row yet. */
+export async function endOwnSession(deviceId: string, userId: string): Promise<void> {
   await query(
     `INSERT INTO public.devices (id, user_id, device_name, platform, client_version, revoked)
      VALUES ($1, $2, 'unknown', 'extension', 'unknown', TRUE)
-     ON CONFLICT (id) DO UPDATE SET revoked = TRUE WHERE public.devices.user_id = EXCLUDED.user_id`,
+     ON CONFLICT (id) DO UPDATE SET revoked = TRUE, last_seen_at = NOW() WHERE public.devices.user_id = EXCLUDED.user_id`,
     [deviceId, userId]
   );
 }

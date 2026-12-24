@@ -1,31 +1,35 @@
 /**
- * Sync engine: last-writer-wins replication of snippets and workspaces.
+ * Sync engine: last-writer-wins replication of snippets and workspaces (docs/LIVE.md, section 3).
  *
- * Protocol (v2):
- *  - Every record carries `updatedAt` (client clock, ms). The server keeps it as
- *    `client_updated_at` and only accepts a write when it is strictly newer, so a
- *    stale device can never overwrite a fresher edit.
- *  - Every accepted write gets a new `rev` from one global sequence. Clients pull
- *    `rev > cursor` and keep the returned cursor: pulls are incremental.
- *  - Permanent deletes are tombstones (`purged: true`, content cleared) so they
- *    propagate to other devices instead of being resurrected by them.
- *  - Every statement is scoped to the authenticated user; a write that targets a
- *    row owned by someone else is silently dropped by the WHERE clause.
- *
- * ponytail: rev order can briefly differ from commit order under concurrent
- * writers for the same user, so a pull may skip a row committed late. Clients
- * do a full pull (cursor 0) on startup, which heals it.
+ *  - Every record carries `updatedAt` (client clock, ms). A write is accepted only when it is
+ *    strictly newer than the stored one, so a stale device can't overwrite a fresher edit.
+ *  - Every accepted write gets a new `rev` from one global sequence, and clients pull `rev >
+ *    cursor`. Writers take a lock before drawing a rev, so revs commit in order and a pull can
+ *    never step over a row that commits late.
+ *  - Permanent deletes are tombstones (`purged: true`, content cleared) so they propagate.
+ *  - What a caller may read or change comes from listAccess(); every statement is scoped to it.
  */
-import { getPersonalWorkspaceId } from "@kuracode/config/hash";
-import { PERSONAL_WORKSPACE_NAME } from "@kuracode/config";
-import { hasDb, query } from "./db.ts";
+import { createHash } from "node:crypto";
+import { computeContentHash, getPersonalWorkspaceId } from "@kuracode/config/hash";
+import { PRO_LIMITS, SNIPPET_ORIGINS } from "@kuracode/config/plans";
+import type { RejectReason } from "@kuracode/config/sync-protocol";
+import { PERSONAL_WORKSPACE_NAME } from "@kuracode/config/workspaces";
+import { getUsage } from "./account.ts";
+import { query } from "./db.ts";
+import { getEntitlements, requirePro } from "./entitlements.ts";
+import { HttpError, epochMs, num, str } from "./http.ts";
+import { pingUsers, realtimeFor } from "./realtime.ts";
+import { canEdit, isShared, listAccess, memberIds, type Access } from "./workspaces.ts";
 
 export interface SnippetRecord {
   id: string;
   workspaceId: string;
   title: string;
   code: string;
-  raw: string;
+  /** "" = same as code. Null = the client didn't send it, so keep what is stored. */
+  raw: string | null;
+  note: string | null;
+  heading: string | null;
   language: string;
   tags: string[];
   domain: string;
@@ -38,37 +42,35 @@ export interface SnippetRecord {
   purged: boolean;
   createdAt: number;
   updatedAt: number;
-  rev?: number;
 }
 
-export interface WorkspaceRecord {
+interface WorkspaceRecord {
   id: string;
   name: string;
-  ownerId: string;
-  isPersonal: boolean;
   deletedAt: number | null;
   createdAt: number;
   updatedAt: number;
-  rev?: number;
 }
 
 export const SYNC_LIMITS = {
   batch: 500,
   pullPage: 500,
   code: 256 * 1024,
+  note: 10_000,
   title: 300,
   tags: 30,
   tag: 48,
   text: 2048,
 };
 
-const ORIGINS = new Set(["selection", "code_block", "paste", "import", "desktop_hotkey", "shared_import"]);
+const ORIGINS = new Set<string>(SNIPPET_ORIGINS);
 const LEGACY_PERSONAL_IDS = new Set(["ws_personal", "ws-personal", "personal"]);
 const ID_RE = /^[\w.:-]{1,128}$/;
 // Clients with a clock far in the future would win every conflict forever.
 const MAX_CLOCK_SKEW_MS = 60_000;
 
-const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
+/** Null when the client didn't send the field at all. */
+const optional = (v: unknown, max: number): string | null => (typeof v === "string" ? v.slice(0, max) : null);
 const ms = (v: unknown): number | null => {
   const n = typeof v === "string" && /^\d+$/.test(v) ? Number(v) : typeof v === "number" ? v : NaN;
   if (Number.isFinite(n) && n > 0) return Math.round(n);
@@ -80,13 +82,14 @@ const ms = (v: unknown): number | null => {
 };
 const clock = (v: unknown, fallback: number) => Math.min(ms(v) ?? fallback, Date.now() + MAX_CLOCK_SKEW_MS);
 
-type Rejection = { id: string; reason: string };
+type Rejection = { id: string; reason: RejectReason };
 
 function cleanSnippet(x: any, personalWsId: string, knownWs: Set<string>): SnippetRecord | Rejection | null {
   if (!x || typeof x !== "object" || typeof x.id !== "string" || !ID_RE.test(x.id)) return null;
   const purged = x.purged === true;
   const code = purged ? "" : str(x.code, Infinity);
   if (code.length > SYNC_LIMITS.code) return { id: x.id, reason: "code_too_large" };
+  const raw = purged ? "" : optional(x.raw, SYNC_LIMITS.code);
   const createdAt = ms(x.createdAt) ?? Date.now();
   const wsRaw = typeof x.workspaceId === "string" ? x.workspaceId : "";
   const context = x.context && typeof x.context === "object" ? x.context : {};
@@ -95,7 +98,9 @@ function cleanSnippet(x: any, personalWsId: string, knownWs: Set<string>): Snipp
     workspaceId: wsRaw && knownWs.has(wsRaw) && !LEGACY_PERSONAL_IDS.has(wsRaw) ? wsRaw : personalWsId,
     title: purged ? "" : str(x.title, SYNC_LIMITS.title) || "Untitled",
     code,
-    raw: purged ? "" : str(x.raw, SYNC_LIMITS.code) || code,
+    raw: raw === code ? "" : raw,
+    note: purged ? "" : optional(x.note, SYNC_LIMITS.note),
+    heading: purged ? "" : optional(x.heading ?? context.heading, 500),
     language: str(x.language, 40) || "plaintext",
     tags: purged || !Array.isArray(x.tags)
       ? []
@@ -105,7 +110,7 @@ function cleanSnippet(x: any, personalWsId: string, knownWs: Set<string>): Snipp
     pageTitle: purged ? "" : str(x.pageTitle ?? context.pageTitle, 500),
     pinned: !purged && Boolean(x.pinned),
     origin: ORIGINS.has(x.origin) ? x.origin : "paste",
-    contentHash: purged ? "" : str(x.contentHash, 80),
+    contentHash: purged ? "" : str(x.contentHash, 80) || computeContentHash(code),
     deletedAt: purged ? (ms(x.deletedAt) ?? Date.now()) : ms(x.deletedAt),
     purged,
     createdAt,
@@ -113,7 +118,7 @@ function cleanSnippet(x: any, personalWsId: string, knownWs: Set<string>): Snipp
   };
 }
 
-function cleanWorkspace(x: any, userId: string): WorkspaceRecord | null {
+function cleanWorkspace(x: any): WorkspaceRecord | null {
   if (!x || typeof x !== "object" || typeof x.id !== "string" || !ID_RE.test(x.id)) return null;
   // Personal workspaces are server-owned; never let a client create one (or squat on its id).
   if (x.isPersonal || LEGACY_PERSONAL_IDS.has(x.id) || x.id.startsWith("ws_personal")) return null;
@@ -121,15 +126,13 @@ function cleanWorkspace(x: any, userId: string): WorkspaceRecord | null {
   return {
     id: x.id,
     name: str(x.name, 120).trim() || "Untitled workspace",
-    ownerId: userId,
-    isPersonal: false,
     deletedAt: ms(x.deletedAt),
     createdAt,
     updatedAt: clock(x.updatedAt, createdAt),
   };
 }
 
-/** Keep one record per id (the newest) — a batch may not touch a row twice. */
+/** Keep one record per id (the newest): a batch may not touch a row twice. */
 function dedupe<T extends { id: string; updatedAt: number }>(rows: T[]): T[] {
   const byId = new Map<string, T>();
   for (const r of rows) {
@@ -140,68 +143,60 @@ function dedupe<T extends { id: string; updatedAt: number }>(rows: T[]): T[] {
 }
 
 // ---------------------------------------------------------------------------
-// In-memory store for local dev / tests (no DATABASE_URL). Mirrors the SQL rules.
-// ---------------------------------------------------------------------------
-
-const mem = {
-  rev: 0,
-  snippets: new Map<string, SnippetRecord & { userId: string }>(),
-  workspaces: new Map<string, WorkspaceRecord>(),
-};
-
-function memEnsurePersonal(userId: string, id: string) {
-  if (!mem.workspaces.has(id)) {
-    mem.workspaces.set(id, { id, name: PERSONAL_WORKSPACE_NAME, ownerId: userId, isPersonal: true, deletedAt: null, createdAt: Date.now(), updatedAt: 0, rev: ++mem.rev });
-  }
-}
-
-// ---------------------------------------------------------------------------
 // SQL
 // ---------------------------------------------------------------------------
 
-// The server is the only writer of the personal workspace's name, so the shared
-// constant is bound here as a parameter rather than inlined in the SQL.
+/** Held until the statement commits. Every rev is drawn while holding it, so revs commit in order. */
+const REV_LOCK = "rev_lock AS MATERIALIZED (SELECT pg_advisory_xact_lock(727002))";
+const NEXT_REV = "nextval('public.kuracode_sync_rev')";
+const toTimestamp = (col: string) => `CASE WHEN ${col} IS NULL THEN NULL ELSE to_timestamp(${col} / 1000.0) END`;
+
+// The server is the only writer of the personal workspace's name.
 const ENSURE_PERSONAL_SQL = `
   INSERT INTO public.workspaces (id, name, owner_id, is_personal, client_updated_at)
   VALUES ($1, $3, $2, TRUE, 0)
   ON CONFLICT (id) DO NOTHING`;
 
+/** $1 caller, $2 records, $3 workspaces the caller administers. */
 const UPSERT_WORKSPACES_SQL = `
+  WITH ${REV_LOCK}
   INSERT INTO public.workspaces AS w
     (id, name, owner_id, is_personal, deleted_at, client_updated_at, created_at, updated_at, rev)
-  SELECT x.id, x.name, $1, FALSE,
-         CASE WHEN x."deletedAt" IS NULL THEN NULL ELSE to_timestamp(x."deletedAt" / 1000.0) END,
-         x."updatedAt", to_timestamp(x."createdAt" / 1000.0), NOW(), nextval('public.kuracode_sync_rev')
-  FROM jsonb_to_recordset($2::jsonb) AS x(id text, name text, "deletedAt" bigint, "updatedAt" bigint, "createdAt" bigint)
+  SELECT x.id, x.name, $1, FALSE, ${toTimestamp('x."deletedAt"')}, x."updatedAt", to_timestamp(x."createdAt" / 1000.0), NOW(), ${NEXT_REV}
+  FROM rev_lock, jsonb_to_recordset($2::jsonb) AS x(id text, name text, "deletedAt" bigint, "updatedAt" bigint, "createdAt" bigint)
   ON CONFLICT (id) DO UPDATE SET
     name = EXCLUDED.name,
-    deleted_at = EXCLUDED.deleted_at,
+    -- Admins may rename a workspace; only its owner may delete or restore it.
+    deleted_at = CASE WHEN w.owner_id = $1 THEN EXCLUDED.deleted_at ELSE w.deleted_at END,
     client_updated_at = EXCLUDED.client_updated_at,
     updated_at = NOW(),
-    rev = nextval('public.kuracode_sync_rev')
-  WHERE w.owner_id = EXCLUDED.owner_id
-    AND w.is_personal = FALSE
+    rev = ${NEXT_REV}
+  WHERE w.is_personal = FALSE
+    AND (w.owner_id = $1 OR w.id = ANY($3::text[]))
     AND w.client_updated_at < EXCLUDED.client_updated_at
   RETURNING id`;
 
+/** $1 caller, $2 records, $3 workspaces the caller may edit, $4 workspaces with other members. */
 const UPSERT_SNIPPETS_SQL = `
+  WITH ${REV_LOCK}
   INSERT INTO public.snippets AS s
-    (id, user_id, workspace_id, title, code, raw, language, tags, domain, source_url, page_title,
+    (id, user_id, workspace_id, title, code, raw, note, heading, language, tags, domain, source_url, page_title,
      pinned, origin, content_hash, deleted_at, purged_at, client_updated_at, created_at, updated_at, rev)
-  SELECT x.id, $1, x."workspaceId", x.title, x.code, x.raw, x.language, x.tags, x.domain, x."sourceUrl", x."pageTitle",
-         x.pinned, x.origin, x."contentHash",
-         CASE WHEN x."deletedAt" IS NULL THEN NULL ELSE to_timestamp(x."deletedAt" / 1000.0) END,
-         CASE WHEN x.purged THEN NOW() ELSE NULL END,
-         x."updatedAt", to_timestamp(x."createdAt" / 1000.0), NOW(), nextval('public.kuracode_sync_rev')
-  FROM jsonb_to_recordset($2::jsonb) AS x(
-    id text, "workspaceId" text, title text, code text, raw text, language text, tags text[],
+  SELECT x.id, $1, x."workspaceId", x.title, x.code, x.raw, x.note, x.heading, x.language, x.tags, x.domain, x."sourceUrl", x."pageTitle",
+         x.pinned, x.origin, x."contentHash", ${toTimestamp('x."deletedAt"')}, CASE WHEN x.purged THEN NOW() ELSE NULL END,
+         x."updatedAt", to_timestamp(x."createdAt" / 1000.0), NOW(), ${NEXT_REV}
+  FROM rev_lock, jsonb_to_recordset($2::jsonb) AS x(
+    id text, "workspaceId" text, title text, code text, raw text, note text, heading text, language text, tags text[],
     domain text, "sourceUrl" text, "pageTitle" text, pinned boolean, origin text, "contentHash" text,
     "deletedAt" bigint, purged boolean, "updatedAt" bigint, "createdAt" bigint)
   ON CONFLICT (id) DO UPDATE SET
-    workspace_id = EXCLUDED.workspace_id,
+    -- A tombstone carries no workspace; it applies wherever the snippet is.
+    workspace_id = CASE WHEN EXCLUDED.purged_at IS NULL THEN EXCLUDED.workspace_id ELSE s.workspace_id END,
     title = EXCLUDED.title,
     code = EXCLUDED.code,
-    raw = EXCLUDED.raw,
+    raw = COALESCE(EXCLUDED.raw, s.raw),
+    note = COALESCE(EXCLUDED.note, s.note),
+    heading = COALESCE(EXCLUDED.heading, s.heading),
     language = EXCLUDED.language,
     tags = EXCLUDED.tags,
     domain = EXCLUDED.domain,
@@ -214,155 +209,221 @@ const UPSERT_SNIPPETS_SQL = `
     purged_at = EXCLUDED.purged_at,
     client_updated_at = EXCLUDED.client_updated_at,
     updated_at = NOW(),
-    rev = nextval('public.kuracode_sync_rev')
-  WHERE s.user_id = EXCLUDED.user_id
-    AND s.purged_at IS NULL
+    rev = ${NEXT_REV}
+  WHERE s.purged_at IS NULL
     AND s.client_updated_at < EXCLUDED.client_updated_at
-  RETURNING id`;
+    -- Theirs to change: it is in a workspace they may edit, or it is their own and not in a
+    -- team they have left or can only read.
+    AND (s.workspace_id = ANY($3::text[]) OR (s.user_id = $1 AND NOT EXISTS (
+      SELECT 1 FROM public.workspace_members m
+      WHERE m.workspace_id = s.workspace_id AND m.user_id = $1 AND (m.left_at IS NOT NULL OR m.role = 'viewer'))))
+    -- Moving across a shared boundary would leave stale copies with teammates; clients copy instead.
+    AND (EXCLUDED.purged_at IS NOT NULL OR s.workspace_id IS NOT DISTINCT FROM EXCLUDED.workspace_id
+         OR NOT (COALESCE(s.workspace_id, '') = ANY($4::text[]) OR EXCLUDED.workspace_id = ANY($4::text[])))
+  RETURNING id, workspace_id AS "workspaceId"`;
 
-const EPOCH_MS = (col: string) => `(EXTRACT(EPOCH FROM ${col}) * 1000)::bigint`;
+/** Snippets ($1) may read: in a workspace they can reach, or their own unless it is in a team they left. */
+const readableIn = (workspaces: string) => `
+    (s.workspace_id = ANY(${workspaces}::text[]) OR (s.user_id = $1 AND NOT EXISTS (
+      SELECT 1 FROM public.workspace_members m
+      WHERE m.workspace_id = s.workspace_id AND m.user_id = $1 AND m.left_at IS NOT NULL)))`;
+
+/** $1 caller, $2 ids, $3 workspaces the caller can reach. */
+const READABLE_IDS_SQL = `SELECT id FROM public.snippets s WHERE id = ANY($2::text[]) AND ${readableIn("$3")}`;
 
 const PULL_SNIPPETS_SQL = `
-  SELECT id, workspace_id AS "workspaceId", title, code, raw, language, tags, domain,
+  SELECT id, user_id AS "authorId", workspace_id AS "workspaceId", title, code, COALESCE(NULLIF(raw, ''), code) AS raw,
+         COALESCE(note, '') AS note, COALESCE(heading, '') AS heading, language, tags, domain,
          source_url AS "sourceUrl", page_title AS "pageTitle", pinned, origin, content_hash AS "contentHash",
-         ${EPOCH_MS("deleted_at")} AS "deletedAt", (purged_at IS NOT NULL) AS purged,
-         client_updated_at AS "updatedAt", ${EPOCH_MS("created_at")} AS "createdAt", rev
-  FROM public.snippets
-  WHERE user_id = $1 AND rev > $2
+         ${epochMs("deleted_at")} AS "deletedAt", (purged_at IS NOT NULL) AS purged,
+         client_updated_at AS "updatedAt", ${epochMs("created_at")} AS "createdAt", rev
+  FROM public.snippets s
+  WHERE rev > $2
+    AND ${readableIn("$4")}
   ORDER BY rev
   LIMIT $3`;
 
 const PULL_WORKSPACES_SQL = `
   SELECT id, name, owner_id AS "ownerId", is_personal AS "isPersonal",
-         ${EPOCH_MS("deleted_at")} AS "deletedAt", client_updated_at AS "updatedAt",
-         ${EPOCH_MS("created_at")} AS "createdAt", rev
-  FROM public.workspaces
-  WHERE owner_id = $1 AND rev > $2
-    -- a legacy auth.users trigger also creates a 'Personal' row; only the canonical one is shown
-    AND (is_personal = FALSE OR id = $3)
-  ORDER BY rev`;
-
-// pg returns bigint as string; normalise numeric columns.
-const num = (v: unknown) => (v === null || v === undefined ? null : Number(v));
-function rowToSnippet(r: any): SnippetRecord {
-  return { ...r, tags: r.tags ?? [], deletedAt: num(r.deletedAt), updatedAt: Number(r.updatedAt), createdAt: Number(r.createdAt), rev: Number(r.rev) };
-}
-function rowToWorkspace(r: any): WorkspaceRecord {
-  return { ...r, deletedAt: num(r.deletedAt), updatedAt: Number(r.updatedAt), createdAt: Number(r.createdAt), rev: Number(r.rev) };
-}
+         ${epochMs("deleted_at")} AS "deletedAt", client_updated_at AS "updatedAt",
+         ${epochMs("created_at")} AS "createdAt", rev
+  FROM public.workspaces WHERE id = ANY($1::text[]) AND rev > $2 ORDER BY rev`;
 
 // ---------------------------------------------------------------------------
 // Public API
 // ---------------------------------------------------------------------------
 
-export class PayloadTooLargeError extends Error {}
+/** What the caller can reach, creating their personal space on first use. */
+async function loadAccess(userId: string, personalWsId: string): Promise<Access[]> {
+  const list = await listAccess(userId);
+  if (list.some((a) => a.id === personalWsId)) return list;
+  await query(ENSURE_PERSONAL_SQL, [personalWsId, userId, PERSONAL_WORKSPACE_NAME]);
+  return listAccess(userId);
+}
 
 export async function pushChanges(userId: string, body: any) {
   const personalWsId = getPersonalWorkspaceId(userId);
   const rawSnippets: unknown[] = Array.isArray(body?.snippets) ? body.snippets : [];
   const rawWorkspaces: unknown[] = Array.isArray(body?.workspaces) ? body.workspaces : [];
   if (rawSnippets.length + rawWorkspaces.length > SYNC_LIMITS.batch) {
-    throw new PayloadTooLargeError(`At most ${SYNC_LIMITS.batch} records per push`);
+    throw new HttpError(413, `At most ${SYNC_LIMITS.batch} records per push`);
   }
-
-  const workspaces = dedupe(rawWorkspaces.map((w) => cleanWorkspace(w, userId)).filter((w): w is WorkspaceRecord => w !== null));
+  const entitlements = await requirePro(userId);
+  let access = await loadAccess(userId, personalWsId);
+  const accepted = new Set<string>();
+  const touched = new Set<string>();
   const rejected: Rejection[] = [];
-  let accepted: string[] = [];
 
-  if (hasDb()) {
-    await query(ENSURE_PERSONAL_SQL, [personalWsId, userId, PERSONAL_WORKSPACE_NAME]);
-    if (workspaces.length) accepted.push(...(await query<{ id: string }>(UPSERT_WORKSPACES_SQL, [userId, JSON.stringify(workspaces)])).map((r) => r.id));
-    const owned = await query<{ id: string }>(`SELECT id FROM public.workspaces WHERE owner_id = $1`, [userId]);
-    const known = new Set(owned.map((r) => r.id));
-    const snippets = collectSnippets(rawSnippets, personalWsId, known, rejected);
-    if (snippets.length) accepted.push(...(await query<{ id: string }>(UPSERT_SNIPPETS_SQL, [userId, JSON.stringify(snippets)])).map((r) => r.id));
-  } else {
-    memEnsurePersonal(userId, personalWsId);
-    for (const w of workspaces) {
-      const cur = mem.workspaces.get(w.id);
-      if (cur && (cur.ownerId !== userId || cur.isPersonal || cur.updatedAt >= w.updatedAt)) continue;
-      mem.workspaces.set(w.id, { ...w, rev: ++mem.rev });
-      accepted.push(w.id);
+  const workspaces = dedupe(rawWorkspaces.map(cleanWorkspace).filter((w): w is WorkspaceRecord => w !== null));
+  if (workspaces.length) {
+    const known = new Set(access.map((a) => a.id));
+    let room = PRO_LIMITS.workspaces - access.filter((a) => a.role === "owner" && !a.deleted).length;
+    const allowed = workspaces.filter((w) => {
+      if (known.has(w.id) || room-- > 0) return true;
+      rejected.push({ id: w.id, reason: "limit_reached" });
+      return false;
+    });
+    const administered = access.filter((a) => a.role === "owner" || a.role === "admin").map((a) => a.id);
+    for (const { id } of await query<{ id: string }>(UPSERT_WORKSPACES_SQL, [userId, JSON.stringify(allowed), administered])) {
+      accepted.add(id);
+      touched.add(id);
     }
-    const known = new Set([...mem.workspaces.values()].filter((w) => w.ownerId === userId).map((w) => w.id));
-    for (const s of collectSnippets(rawSnippets, personalWsId, known, rejected)) {
-      const cur = mem.snippets.get(s.id);
-      if (cur && (cur.userId !== userId || cur.purged || cur.updatedAt >= s.updatedAt)) continue;
-      mem.snippets.set(s.id, { ...s, userId, rev: ++mem.rev });
-      accepted.push(s.id);
+    if (accepted.size) access = await listAccess(userId);
+  }
+
+  const known = new Set(access.map((a) => a.id));
+  const readOnly = new Set(access.filter((a) => !canEdit(a)).map((a) => a.id));
+  const shared = access.filter(isShared).map((a) => a.id);
+  const cleaned: SnippetRecord[] = [];
+  for (const item of rawSnippets) {
+    const record = cleanSnippet(item, personalWsId, known);
+    if (!record) continue;
+    if ("reason" in record) rejected.push(record);
+    else if (readOnly.has(record.workspaceId)) rejected.push({ id: record.id, reason: "read_only" });
+    else cleaned.push(record);
+  }
+  const snippets = await withinQuota(userId, dedupe(cleaned), entitlements.maxSyncedSnippets, rejected);
+  if (snippets.length) {
+    const editable = access.filter(canEdit).map((a) => a.id);
+    for (const row of await query<{ id: string; workspaceId: string }>(UPSERT_SNIPPETS_SQL, [userId, JSON.stringify(snippets), editable, shared])) {
+      accepted.add(row.id);
+      touched.add(row.workspaceId);
     }
   }
 
-  accepted = [...new Set(accepted)];
-  return { success: true, accepted: accepted.length, rejected, serverTime: Date.now() };
-}
-
-function collectSnippets(raw: unknown[], personalWsId: string, known: Set<string>, rejected: Rejection[]): SnippetRecord[] {
-  const out: SnippetRecord[] = [];
-  for (const item of raw) {
-    const r = cleanSnippet(item, personalWsId, known);
-    if (!r) continue;
-    if ("reason" in r) rejected.push(r);
-    else out.push(r);
+  if (accepted.size) {
+    const teammates = await memberIds(shared.filter((id) => touched.has(id)));
+    await pingUsers([userId, ...teammates], str(body?.clientId, 64) || null);
   }
-  return dedupe(out);
+  const missed = snippets.filter((s) => !accepted.has(s.id));
+  const readable = new Set(
+    missed.length
+      ? (await query<{ id: string }>(READABLE_IDS_SQL, [userId, missed.map((s) => s.id), [...known]])).map((r) => r.id)
+      : []
+  );
+  // Already stored in this or a newer version. Clients keep their own text as a copy when it differs.
+  const stale = missed.filter((s) => readable.has(s.id)).map((s) => s.id);
+  // The id is someone else's snippet. Clients file their text under a new one.
+  for (const s of missed) if (!s.purged && !readable.has(s.id)) rejected.push({ id: s.id, reason: "id_taken" });
+  return { success: true, accepted: accepted.size, rejected, stale, serverTime: Date.now() };
 }
 
-export async function pullChanges(userId: string, cursorParam: unknown) {
+/** What an account has can always be changed and deleted. New snippets need room, and nothing grows in an account that is full. */
+async function withinQuota(userId: string, records: SnippetRecord[], maxSnippets: number, rejected: Rejection[]): Promise<SnippetRecord[]> {
+  if (!records.some((r) => !r.purged)) return records;
+  const usage = await getUsage(userId);
+  const size = (r: SnippetRecord) => r.code.length + (r.raw?.length ?? 0);
+  const incoming = records.reduce((sum, r) => sum + size(r), 0);
+  if (usage.snippets + records.length <= maxSnippets && usage.bytes + incoming <= PRO_LIMITS.storageBytes) return records;
+
+  const stored = new Map(
+    (await query<{ id: string; size: unknown }>("SELECT id, length(code) + coalesce(length(raw), 0) AS size FROM public.snippets WHERE id = ANY($1::text[])", [records.map((r) => r.id)])).map((r) => [r.id, Number(r.size)])
+  );
+  const full = usage.bytes >= PRO_LIMITS.storageBytes;
+  let room = full ? 0 : Math.max(0, maxSnippets - usage.snippets);
+  return records.filter((r) => {
+    const before = stored.get(r.id);
+    if (r.purged || (before === undefined ? room-- > 0 : !full || size(r) <= before)) return true;
+    rejected.push({ id: r.id, reason: "limit_reached" });
+    return false;
+  });
+}
+
+export async function pullChanges(userId: string, cursorParam: unknown, scopeParam: unknown = null) {
   const personalWsId = getPersonalWorkspaceId(userId);
-  const cursor = Math.max(0, Math.floor(Number(cursorParam) || 0));
-  const limit = SYNC_LIMITS.pullPage;
-  let snippets: SnippetRecord[];
-  let workspaces: WorkspaceRecord[];
+  const access = await loadAccess(userId, personalWsId);
+  // Older accounts have a second, never-shown personal row. Its snippets belong in the real one.
+  const visible = access.filter((a) => !a.isPersonal || a.id === personalWsId);
+  const byId = new Map(visible.map((a) => [a.id, a]));
 
-  if (hasDb()) {
-    await query(ENSURE_PERSONAL_SQL, [personalWsId, userId, PERSONAL_WORKSPACE_NAME]);
-    [snippets, workspaces] = await Promise.all([
-      query(PULL_SNIPPETS_SQL, [userId, cursor, limit]).then((rows) => rows.map(rowToSnippet)),
-      query(PULL_WORKSPACES_SQL, [userId, cursor, personalWsId]).then((rows) => rows.map(rowToWorkspace)),
-    ]);
-  } else {
-    memEnsurePersonal(userId, personalWsId);
-    snippets = [...mem.snippets.values()]
-      .filter((s) => s.userId === userId && (s.rev ?? 0) > cursor)
-      .sort((a, b) => (a.rev ?? 0) - (b.rev ?? 0))
-      .slice(0, limit)
-      .map(({ userId: _u, ...s }) => s);
-    workspaces = [...mem.workspaces.values()].filter((w) => w.ownerId === userId && (w.rev ?? 0) > cursor);
-  }
+  const scope = createHash("sha256").update(visible.map((a) => `${a.id}:${a.role}`).sort().join("\n")).digest("hex").slice(0, 16);
+  const clientScope = str(scopeParam, 32);
+  // Clients from before 0.10 send no scope and do a full pull on every start instead.
+  const reset = clientScope !== "" && clientScope !== scope;
+  const cursor = reset ? 0 : Math.max(0, Math.floor(Number(cursorParam) || 0));
+
+  const limit = SYNC_LIMITS.pullPage;
+  const [entitlements, snippetRows, workspaceRows] = await Promise.all([
+    getEntitlements(userId),
+    query<any>(PULL_SNIPPETS_SQL, [userId, cursor, limit, access.map((a) => a.id)]),
+    query<any>(PULL_WORKSPACES_SQL, [[...byId.keys()], cursor]),
+  ]);
+
+  const snippets = snippetRows.map((r) => ({
+    ...r,
+    workspaceId: byId.has(r.workspaceId) ? r.workspaceId : personalWsId,
+    tags: r.tags ?? [],
+    deletedAt: num(r.deletedAt),
+    updatedAt: Number(r.updatedAt),
+    createdAt: Number(r.createdAt),
+    rev: Number(r.rev),
+  }));
+  const workspaces = workspaceRows.map((r) => {
+    const a = byId.get(r.id)!;
+    return {
+      ...r,
+      role: a.role,
+      shared: isShared(a),
+      memberCount: a.memberCount,
+      deletedAt: num(r.deletedAt),
+      updatedAt: Number(r.updatedAt),
+      createdAt: Number(r.createdAt),
+      rev: Number(r.rev),
+    };
+  });
 
   const hasMore = snippets.length === limit;
   const nextCursor = hasMore
-    ? snippets[snippets.length - 1].rev!
-    : Math.max(cursor, ...snippets.map((s) => s.rev ?? 0), ...workspaces.map((w) => w.rev ?? 0));
+    ? snippets[snippets.length - 1].rev
+    : Math.max(cursor, ...snippets.map((s) => s.rev), ...workspaces.map((w) => w.rev));
 
-  return { snippets, workspaces, personalWorkspaceId: personalWsId, cursor: nextCursor, hasMore, serverTime: Date.now() };
+  return {
+    snippets,
+    workspaces,
+    personalWorkspaceId: personalWsId,
+    cursor: nextCursor,
+    hasMore,
+    serverTime: Date.now(),
+    scope,
+    reset,
+    workspaceIds: visible.filter((a) => !a.deleted).map((a) => a.id),
+    realtime: entitlements.cloudSync ? realtimeFor(userId) : null,
+    entitlements,
+  };
 }
 
 /** Content-free counts for the "Sync health" panels. */
 export async function syncDiagnostics(userId: string) {
-  if (!hasDb()) {
-    const mine = [...mem.snippets.values()].filter((s) => s.userId === userId);
-    return {
-      databaseConnected: false,
-      activeSnippets: mine.filter((s) => !s.deletedAt).length,
-      trashedSnippets: mine.filter((s) => s.deletedAt && !s.purged).length,
-      workspaces: [...mem.workspaces.values()].filter((w) => w.ownerId === userId && !w.deletedAt).length,
-      latestRev: mem.rev,
-      serverTime: Date.now(),
-    };
-  }
-  const [s] = await query<any>(
-    `SELECT count(*) FILTER (WHERE deleted_at IS NULL) AS active,
-            count(*) FILTER (WHERE deleted_at IS NOT NULL AND purged_at IS NULL) AS trashed,
-            coalesce(max(rev), 0) AS rev
-     FROM public.snippets WHERE user_id = $1`,
-    [userId]
-  );
-  const [w] = await query<any>(
-    `SELECT count(*) FILTER (WHERE deleted_at IS NULL) AS active FROM public.workspaces WHERE owner_id = $1`,
-    [userId]
-  );
+  const [[s], [w]] = await Promise.all([
+    query<any>(
+      `SELECT count(*) FILTER (WHERE deleted_at IS NULL) AS active,
+              count(*) FILTER (WHERE deleted_at IS NOT NULL AND purged_at IS NULL) AS trashed,
+              coalesce(max(rev), 0) AS rev
+       FROM public.snippets WHERE user_id = $1`,
+      [userId]
+    ),
+    query<any>("SELECT count(*) FILTER (WHERE deleted_at IS NULL) AS active FROM public.workspaces WHERE owner_id = $1", [userId]),
+  ]);
   return {
     databaseConnected: true,
     activeSnippets: Number(s.active),
@@ -371,11 +432,4 @@ export async function syncDiagnostics(userId: string) {
     latestRev: Number(s.rev),
     serverTime: Date.now(),
   };
-}
-
-/** Test hook. */
-export function resetMemoryStoreForTests() {
-  mem.rev = 0;
-  mem.snippets.clear();
-  mem.workspaces.clear();
 }

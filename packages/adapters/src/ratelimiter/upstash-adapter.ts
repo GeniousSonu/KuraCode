@@ -48,20 +48,55 @@ export class UpstashRedisAdapter implements IRateLimiter {
     });
   }
 
-  public async limit(identifier: string, maxRequests: number, windowSeconds: number): Promise<RateLimitResult> {
-    const key = `ratelimit:${identifier}`;
-    const count = await this.executeCommand<number>(["INCR", key]);
-    if (count === 1) {
-      await this.executeCommand(["EXPIRE", key, windowSeconds]);
+  /** Sends multiple commands in one HTTP round trip. Returns each command's result in order. */
+  private async executePipeline(commands: (string | number)[][]): Promise<unknown[]> {
+    if (!this.config.url || !this.config.token) {
+      throw new Error("Upstash Redis is not configured.");
     }
 
-    const ttl = await this.executeCommand<number>(["TTL", key]);
-    const remaining = Math.max(0, maxRequests - count);
+    return this.breaker.execute(async () => {
+      return withRetry(async () => {
+        return withTimeout(async (signal) => {
+          const res = await fetch(`${this.config.url}/pipeline`, {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${this.config.token}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify(commands),
+            signal,
+          });
 
+          if (!res.ok) {
+            throw new Error(`Upstash pipeline failed with status ${res.status}`);
+          }
+
+          const data = (await res.json()) as { result: unknown; error?: string }[];
+          for (const item of data) {
+            if (item.error) throw new Error(`Upstash pipeline error: ${item.error}`);
+          }
+          return data.map((item) => item.result);
+        });
+      });
+    });
+  }
+
+  public async limit(identifier: string, maxRequests: number, windowSeconds: number): Promise<RateLimitResult> {
+    const key = `ratelimit:${identifier}`;
+    // ponytail: one pipeline request; EXPIRE NX only sets the TTL when there is no existing one,
+    // so a crash between INCR and EXPIRE can't leave a counter that never expires.
+    const [count, , ttl] = await this.executePipeline([
+      ["INCR", key],
+      ["EXPIRE", key, windowSeconds, "NX"],
+      ["TTL", key],
+    ]);
+
+    const c = count as number;
+    const t = ttl as number;
     return {
-      success: count <= maxRequests,
-      remaining,
-      resetMs: (ttl > 0 ? ttl : windowSeconds) * 1000,
+      success: c <= maxRequests,
+      remaining: Math.max(0, maxRequests - c),
+      resetMs: (t > 0 ? t : windowSeconds) * 1000,
     };
   }
 

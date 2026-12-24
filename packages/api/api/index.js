@@ -11,6 +11,14 @@ var __require = /* @__PURE__ */ ((x) => typeof require !== "undefined" ? require
   if (typeof require !== "undefined") return require.apply(this, arguments);
   throw Error('Dynamic require of "' + x + '" is not supported');
 });
+var __esm = (fn, res, err4) => function __init() {
+  if (err4) throw err4[0];
+  try {
+    return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
+  } catch (e) {
+    throw err4 = [e], e;
+  }
+};
 var __commonJS = (cb, mod) => function __require2() {
   try {
     return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
@@ -200,42 +208,42 @@ return result
       }
       formatBucketAggregate(e, t, i) {
         let s = {};
-        return e.forEach(([n, r]) => {
-          t == "success" && (n = n === 1 ? "true" : n === null ? "false" : n), s[t] = s[t] || {}, s[t][(n ?? "null").toString()] = r;
+        return e.forEach(([n, r2]) => {
+          t == "success" && (n = n === 1 ? "true" : n === null ? "false" : n), s[t] = s[t] || {}, s[t][(n ?? "null").toString()] = r2;
         }), { time: i, ...s };
       }
       async aggregateBucket(e, t, i) {
         this.validateTableName(e);
-        let s = this.getBucket(i), n = [this.prefix, e, s].join(":"), r = await this.redis.eval(p, [n], [t]);
-        return this.formatBucketAggregate(r, t, s);
+        let s = this.getBucket(i), n = [this.prefix, e, s].join(":"), r2 = await this.redis.eval(p, [n], [t]);
+        return this.formatBucketAggregate(r2, t, s);
       }
       async aggregateBuckets(e, t, i, s) {
         this.validateTableName(e);
-        let n = this.getBucket(s), r = [];
-        for (let o = 0; o < i; o += 1) r.push(this.aggregateBucket(e, t, n)), n = n - this.bucketSize;
-        return Promise.all(r);
+        let n = this.getBucket(s), r2 = [];
+        for (let o = 0; o < i; o += 1) r2.push(this.aggregateBucket(e, t, n)), n = n - this.bucketSize;
+        return Promise.all(r2);
       }
       async aggregateBucketsWithPipeline(e, t, i, s, n) {
         this.validateTableName(e), n = n ?? 48;
-        let r = this.getBucket(s), o = [], c = this.redis.pipeline(), u = [];
+        let r2 = this.getBucket(s), o = [], c = this.redis.pipeline(), u = [];
         for (let a = 1; a <= i; a += 1) {
-          let d = [this.prefix, e, r].join(":");
-          c.eval(p, [d], [t]), o.push(r), r = r - this.bucketSize, (a % n == 0 || a == i) && (u.push(c.exec()), c = this.redis.pipeline());
+          let d = [this.prefix, e, r2].join(":");
+          c.eval(p, [d], [t]), o.push(r2), r2 = r2 - this.bucketSize, (a % n == 0 || a == i) && (u.push(c.exec()), c = this.redis.pipeline());
         }
         return (await Promise.all(u)).flat().map((a, d) => this.formatBucketAggregate(a, t, o[d]));
       }
       async getAllowedBlocked(e, t, i) {
         this.validateTableName(e);
-        let s = [this.prefix, e].join(":"), n = this.getBucket(i), r = await this.redis.eval(h, [s], [n, this.bucketSize, t]), o = {};
-        for (let c = 0; c < r.length; c += 2) {
-          let u = r[c], m = u.identifier, a = +r[c + 1];
+        let s = [this.prefix, e].join(":"), n = this.getBucket(i), r2 = await this.redis.eval(h, [s], [n, this.bucketSize, t]), o = {};
+        for (let c = 0; c < r2.length; c += 2) {
+          let u = r2[c], m = u.identifier, a = +r2[c + 1];
           o[m] || (o[m] = { success: 0, blocked: 0 }), o[m][u.success ? "success" : "blocked"] = a;
         }
         return o;
       }
       async getMostAllowedBlocked(e, t, i, s, n) {
         this.validateTableName(e);
-        let r = [this.prefix, e].join(":"), o = this.getBucket(s), c = n ?? i * 5, [u, m, a] = await this.redis.eval(f, [r], [o, this.bucketSize, t, i, c]);
+        let r2 = [this.prefix, e].join(":"), o = this.getBucket(s), c = n ?? i * 5, [u, m, a] = await this.redis.eval(f, [r2], [o, this.bucketSize, t, i, c]);
         return { allowed: this.toDicts(u), ratelimited: this.toDicts(m), denied: this.toDicts(a) };
       }
       toDicts(e) {
@@ -838,20 +846,20 @@ var require_dist2 = __commonJS({
     };
     var upstashClients = /* @__PURE__ */ new WeakMap();
     var UPSTASH_HOST_SUFFIXES = [".upstash.io", ".kv.vercel-storage.com"];
-    var isUpstashRedis = (redis) => {
-      const known = upstashClients.get(redis);
+    var isUpstashRedis = (redis2) => {
+      const known = upstashClients.get(redis2);
       if (known !== void 0)
         return known;
       let upstash2 = false;
       try {
-        const baseUrl2 = redis.client?.baseUrl;
+        const baseUrl2 = redis2.client?.baseUrl;
         if (typeof baseUrl2 === "string") {
           const { hostname: hostname3 } = new URL(baseUrl2);
           upstash2 = UPSTASH_HOST_SUFFIXES.some((suffix) => hostname3.endsWith(suffix));
         }
       } catch {
       }
-      upstashClients.set(redis, upstash2);
+      upstashClients.set(redis2, upstash2);
       return upstash2;
     };
     var safeEval = async (ctx, script, keys, args) => {
@@ -965,12 +973,12 @@ var require_dist2 = __commonJS({
         throw new Error(`Failed to fetch ip deny list: ${error62}`);
       }
     };
-    var updateIpDenyList = async (redis, prefix, threshold, ttl) => {
+    var updateIpDenyList = async (redis2, prefix, threshold, ttl) => {
       const allIps = await getIpDenyList(threshold);
       const allDenyLists = [prefix, DenyListExtension, "all"].join(":");
       const ipDenyList = [prefix, DenyListExtension, IpDenyListKey].join(":");
       const statusKey = [prefix, IpDenyListStatusKey].join(":");
-      const transaction = redis.multi();
+      const transaction = redis2.multi();
       transaction.sdiffstore(allDenyLists, allDenyLists, ipDenyList);
       transaction.del(ipDenyList);
       transaction.sadd(ipDenyList, allIps.at(0), ...allIps.slice(1));
@@ -979,11 +987,11 @@ var require_dist2 = __commonJS({
       transaction.set(statusKey, "valid", { px: ttl ?? getIpListTTL() });
       return await transaction.exec();
     };
-    var disableIpDenyList = async (redis, prefix) => {
+    var disableIpDenyList = async (redis2, prefix) => {
       const allDenyListsKey = [prefix, DenyListExtension, "all"].join(":");
       const ipDenyListKey = [prefix, DenyListExtension, IpDenyListKey].join(":");
       const statusKey = [prefix, IpDenyListStatusKey].join(":");
-      const transaction = redis.multi();
+      const transaction = redis2.multi();
       transaction.sdiffstore(allDenyListsKey, allDenyListsKey, ipDenyListKey);
       transaction.del(ipDenyListKey);
       transaction.set(statusKey, "disabled");
@@ -1000,8 +1008,8 @@ var require_dist2 = __commonJS({
         denyListCache.empty();
       denyListCache.blockUntil(member, Date.now() + 6e4);
     };
-    var checkDenyList = async (redis, prefix, members2) => {
-      const [deniedValues, ipDenyListStatus] = await redis.eval(
+    var checkDenyList = async (redis2, prefix, members2) => {
+      const [deniedValues, ipDenyListStatus] = await redis2.eval(
         checkDenyListScript,
         [
           [prefix, DenyListExtension, "all"].join(":"),
@@ -1021,7 +1029,7 @@ var require_dist2 = __commonJS({
         invalidIpDenyList: ipDenyListStatus === -2
       };
     };
-    var resolveLimitPayload = (redis, prefix, [ratelimitResponse, denyListResponse], threshold) => {
+    var resolveLimitPayload = (redis2, prefix, [ratelimitResponse, denyListResponse], threshold) => {
       if (denyListResponse.deniedValue) {
         ratelimitResponse.success = false;
         ratelimitResponse.remaining = 0;
@@ -1029,7 +1037,7 @@ var require_dist2 = __commonJS({
         ratelimitResponse.deniedValue = denyListResponse.deniedValue;
       }
       if (denyListResponse.invalidIpDenyList) {
-        const updatePromise = updateIpDenyList(redis, prefix, threshold);
+        const updatePromise = updateIpDenyList(redis2, prefix, threshold);
         ratelimitResponse.pending = Promise.all([
           ratelimitResponse.pending,
           updatePromise
@@ -1176,7 +1184,7 @@ var require_dist2 = __commonJS({
             throw new Error("This should not happen");
           }
           const wait = Math.min(res.reset, deadline) - Date.now();
-          await new Promise((r) => setTimeout(r, wait > 0 ? wait : 100));
+          await new Promise((r2) => setTimeout(r2, wait > 0 ? wait : 100));
           if (Date.now() > deadline) {
             break;
           }
@@ -1374,16 +1382,16 @@ var require_dist2 = __commonJS({
     var VERSION3 = "2.2.4";
     var taggedClients = /* @__PURE__ */ new WeakSet();
     var getSafeEnv = () => typeof process === "object" && process && typeof process.env === "object" ? process.env : {};
-    var addTelemetry = (redis, enableTelemetry = true) => {
+    var addTelemetry = (redis2, enableTelemetry = true) => {
       if (!enableTelemetry || getSafeEnv().UPSTASH_DISABLE_TELEMETRY)
         return;
-      if (!redis || typeof redis !== "object")
+      if (!redis2 || typeof redis2 !== "object")
         return;
-      if (taggedClients.has(redis))
+      if (taggedClients.has(redis2))
         return;
-      taggedClients.add(redis);
+      taggedClients.add(redis2);
       try {
-        const client = redis;
+        const client = redis2;
         client.addTelemetry?.({ sdk: `@upstash/ratelimit@${VERSION3}` });
       } catch {
       }
@@ -1411,15 +1419,15 @@ var require_dist2 = __commonJS({
           analytics: config2.analytics,
           dynamicLimits: config2.dynamicLimits,
           ctx: {
-            regionContexts: config2.redis.map((redis) => ({
-              redis,
+            regionContexts: config2.redis.map((redis2) => ({
+              redis: redis2,
               prefix: config2.prefix ?? DEFAULT_PREFIX
             })),
             cache: config2.ephemeralCache ? new Cache(config2.ephemeralCache) : void 0
           }
         });
-        for (const redis of config2.redis) {
-          addTelemetry(redis, config2.enableTelemetry);
+        for (const redis2 of config2.redis) {
+          addTelemetry(redis2, config2.enableTelemetry);
         }
         if (config2.dynamicLimits) {
           console.warn(
@@ -1647,11 +1655,11 @@ var require_dist2 = __commonJS({
               )
             }));
             const percentageInCurrent = now % windowDuration / windowDuration;
-            const [current, previous, success2] = await Promise.any(
+            const [current2, previous, success2] = await Promise.any(
               dbs.map((s) => s.request)
             );
             if (success2) {
-              current.push(requestId, incrementBy.toString());
+              current2.push(requestId, incrementBy.toString());
             }
             const previousUsedTokens = previous.reduce(
               (accTokens, usedToken, index) => {
@@ -1663,7 +1671,7 @@ var require_dist2 = __commonJS({
               },
               0
             );
-            const currentUsedTokens = current.reduce(
+            const currentUsedTokens = current2.reduce(
               (accTokens, usedToken, index) => {
                 let parsedToken = 0;
                 if (index % 2) {
@@ -1682,7 +1690,7 @@ var require_dist2 = __commonJS({
               const res = await Promise.all(dbs.map((s) => s.request));
               const allCurrentIds = [
                 ...new Set(
-                  res.flatMap(([current2]) => current2).reduce((acc, curr, index) => {
+                  res.flatMap(([current22]) => current22).reduce((acc, curr, index) => {
                     if (index % 2 === 0) {
                       acc.push(curr);
                     }
@@ -1691,14 +1699,14 @@ var require_dist2 = __commonJS({
                 ).values()
               ];
               for (const db of dbs) {
-                const [current2, _previous, _success2] = await db.request;
-                const dbIds = current2.reduce((ids, currentId, index) => {
+                const [current22, _previous, _success2] = await db.request;
+                const dbIds = current22.reduce((ids, currentId, index) => {
                   if (index % 2 === 0) {
                     ids.push(currentId);
                   }
                   return ids;
                 }, []);
-                const usedDbTokens = current2.reduce(
+                const usedDbTokens = current22.reduce(
                   (accTokens, usedToken, index) => {
                     let parsedToken = 0;
                     if (index % 2) {
@@ -2281,8 +2289,8 @@ var require_index_cjs = __commonJS({
           settle2(q[0][3], e);
         }
       }
-      function step(r) {
-        r.value instanceof __await ? Promise.resolve(r.value.v).then(fulfill, reject) : settle2(q[0][2], r);
+      function step(r2) {
+        r2.value instanceof __await ? Promise.resolve(r2.value.v).then(fulfill, reject) : settle2(q[0][2], r2);
       }
       function fulfill(value) {
         resume("next", value);
@@ -2495,7 +2503,7 @@ var require_index_cjs = __commonJS({
     function safeTry(body) {
       const n = body().next();
       if (n instanceof Promise) {
-        return new ResultAsync(n.then((r) => r.value));
+        return new ResultAsync(n.then((r2) => r2.value));
       }
       return n.value;
     }
@@ -2909,10 +2917,10 @@ var require_postgres_interval = __commonJS({
         return value + propertiesISOEquivalent[property];
       }
     };
-    var NUMBER = "([+-]?\\d+)";
-    var YEAR = NUMBER + "\\s+years?";
-    var MONTH = NUMBER + "\\s+mons?";
-    var DAY = NUMBER + "\\s+days?";
+    var NUMBER2 = "([+-]?\\d+)";
+    var YEAR = NUMBER2 + "\\s+years?";
+    var MONTH = NUMBER2 + "\\s+mons?";
+    var DAY = NUMBER2 + "\\s+days?";
     var TIME = "([+-])?([\\d]*):(\\d\\d):(\\d\\d)\\.?(\\d{1,6})?";
     var INTERVAL = new RegExp([YEAR, MONTH, DAY, TIME].map(function(regexString) {
       return "(" + regexString + ")?";
@@ -3815,7 +3823,7 @@ var require_utils2 = __commonJS({
     var nodeCrypto = __require("crypto");
     module.exports = {
       postgresMd5PasswordHash,
-      randomBytes: randomBytes3,
+      randomBytes: randomBytes4,
       deriveKey,
       sha256: sha2562,
       hashByName,
@@ -3825,7 +3833,7 @@ var require_utils2 = __commonJS({
     var webCrypto = nodeCrypto.webcrypto || globalThis.crypto;
     var subtleCrypto = webCrypto.subtle;
     var textEncoder = new TextEncoder();
-    function randomBytes3(length) {
+    function randomBytes4(length) {
       return webCrypto.getRandomValues(Buffer.alloc(length));
     }
     async function md5(string4) {
@@ -3842,11 +3850,11 @@ var require_utils2 = __commonJS({
       const outer = await md5(Buffer.concat([Buffer.from(inner), salt]));
       return "md5" + outer;
     }
-    async function sha2562(text) {
-      return await subtleCrypto.digest("SHA-256", text);
+    async function sha2562(text2) {
+      return await subtleCrypto.digest("SHA-256", text2);
     }
-    async function hashByName(hashName, text) {
-      return await subtleCrypto.digest(hashName, text);
+    async function hashByName(hashName, text2) {
+      return await subtleCrypto.digest(hashName, text2);
     }
     async function hmacSha256(keyBuffer, msg) {
       const key = await subtleCrypto.importKey("raw", keyBuffer, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
@@ -4045,10 +4053,10 @@ var require_sasl = __commonJS({
       const authMessage = clientFirstMessageBare + "," + serverFirstMessage + "," + clientFinalMessageWithoutProof;
       const saltBytes = Buffer.from(sv.salt, "base64");
       const saltedPassword = await crypto2.deriveKey(saslprep(password), saltBytes, sv.iteration);
-      const clientKey = await crypto2.hmacSha256(saltedPassword, "Client Key");
-      const storedKey = await crypto2.sha256(clientKey);
+      const clientKey2 = await crypto2.hmacSha256(saltedPassword, "Client Key");
+      const storedKey = await crypto2.sha256(clientKey2);
       const clientSignature = await crypto2.hmacSha256(storedKey, authMessage);
-      const clientProof = xorBuffers(Buffer.from(clientKey), Buffer.from(clientSignature)).toString("base64");
+      const clientProof = xorBuffers(Buffer.from(clientKey2), Buffer.from(clientSignature)).toString("base64");
       const serverKey = await crypto2.hmacSha256(saltedPassword, "Server Key");
       const serverSignatureBytes = await crypto2.hmacSha256(serverKey, authMessage);
       session.message = "SASLResponse";
@@ -4067,21 +4075,21 @@ var require_sasl = __commonJS({
         throw new Error("SASL: SCRAM-SERVER-FINAL-MESSAGE: server signature does not match");
       }
     }
-    function isPrintableChars(text) {
-      if (typeof text !== "string") {
+    function isPrintableChars(text2) {
+      if (typeof text2 !== "string") {
         throw new TypeError("SASL: text must be a string");
       }
-      return text.split("").map((_, i) => text.charCodeAt(i)).every((c) => c >= 33 && c <= 43 || c >= 45 && c <= 126);
+      return text2.split("").map((_, i) => text2.charCodeAt(i)).every((c) => c >= 33 && c <= 43 || c >= 45 && c <= 126);
     }
-    function isBase64(text) {
-      return /^(?:[a-zA-Z0-9+/]{4})*(?:[a-zA-Z0-9+/]{2}==|[a-zA-Z0-9+/]{3}=)?$/.test(text);
+    function isBase64(text2) {
+      return /^(?:[a-zA-Z0-9+/]{4})*(?:[a-zA-Z0-9+/]{2}==|[a-zA-Z0-9+/]{3}=)?$/.test(text2);
     }
-    function parseAttributePairs(text) {
-      if (typeof text !== "string") {
+    function parseAttributePairs(text2) {
+      if (typeof text2 !== "string") {
         throw new TypeError("SASL: attribute pairs text must be a string");
       }
       return new Map(
-        text.split(",").map((attrValue) => {
+        text2.split(",").map((attrValue) => {
           if (!/^.=/.test(attrValue)) {
             throw new Error("SASL: Invalid attribute pair entry");
           }
@@ -4963,9 +4971,9 @@ var require_messages = __commonJS({
     };
     exports.ReadyForQueryMessage = ReadyForQueryMessage;
     var CommandCompleteMessage = class {
-      constructor(length, text) {
+      constructor(length, text2) {
         this.length = length;
-        this.text = text;
+        this.text = text2;
         this.name = "commandComplete";
       }
     };
@@ -5146,8 +5154,8 @@ var require_serializer = __commonJS({
         /* code.startup */
       );
     };
-    var query2 = (text) => {
-      return writer.addCString(text).flush(
+    var query2 = (text2) => {
+      return writer.addCString(text2).flush(
         81
         /* code.query */
       );
@@ -5264,8 +5272,8 @@ var require_serializer = __commonJS({
       return msg.name ? cstringMessage(68, `${msg.type}${msg.name || ""}`) : msg.type === "P" ? emptyDescribePortal : emptyDescribeStatement;
     };
     var close = (msg) => {
-      const text = `${msg.type}${msg.name || ""}`;
-      return cstringMessage(67, text);
+      const text2 = `${msg.type}${msg.name || ""}`;
+      return cstringMessage(67, text2);
     };
     var copyData = (chunk) => {
       return writer.add(chunk).flush(
@@ -5537,8 +5545,8 @@ var require_parser = __commonJS({
       return new messages_1.ReadyForQueryMessage(LATEINIT_LENGTH, status);
     };
     var parseCommandCompleteMessage = (reader) => {
-      const text = reader.cstring();
-      return new messages_1.CommandCompleteMessage(LATEINIT_LENGTH, text);
+      const text2 = reader.cstring();
+      return new messages_1.CommandCompleteMessage(LATEINIT_LENGTH, text2);
     };
     var parseCopyData = (reader, length) => {
       const chunk = reader.bytes(length - 4);
@@ -5925,8 +5933,8 @@ var require_connection = __commonJS({
         }
         return this.stream.write(buffer);
       }
-      query(text) {
-        this._send(serialize.query(text));
+      query(text2) {
+        this._send(serialize.query(text2));
       }
       // send parse message
       parse(query2) {
@@ -7018,15 +7026,15 @@ var require_pg_pool = __commonJS({
       });
       return { callback: cb, result };
     }
-    function makeIdleListener(pool2, client) {
+    function makeIdleListener(pool, client) {
       return function idleListener(err4) {
         err4.client = client;
         client.removeListener("error", idleListener);
         client.on("error", () => {
-          pool2.log("additional client error after disconnection due to error", err4);
+          pool.log("additional client error after disconnection due to error", err4);
         });
-        pool2._remove(client);
-        pool2.emit("error", err4, client);
+        pool._remove(client);
+        pool.emit("error", err4, client);
       };
     }
     var Pool2 = class extends EventEmitter {
@@ -7321,9 +7329,9 @@ var require_pg_pool = __commonJS({
         this._idle.push(new IdleItem(client, idleListener, tid));
         this._pulseQueue();
       }
-      query(text, values, cb) {
-        if (typeof text === "function") {
-          const response2 = promisify(this.Promise, text);
+      query(text2, values, cb) {
+        if (typeof text2 === "function") {
+          const response2 = promisify(this.Promise, text2);
           setImmediate(function() {
             return response2.callback(new Error("Passing a function as the first parameter to pool.query is not supported"));
           });
@@ -7351,7 +7359,7 @@ var require_pg_pool = __commonJS({
           client.once("error", onError);
           this.log("dispatching query");
           try {
-            client.query(text, values, (err5, res) => {
+            client.query(text2, values, (err5, res) => {
               this.log("query dispatched");
               client.removeListener("error", onError);
               if (clientReleased) {
@@ -7833,18 +7841,18 @@ var require_client2 = __commonJS({
         }
         for (let i = 0; i < nativeQueries.length; i++) {
           const q = nativeQueries[i];
-          const r = results[i];
+          const r2 = results[i];
           q.native = self.native;
-          if (r.err) {
-            q.handleError(r.err);
+          if (r2.err) {
+            q.handleError(r2.err);
           } else {
             if (q.name) {
               self.namedQueries[q.name] = q.text;
             }
             q.state = "end";
-            q.emit("end", r.result);
+            q.emit("end", r2.result);
             if (q.callback) {
-              q.callback(null, r.result);
+              q.callback(null, r2.result);
             }
           }
           setImmediate(function() {
@@ -7955,9 +7963,507 @@ var require_lib2 = __commonJS({
   }
 });
 
+// ../../node_modules/.pnpm/pg@8.23.1/node_modules/pg/esm/index.mjs
+var import_lib, Client2, Pool, Connection, types, Query, DatabaseError, escapeIdentifier, escapeLiteral, Result, TypeOverrides, defaults, esm_default;
+var init_esm = __esm({
+  "../../node_modules/.pnpm/pg@8.23.1/node_modules/pg/esm/index.mjs"() {
+    import_lib = __toESM(require_lib2(), 1);
+    Client2 = import_lib.default.Client;
+    Pool = import_lib.default.Pool;
+    Connection = import_lib.default.Connection;
+    types = import_lib.default.types;
+    Query = import_lib.default.Query;
+    DatabaseError = import_lib.default.DatabaseError;
+    escapeIdentifier = import_lib.default.escapeIdentifier;
+    escapeLiteral = import_lib.default.escapeLiteral;
+    Result = import_lib.default.Result;
+    TypeOverrides = import_lib.default.TypeOverrides;
+    defaults = import_lib.default.defaults;
+    esm_default = import_lib.default;
+  }
+});
+
+// src/migrate.ts
+import { readFileSync, readdirSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+function loadMigrations() {
+  const dir = new URL("../../../supabase/migrations/", import.meta.url);
+  return readdirSync(dir).filter((f) => f.endsWith(".sql")).sort().map((f) => ({ id: f.replace(/\.sql$/, ""), sql: readFileSync(new URL(f, dir), "utf8") }));
+}
+async function migrate(db, migrations, log = console.info) {
+  await db.exec(`
+    CREATE TABLE IF NOT EXISTS public.schema_migrations (id TEXT PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
+    ALTER TABLE public.schema_migrations ENABLE ROW LEVEL SECURITY;
+    -- Production's first tables were created by hand from docs/setup/supabase-run-this.sql, which
+    -- already covers the 20261105 files. They aren't idempotent, so record them instead of re-running.
+    INSERT INTO public.schema_migrations (id)
+      SELECT id FROM (VALUES ('20261105000001_initial_schema'), ('20261105000002_rls_policies')) AS baseline(id)
+      WHERE to_regclass('public.snippets') IS NOT NULL
+      ON CONFLICT DO NOTHING;`);
+  const done = new Set((await db.query("SELECT id FROM public.schema_migrations")).map((r2) => r2.id));
+  const applied = [];
+  for (const { id, sql } of migrations) {
+    if (done.has(id)) continue;
+    if (!/^[\w-]+$/.test(id)) throw new Error(`Unexpected migration name: ${id}`);
+    log(`[migrate] applying ${id}`);
+    try {
+      await db.exec(`BEGIN;
+        SET LOCAL lock_timeout = '15s';
+        SET LOCAL statement_timeout = '120s';
+        SELECT pg_advisory_xact_lock(727001);
+        ${sql}
+        ;INSERT INTO public.schema_migrations (id) VALUES ('${id}') ON CONFLICT DO NOTHING;
+        COMMIT;`);
+    } catch (err4) {
+      await db.exec("ROLLBACK").catch(() => {
+      });
+      throw new Error(`${id} failed: ${err4?.message ?? err4}`, { cause: err4 });
+    }
+    applied.push(id);
+  }
+  log(applied.length ? `[migrate] ${applied.length} applied` : "[migrate] schema is up to date");
+  return applied;
+}
+async function appliedSchemaVersion(db) {
+  const rows = await db.query("SELECT max(id) AS id FROM public.schema_migrations").catch(() => []);
+  return rows[0]?.id ?? null;
+}
+var SCHEMA_VERSION;
+var init_migrate = __esm({
+  async "src/migrate.ts"() {
+    "use strict";
+    init_db();
+    SCHEMA_VERSION = "20261223000002_live_tier";
+    if (process.argv[1] === fileURLToPath(import.meta.url)) {
+      if (process.argv.includes("--deploy") && process.env.VERCEL_ENV !== "production") {
+        console.info("[migrate] not a production build, skipping");
+      } else if (!isDbConfigured()) {
+        console.error("[migrate] set DATABASE_URL or SUPABASE_DB_PASSWORD");
+        process.exit(1);
+      } else {
+        const db = await getDb();
+        try {
+          await migrate(db, loadMigrations());
+        } catch (err4) {
+          console.error(`[migrate] ${err4.message}`);
+          process.exitCode = 1;
+        } finally {
+          await db.end();
+        }
+      }
+    }
+  }
+});
+
+// src/local-db.ts
+var local_db_exports = {};
+__export(local_db_exports, {
+  openLocalDb: () => openLocalDb
+});
+async function openLocalDb() {
+  const name = ["@electric-sql", "pglite"].join("/");
+  const { PGlite } = await import(name);
+  const lite = new PGlite(process.env.KURACODE_LOCAL_DB_DIR || void 0);
+  const db = {
+    query: async (sql, params = []) => (await lite.query(sql, params)).rows,
+    exec: async (sql) => void await lite.exec(sql),
+    end: () => lite.close()
+  };
+  await db.exec(SUPABASE_STUBS);
+  await migrate(db, loadMigrations(), () => {
+  });
+  return db;
+}
+var SUPABASE_STUBS;
+var init_local_db = __esm({
+  async "src/local-db.ts"() {
+    "use strict";
+    await init_migrate();
+    SUPABASE_STUBS = `
+  DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN CREATE ROLE anon; CREATE ROLE authenticated; END IF;
+  END $$;
+  CREATE SCHEMA IF NOT EXISTS auth;
+  CREATE OR REPLACE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS 'SELECT NULL::uuid';`;
+  }
+});
+
+// src/db.ts
+function isProduction() {
+  return process.env.NODE_ENV === "production" || process.env.VERCEL_ENV === "production";
+}
+function databaseUrl() {
+  if (process.env.DATABASE_URL) return process.env.DATABASE_URL.trim().replace(/^["']|["']$/g, "");
+  const password = process.env.SUPABASE_DB_PASSWORD?.trim();
+  if (!password) return null;
+  const projectRef = process.env.SUPABASE_PROJECT_REF?.trim() || "iirewsgozaaznncczqba";
+  const poolerHost = process.env.SUPABASE_POOLER_HOST?.trim() || "aws-0-ap-southeast-1.pooler.supabase.com";
+  return `postgresql://postgres.${projectRef}:${encodeURIComponent(password)}@${poolerHost}:6543/postgres`;
+}
+function isDbConfigured() {
+  return databaseUrl() !== null;
+}
+async function connect() {
+  const connectionString = databaseUrl();
+  if (connectionString) {
+    const isLocal = /@(localhost|127\.0\.0\.1)[:/]/.test(connectionString);
+    const pool = new esm_default.Pool({
+      connectionString,
+      max: 3,
+      idleTimeoutMillis: 1e4,
+      connectionTimeoutMillis: 4e3,
+      // ponytail: Supabase's pooler cert chain isn't in Node's default CA store; pin
+      // the Supabase root CA via DATABASE_CA_CERT to get full verification.
+      ssl: isLocal ? false : process.env.DATABASE_CA_CERT ? { ca: process.env.DATABASE_CA_CERT } : { rejectUnauthorized: false }
+    });
+    pool.on("error", (err4) => console.warn("[KuraCode DB] pool error:", err4.message));
+    return {
+      query: async (sql, params = []) => (await pool.query(sql, params)).rows,
+      exec: async (sql) => void await pool.query(sql),
+      end: () => pool.end()
+    };
+  }
+  if (isProduction()) throw new DbConfigError("No database configured: set DATABASE_URL (or SUPABASE_DB_PASSWORD)");
+  const { openLocalDb: openLocalDb2 } = await init_local_db().then(() => local_db_exports);
+  return openLocalDb2();
+}
+function getDb() {
+  current ??= connect().catch((err4) => {
+    current = null;
+    throw err4;
+  });
+  return current;
+}
+var DbConfigError, current, query;
+var init_db = __esm({
+  "src/db.ts"() {
+    "use strict";
+    init_esm();
+    DbConfigError = class extends Error {
+    };
+    current = null;
+    query = async (sql, params) => (await getDb()).query(sql, params);
+  }
+});
+
 // src/server.ts
 import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
+
+// ../adapters/src/common/circuit-breaker.ts
+var CircuitBreaker = class {
+  state = "CLOSED";
+  failureCount = 0;
+  nextAttempt = 0;
+  config;
+  constructor(config2 = { failureThreshold: 5, resetTimeoutMs: 15e3 }) {
+    this.config = config2;
+  }
+  getState() {
+    if (this.state === "OPEN" && Date.now() >= this.nextAttempt) {
+      this.state = "HALF_OPEN";
+    }
+    return this.state;
+  }
+  async execute(fn) {
+    if (this.getState() === "OPEN") {
+      throw new Error(`CircuitBreaker is OPEN. Operation aborted to protect external service.`);
+    }
+    try {
+      const result = await fn();
+      this.onSuccess();
+      return result;
+    } catch (err4) {
+      this.onFailure();
+      throw err4;
+    }
+  }
+  onSuccess() {
+    this.failureCount = 0;
+    this.state = "CLOSED";
+  }
+  onFailure() {
+    this.failureCount++;
+    if (this.failureCount >= this.config.failureThreshold) {
+      this.state = "OPEN";
+      this.nextAttempt = Date.now() + this.config.resetTimeoutMs;
+    }
+  }
+  reset() {
+    this.state = "CLOSED";
+    this.failureCount = 0;
+    this.nextAttempt = 0;
+  }
+};
+
+// ../adapters/src/common/retry.ts
+async function withTimeout(promiseFn, timeoutMs = 5e3) {
+  const controller = new AbortController();
+  const id = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await promiseFn(controller.signal);
+    clearTimeout(id);
+    return res;
+  } catch (err4) {
+    clearTimeout(id);
+    if (err4.name === "AbortError" || controller.signal.aborted) {
+      throw new Error(`Operation timed out after ${timeoutMs}ms`, { cause: err4 });
+    }
+    throw err4;
+  }
+}
+async function withRetry(fn, config2 = {}) {
+  const maxRetries = config2.maxRetries ?? 3;
+  const initialDelay = config2.initialDelayMs ?? 100;
+  const maxDelay = config2.maxDelayMs ?? 2e3;
+  const factor = config2.factor ?? 2;
+  let attempt = 0;
+  let delay = initialDelay;
+  while (true) {
+    try {
+      return await fn();
+    } catch (err4) {
+      attempt++;
+      if (attempt > maxRetries) {
+        throw err4;
+      }
+      const jitter = Math.random() * 50;
+      await new Promise((r2) => setTimeout(r2, Math.min(delay + jitter, maxDelay)));
+      delay *= factor;
+    }
+  }
+}
+
+// ../adapters/src/mailer/mock-mailer.ts
+var MockMailCatcher = class {
+  outbox = [];
+  async sendEmail(payload) {
+    const id = `mail_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    const email3 = {
+      ...payload,
+      id,
+      sentAt: Date.now()
+    };
+    this.outbox.push(email3);
+    return { id, success: true };
+  }
+  getOutbox() {
+    return [...this.outbox];
+  }
+  getLatestEmail() {
+    return this.outbox[this.outbox.length - 1];
+  }
+  clear() {
+    this.outbox = [];
+  }
+  async checkHealth() {
+    return {
+      ok: true,
+      status: "healthy",
+      latencyMs: 1,
+      message: `MockMailCatcher active (captured ${this.outbox.length} emails).`
+    };
+  }
+};
+
+// ../adapters/src/ratelimiter/upstash-adapter.ts
+var UpstashRedisAdapter = class {
+  breaker = new CircuitBreaker();
+  config;
+  constructor(config2) {
+    this.config = config2;
+  }
+  async executeCommand(command) {
+    if (!this.config.url || !this.config.token) {
+      throw new Error("Upstash Redis is not configured.");
+    }
+    return this.breaker.execute(async () => {
+      return withRetry(async () => {
+        return withTimeout(async (signal) => {
+          const res = await fetch(`${this.config.url}`, {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${this.config.token}`,
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify(command),
+            signal
+          });
+          if (!res.ok) {
+            throw new Error(`Upstash command failed with status ${res.status}`);
+          }
+          const data = await res.json();
+          if (data.error) {
+            throw new Error(`Upstash error: ${data.error}`);
+          }
+          return data.result;
+        });
+      });
+    });
+  }
+  /** Sends multiple commands in one HTTP round trip. Returns each command's result in order. */
+  async executePipeline(commands) {
+    if (!this.config.url || !this.config.token) {
+      throw new Error("Upstash Redis is not configured.");
+    }
+    return this.breaker.execute(async () => {
+      return withRetry(async () => {
+        return withTimeout(async (signal) => {
+          const res = await fetch(`${this.config.url}/pipeline`, {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${this.config.token}`,
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify(commands),
+            signal
+          });
+          if (!res.ok) {
+            throw new Error(`Upstash pipeline failed with status ${res.status}`);
+          }
+          const data = await res.json();
+          for (const item of data) {
+            if (item.error) throw new Error(`Upstash pipeline error: ${item.error}`);
+          }
+          return data.map((item) => item.result);
+        });
+      });
+    });
+  }
+  async limit(identifier, maxRequests, windowSeconds) {
+    const key = `ratelimit:${identifier}`;
+    const [count, , ttl] = await this.executePipeline([
+      ["INCR", key],
+      ["EXPIRE", key, windowSeconds, "NX"],
+      ["TTL", key]
+    ]);
+    const c = count;
+    const t = ttl;
+    return {
+      success: c <= maxRequests,
+      remaining: Math.max(0, maxRequests - c),
+      resetMs: (t > 0 ? t : windowSeconds) * 1e3
+    };
+  }
+  async setKey(key, value, ttlSeconds) {
+    await this.executeCommand(["SET", key, value, "EX", ttlSeconds]);
+  }
+  async getKey(key) {
+    return this.executeCommand(["GET", key]);
+  }
+  async deleteKey(key) {
+    const res = await this.executeCommand(["DEL", key]);
+    return res > 0;
+  }
+  async checkHealth() {
+    const start = Date.now();
+    if (!this.config.url || !this.config.token) {
+      return {
+        ok: false,
+        status: "unconfigured",
+        latencyMs: 0,
+        message: "Upstash Redis credentials missing. Falling back to local in-memory / Postgres rate limiter."
+      };
+    }
+    try {
+      const pong = await this.executeCommand(["PING"]);
+      return {
+        ok: pong === "PONG",
+        status: pong === "PONG" ? "healthy" : "degraded",
+        latencyMs: Date.now() - start,
+        message: "Upstash Redis ping successful."
+      };
+    } catch (err4) {
+      return {
+        ok: false,
+        status: "unhealthy",
+        latencyMs: Date.now() - start,
+        error: err4.message
+      };
+    }
+  }
+};
+
+// ../adapters/src/ratelimiter/memory-ratelimiter.ts
+var MemoryRateLimiter = class {
+  requestBuckets = /* @__PURE__ */ new Map();
+  store = /* @__PURE__ */ new Map();
+  async limit(identifier, maxRequests, windowSeconds) {
+    const now = Date.now();
+    const windowMs = windowSeconds * 1e3;
+    const windowStart = now - windowMs;
+    const timestamps = (this.requestBuckets.get(identifier) || []).filter((t) => t > windowStart);
+    if (timestamps.length < maxRequests) {
+      timestamps.push(now);
+      this.requestBuckets.set(identifier, timestamps);
+      return {
+        success: true,
+        remaining: maxRequests - timestamps.length,
+        resetMs: windowMs
+      };
+    }
+    const oldest = timestamps[0];
+    const resetMs = Math.max(0, oldest + windowMs - now);
+    return {
+      success: false,
+      remaining: 0,
+      resetMs
+    };
+  }
+  async setKey(key, value, ttlSeconds) {
+    this.store.set(key, {
+      value,
+      expiresAt: Date.now() + ttlSeconds * 1e3
+    });
+  }
+  async getKey(key) {
+    const item = this.store.get(key);
+    if (!item) return null;
+    if (Date.now() > item.expiresAt) {
+      this.store.delete(key);
+      return null;
+    }
+    return item.value;
+  }
+  async deleteKey(key) {
+    return this.store.delete(key);
+  }
+  async checkHealth() {
+    return {
+      ok: true,
+      status: "healthy",
+      latencyMs: 1,
+      message: "MemoryRateLimiter (local fallback) active."
+    };
+  }
+  clear() {
+    this.requestBuckets.clear();
+    this.store.clear();
+  }
+};
+
+// ../../node_modules/.pnpm/altcha-lib@2.10.0_h3@1.15.11/node_modules/altcha-lib/dist/esm/v1/helpers.js
+var encoder = new TextEncoder();
+
+// ../adapters/src/error-reporter/sentry-adapter.ts
+function scrubErrorPayload(data) {
+  const scrubbed = {};
+  for (const [k, v] of Object.entries(data)) {
+    const keyLower = k.toLowerCase();
+    if (keyLower.includes("code") || keyLower.includes("snippet") || keyLower.includes("token") || keyLower.includes("secret") || keyLower.includes("key") || keyLower.includes("pass") || keyLower.includes("auth") || keyLower.includes("cookie")) {
+      scrubbed[k] = "[SCRUBBED_CONTENT]";
+    } else if (typeof v === "string") {
+      let str2 = v.replace(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, "[SCRUBBED_EMAIL]");
+      str2 = str2.replace(/(token|key|secret|code)=[^\s&]+/gi, "$1=[SCRUBBED]");
+      scrubbed[k] = str2;
+    } else if (typeof v === "object" && v !== null && !Array.isArray(v)) {
+      scrubbed[k] = scrubErrorPayload(v);
+    } else {
+      scrubbed[k] = v;
+    }
+  }
+  return scrubbed;
+}
 
 // ../config/src/workspaces.ts
 var PERSONAL_WORKSPACE_NAME = "Personal Space";
@@ -8104,7 +8610,7 @@ __export(external_exports, {
   gt: () => _gt,
   gte: () => _gte,
   guid: () => guid2,
-  hash: () => hash,
+  hash: () => hash2,
   hex: () => hex2,
   hostname: () => hostname2,
   httpUrl: () => httpUrl,
@@ -10678,7 +11184,7 @@ var $ZodType = /* @__PURE__ */ $constructor("$ZodType", (inst, def) => {
     own(this, "~standard", value);
   }
 });
-var toStandardResult = (r, ctx) => r.issues.length ? { issues: r.issues.map((iss) => finalizeIssue(iss, ctx, config())) } : { value: r.value };
+var toStandardResult = (r2, ctx) => r2.issues.length ? { issues: r2.issues.map((iss) => finalizeIssue(iss, ctx, config())) } : { value: r2.value };
 async function validateAsync2(inst, value) {
   const ctx = { async: true };
   return toStandardResult(await inst._zod.run({ value, issues: [] }, ctx), ctx);
@@ -10688,9 +11194,9 @@ function standardProps(inst) {
     validate: (value) => {
       const ctx = { async: false };
       try {
-        const r = inst._zod.run({ value, issues: [] }, ctx);
-        if (!(r instanceof Promise))
-          return toStandardResult(r, ctx);
+        const r2 = inst._zod.run({ value, issues: [] }, ctx);
+        if (!(r2 instanceof Promise))
+          return toStandardResult(r2, ctx);
       } catch (_) {
       }
       return validateAsync2(inst, value);
@@ -11469,11 +11975,11 @@ function handleCatchall(proms, input2, payload, ctx, def, inst, abortEarly) {
       unrecognized.push(key);
       continue;
     }
-    const r = _catchall.run({ value: input2[key], issues: [] }, ctx);
-    if (r instanceof Promise) {
-      proms.push(r.then((r2) => handlePropertyResult(r2, payload, key, input2, optin, optout)));
+    const r2 = _catchall.run({ value: input2[key], issues: [] }, ctx);
+    if (r2 instanceof Promise) {
+      proms.push(r2.then((r3) => handlePropertyResult(r3, payload, key, input2, optin, optout)));
     } else {
-      handlePropertyResult(r, payload, key, input2, optin, optout);
+      handlePropertyResult(r2, payload, key, input2, optin, optout);
     }
   }
   if (unrecognized.length) {
@@ -11557,11 +12063,11 @@ var $ZodObject = /* @__PURE__ */ $constructor("$ZodObject", (inst, def) => {
       const el = shape[key];
       const optin = el._zod.optin;
       const optout = el._zod.optout;
-      const r = el._zod.run({ value: input2[key], issues: [] }, ctx);
-      if (r instanceof Promise) {
-        proms.push(r.then((r2) => handlePropertyResult(r2, payload, key, input2, optin, optout)));
+      const r2 = el._zod.run({ value: input2[key], issues: [] }, ctx);
+      if (r2 instanceof Promise) {
+        proms.push(r2.then((r3) => handlePropertyResult(r3, payload, key, input2, optin, optout)));
       } else {
-        handlePropertyResult(r, payload, key, input2, optin, optout);
+        handlePropertyResult(r2, payload, key, input2, optin, optout);
       }
     }
     if (!catchall) {
@@ -11704,7 +12210,7 @@ function handleUnionResults(results, final, inst, ctx) {
       return final;
     }
   }
-  const nonaborted = results.filter((r) => !aborted(r));
+  const nonaborted = results.filter((r2) => !aborted(r2));
   if (nonaborted.length === 1) {
     final.value = nonaborted[0].value;
     return nonaborted[0];
@@ -12076,15 +12582,15 @@ var $ZodTuple = /* @__PURE__ */ $constructor("$ZodTuple", (inst, def) => {
     const abortEarly = def.rest ? ctx?.abortEarly : void 0;
     let itemAborted = false;
     for (let i = 0; i < items.length; i++) {
-      const r = items[i]._zod.run({ value: input2[i], issues: [] }, ctx);
-      if (r instanceof Promise) {
-        proms.push(r.then((rr) => {
+      const r2 = items[i]._zod.run({ value: input2[i], issues: [] }, ctx);
+      if (r2 instanceof Promise) {
+        proms.push(r2.then((rr) => {
           itemResults[i] = rr;
         }));
       } else {
-        itemResults[i] = r;
-        if (abortEarly && !itemAborted && r.issues.length)
-          itemAborted = aborted(r);
+        itemResults[i] = r2;
+        if (abortEarly && !itemAborted && r2.issues.length)
+          itemAborted = aborted(r2);
       }
     }
     if (def.rest && !itemAborted) {
@@ -12100,7 +12606,7 @@ var $ZodTuple = /* @__PURE__ */ $constructor("$ZodTuple", (inst, def) => {
         i++;
         const result = def.rest._zod.run({ value: el, issues: [] }, ctx);
         if (result instanceof Promise) {
-          proms.push(result.then((r) => handleTupleResult(r, payload, i)));
+          proms.push(result.then((r2) => handleTupleResult(r2, payload, i)));
         } else {
           handleTupleResult(result, payload, i);
         }
@@ -12128,20 +12634,20 @@ function handleTupleResult(result, final, index) {
 }
 function handleTupleResults(itemResults, final, items, input2, optoutStart) {
   for (let i = 0; i < items.length; i++) {
-    const r = itemResults[i];
+    const r2 = itemResults[i];
     const isPresent = i < input2.length;
     if (!isPresent && i >= optoutStart && items[i]._zod.optin === "optional") {
       final.value.length = i;
       break;
     }
-    if (r.issues.length) {
+    if (r2.issues.length) {
       if (!isPresent && i >= optoutStart) {
         final.value.length = i;
         break;
       }
-      final.issues.push(...prefixIssues(i, r.issues));
+      final.issues.push(...prefixIssues(i, r2.issues));
     }
-    final.value[i] = r.value;
+    final.value[i] = r2.value;
   }
   for (let i = final.value.length - 1; i >= input2.length; i--) {
     if (items[i]._zod.optout === "optional" && final.value[i] === void 0) {
@@ -12984,11 +13490,11 @@ var $ZodCustom = /* @__PURE__ */ $constructor("$ZodCustom", (inst, def) => {
   };
   inst._zod.check = (payload) => {
     const input2 = payload.value;
-    const r = def.fn(input2);
-    if (r instanceof Promise) {
-      return r.then((r2) => handleRefineResult(r2, payload, input2, inst));
+    const r2 = def.fn(input2);
+    if (r2 instanceof Promise) {
+      return r2.then((r3) => handleRefineResult(r3, payload, input2, inst));
     }
-    handleRefineResult(r, payload, input2, inst);
+    handleRefineResult(r2, payload, input2, inst);
     return;
   };
 });
@@ -13263,10 +13769,10 @@ var memo = {
         handoff = void 0;
         const entry = open.length > depth ? open.pop() : void 0;
         if (result instanceof Promise) {
-          return result.then((r) => {
+          return result.then((r2) => {
             if (entry)
-              entry.issues = r.issues.length ? cloneIssues(r.issues) : NO_ISSUES;
-            return r;
+              entry.issues = r2.issues.length ? cloneIssues(r2.issues) : NO_ISSUES;
+            return r2;
           });
         }
         if (entry)
@@ -17312,8 +17818,8 @@ function ko_default() {
 }
 
 // ../../node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/lt.js
-var capitalizeFirstCharacter = (text) => {
-  return text.charAt(0).toUpperCase() + text.slice(1);
+var capitalizeFirstCharacter = (text2) => {
+  return text2.charAt(0).toUpperCase() + text2.slice(1);
 };
 function getUnitTypeFromNumber(number4) {
   const abs = Math.abs(number4);
@@ -21054,8 +21560,8 @@ function runtimeRun(schema, value) {
   const result = schema._zod.run({ value, issues: [] }, {});
   if (result && typeof result.then === "function")
     return INVALID;
-  const r = result;
-  return r.issues.length === 0 ? r.value : INVALID;
+  const r2 = result;
+  return r2.issues.length === 0 ? r2.value : INVALID;
 }
 function compileChild(doc, ctx, schema, accessor, needsValue = true) {
   const contentLen = doc.content.length;
@@ -22463,9 +22969,9 @@ function runtimeCatch(innerSchema, catchValue, value) {
   const result = innerSchema._zod.run({ value, issues: [] }, {});
   if (result && typeof result.then === "function")
     return INVALID;
-  const r = result;
-  if (r.issues.length === 0)
-    return r.value;
+  const r2 = result;
+  if (r2.issues.length === 0)
+    return r2.value;
   return catchValue();
 }
 function generateCatchCheck(doc, ctx, schema, accessor) {
@@ -24524,8 +25030,8 @@ var tupleProcessor = (schema, ctx, _json, params) => {
   let minItems = def.items.length;
   while (minItems > 0) {
     const item = def.items[minItems - 1];
-    const optional2 = ctx.io === "input" ? inputOptin(item) !== void 0 : item._zod.optout === "optional";
-    if (!optional2)
+    const optional3 = ctx.io === "input" ? inputOptin(item) !== void 0 : item._zod.optout === "optional";
+    if (!optional3)
       break;
     minItems--;
   }
@@ -25043,7 +25549,7 @@ __export(schemas_exports2, {
   float64: () => float64,
   function: () => _function,
   guid: () => guid2,
-  hash: () => hash,
+  hash: () => hash2,
   hex: () => hex2,
   hostname: () => hostname2,
   httpUrl: () => httpUrl,
@@ -25743,7 +26249,7 @@ function hex2(_params) {
 function currencyCode2(_params) {
   return _stringFormat(ZodCustomStringFormat, "currency_code", currencyCode, _params);
 }
-function hash(alg, params) {
+function hash2(alg, params) {
   const enc = params?.enc ?? "hex";
   const format = `${alg}_${enc}`;
   const regex = regexes_exports[format];
@@ -27738,6 +28244,10 @@ var ServerConfigSchema = external_exports.object({
   DATABASE_CA_CERT: external_exports.string().min(1).optional(),
   SUPABASE_PROJECT_REF: external_exports.string().min(1).optional(),
   SUPABASE_POOLER_HOST: external_exports.string().min(1).optional(),
+  // Plan mode: "early_access" gives everyone Pro; "paid" starts a 14-day trial then requires a subscription row.
+  KURACODE_PRO_MODE: external_exports.enum(["early_access", "paid"]).default("early_access").optional(),
+  // Where the "Upgrade" button links when KURACODE_PRO_MODE=paid and there is no active subscription.
+  PRO_UPGRADE_URL: external_exports.string().url().optional(),
   // Resend API key for transactional emails
   RESEND_API_KEY: external_exports.string().min(1).optional(),
   EMAIL_FROM_ADDRESS: external_exports.string().email().default("notifications@kuracode.app"),
@@ -28295,26 +28805,53 @@ function hubBaseUrl(hubBase) {
 }
 
 // ../config/src/plans.ts
+var SNIPPET_ORIGINS = [
+  "selection",
+  "code_block",
+  "paste",
+  "import",
+  "desktop_hotkey",
+  "shared_import"
+];
+var PRO_TRIAL_DAYS = 14;
+var PRO_LIMITS = {
+  syncedSnippets: 1e4,
+  storageBytes: 50 * 1024 * 1024,
+  activeShares: 200,
+  workspaces: 50,
+  membersPerWorkspace: 25
+};
 var PLAN_LIMITS = {
-  free: {
-    id: "free",
-    name: "Free",
-    maxSyncedSnippets: 500,
-    maxSyncedDevices: 2,
-    trashRetentionDaysDefault: 30,
-    trashRetentionOptionsDays: [7, 30, 90]
-  },
-  pro: {
-    id: "pro",
-    name: "Pro",
-    maxSyncedSnippets: 5e4,
-    maxSyncedDevices: 4,
-    trashRetentionDaysDefault: 30,
-    trashRetentionOptionsDays: [7, 30, 90]
-  }
+  free: { id: "free", name: "Free", maxSyncedSnippets: 0 },
+  pro: { id: "pro", name: "Pro", maxSyncedSnippets: PRO_LIMITS.syncedSnippets }
 };
 
 // ../config/src/hash.ts
+function normalizeContentForHash(text2) {
+  if (!text2) return "";
+  const lines = text2.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n").map((line) => line.trimEnd());
+  while (lines.length > 0 && lines[0].trim() === "") {
+    lines.shift();
+  }
+  while (lines.length > 0 && lines[lines.length - 1].trim() === "") {
+    lines.pop();
+  }
+  return lines.join("\n");
+}
+function computeContentHash(text2) {
+  const normalized = normalizeContentForHash(text2);
+  if (!normalized) return "h_empty";
+  let h1 = 2166136261;
+  let h2 = 2216829733;
+  for (let i = 0; i < normalized.length; i++) {
+    const ch = normalized.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 16777619);
+    h2 = Math.imul(h2 ^ ch >> 8, 16777619);
+  }
+  const p1 = (h1 >>> 0).toString(16).padStart(8, "0");
+  const p2 = (h2 >>> 0).toString(16).padStart(8, "0");
+  return `h_${p1}${p2}`;
+}
 function getPersonalWorkspaceId(userId) {
   if (!userId) return "ws_personal_default";
   let h1 = 2166136261;
@@ -28329,63 +28866,850 @@ function getPersonalWorkspaceId(userId) {
   return `ws_personal_${p1}${p2}`;
 }
 
-// ../adapters/src/mailer/mock-mailer.ts
-var MockMailCatcher = class {
-  outbox = [];
-  async sendEmail(payload) {
-    const id = `mail_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-    const email3 = {
-      ...payload,
-      id,
-      sentAt: Date.now()
-    };
-    this.outbox.push(email3);
-    return { id, success: true };
-  }
-  getOutbox() {
-    return [...this.outbox];
-  }
-  getLatestEmail() {
-    return this.outbox[this.outbox.length - 1];
-  }
-  clear() {
-    this.outbox = [];
-  }
-  async checkHealth() {
-    return {
-      ok: true,
-      status: "healthy",
-      latencyMs: 1,
-      message: `MockMailCatcher active (captured ${this.outbox.length} emails).`
-    };
+// ../config/src/highlight.ts
+var NAMES = {
+  bash: "Bash",
+  c: "C",
+  cpp: "C++",
+  csharp: "C#",
+  css: "CSS",
+  dockerfile: "Dockerfile",
+  go: "Go",
+  graphql: "GraphQL",
+  html: "HTML",
+  ini: "INI",
+  java: "Java",
+  javascript: "JavaScript",
+  json: "JSON",
+  kotlin: "Kotlin",
+  lua: "Lua",
+  markdown: "Markdown",
+  php: "PHP",
+  plaintext: "Text",
+  powershell: "PowerShell",
+  python: "Python",
+  ruby: "Ruby",
+  rust: "Rust",
+  scss: "SCSS",
+  sql: "SQL",
+  swift: "Swift",
+  toml: "TOML",
+  typescript: "TypeScript",
+  yaml: "YAML"
+};
+var LANGUAGES = [...Object.keys(NAMES).filter((l) => l !== "plaintext"), "plaintext"];
+var r = String.raw;
+var SLASH = r`\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$(?![\s\S]))`;
+var HASH = r`#[^\n]*`;
+var DQ = r`"(?:\\[\s\S]|[^"\\\n])*"?`;
+var SQ = r`'(?:\\[\s\S]|[^'\\\n])*'?`;
+var BT = "`(?:\\\\[\\s\\S]|[^`\\\\])*`?";
+var END = r`$(?![\s\S])`;
+var TRIPLE = r`"""[\s\S]*?(?:"""|${END})`;
+var NUMBER = r`\b(?:0[xXbBoO][\da-fA-F_]+|\d[\d_]*(?:\.\d[\d_]*)?(?:[eE][+-]?\d+)?)[a-zA-Z]*`;
+var WORD = r`[A-Za-z_$][\w$]*`;
+var PUNCT = r`[{}()[\];,.:=<>+\-*\/%!&|^~?@#]+`;
+var C_WORDS = "break case const continue default do else enum extern for goto if inline register return sizeof static struct switch typedef union volatile while";
+var C_TYPES = "bool char double float int long short signed unsigned void size_t";
+var JS_WORDS = "as async await break case catch class const continue debugger default delete do else export extends finally for from function get if import in instanceof let new of return set static super switch this throw try typeof var void while with yield null undefined true false";
+var GRAMMARS = {
+  javascript: { comment: SLASH, string: `${DQ}|${SQ}|${BT}`, meta: r`@[A-Za-z_]\w*`, words: JS_WORDS, calls: true },
+  typescript: {
+    comment: SLASH,
+    string: `${DQ}|${SQ}|${BT}`,
+    meta: r`@[A-Za-z_]\w*`,
+    calls: true,
+    words: `${JS_WORDS} abstract declare enum implements infer interface is keyof namespace override private protected public readonly satisfies type`,
+    types: "any bigint boolean never number object string symbol unknown"
+  },
+  python: {
+    comment: HASH,
+    meta: r`@[A-Za-z_][\w.]*`,
+    calls: true,
+    string: r`\b[rRbBfFuU]{0,2}(?:${TRIPLE}|'''[\s\S]*?(?:'''|${END})|${DQ}|${SQ})|${TRIPLE}|'''[\s\S]*?(?:'''|${END})|${DQ}|${SQ}`,
+    words: "and as assert async await break case class continue def del elif else except finally for from global if import in is lambda match nonlocal not or pass raise return try while with yield None True False self",
+    types: "bool bytes dict float int list object set str tuple"
+  },
+  go: {
+    comment: SLASH,
+    string: `${DQ}|${SQ}|${BT}`,
+    calls: true,
+    words: "break case chan const continue default defer else fallthrough for func go goto if import interface map package range return select struct switch type var nil true false iota",
+    types: "any bool byte complex64 complex128 error float32 float64 int int8 int16 int32 int64 rune string uint uint8 uint16 uint32 uint64 uintptr"
+  },
+  rust: {
+    comment: SLASH,
+    string: r`${DQ}|'(?:\\[^\n]|[^\\'\n])'`,
+    meta: r`#!?\[[^\]\n]*\]`,
+    fn: r`\b[a-z_]\w*!(?!=)`,
+    calls: true,
+    words: "as async await break const continue crate dyn else enum extern fn for if impl in let loop match mod move mut pub ref return self Self static struct super trait type unsafe use where while true false",
+    types: "bool char f32 f64 i8 i16 i32 i64 i128 isize str u8 u16 u32 u64 u128 usize"
+  },
+  java: {
+    comment: SLASH,
+    string: `${TRIPLE}|${DQ}|${SQ}`,
+    meta: r`@[A-Za-z_]\w*`,
+    calls: true,
+    words: "abstract assert break case catch class const continue default do else enum extends final finally for if implements import instanceof interface native new package private protected public record return sealed static super switch synchronized this throw throws transient try var volatile while yield null true false",
+    types: "boolean byte char double float int long short void"
+  },
+  kotlin: {
+    comment: SLASH,
+    string: `${TRIPLE}|${DQ}|${SQ}`,
+    meta: r`@[A-Za-z_]\w*`,
+    calls: true,
+    words: "abstract as break by class companion constructor continue data do else enum extends final finally for fun if import in infix init inline interface internal is it lateinit object open operator out override package private protected public return sealed super suspend this throw try typealias val var vararg when where while null true false"
+  },
+  swift: {
+    comment: SLASH,
+    string: `${TRIPLE}|${DQ}`,
+    meta: r`[@#][A-Za-z_]\w*`,
+    calls: true,
+    words: "actor as associatedtype async await break case catch class continue default defer deinit do else enum extension fallthrough fileprivate for func guard if import in init inout internal is lazy let mutating nonisolated open operator override private protocol public repeat rethrows return self Self some static struct subscript super switch throw throws try typealias unowned var weak where while nil true false"
+  },
+  c: { comment: SLASH, string: `${DQ}|${SQ}`, meta: r`^[ \t]*#[ \t]*\w+[^\n]*`, words: `${C_WORDS} NULL`, types: C_TYPES, calls: true },
+  cpp: {
+    comment: SLASH,
+    string: `${DQ}|${SQ}`,
+    meta: r`^[ \t]*#[ \t]*\w+[^\n]*`,
+    types: `${C_TYPES} auto wchar_t string`,
+    calls: true,
+    words: `${C_WORDS} catch class concept consteval constexpr co_await co_return co_yield decltype delete explicit export final friend mutable namespace new noexcept nullptr operator override private protected public requires template this throw try typename using virtual true false`
+  },
+  csharp: {
+    comment: SLASH,
+    string: `[$@]{0,2}${DQ}|${SQ}`,
+    meta: r`^[ \t]*#[ \t]*\w+[^\n]*`,
+    calls: true,
+    words: "abstract as async await base break case catch checked class const continue default delegate do else enum event explicit extern finally fixed for foreach get goto if implicit in init interface internal is lock namespace new operator out override params private protected public readonly record ref return sealed set sizeof static struct switch this throw try typeof unchecked unsafe using var virtual volatile when where while yield null true false",
+    types: "bool byte char decimal double dynamic float int long object sbyte short string uint ulong ushort void"
+  },
+  php: {
+    comment: `${SLASH}|${HASH}`,
+    string: `${DQ}|${SQ}`,
+    meta: r`<\?(?:php|=)?|\?>`,
+    prop: r`\$[A-Za-z_]\w*`,
+    calls: true,
+    ignoreCase: true,
+    words: "abstract and array as break callable case catch class clone const continue declare default do echo else elseif enum extends final finally fn for foreach function global goto if implements include include_once instanceof insteadof interface isset list match namespace new or print private protected public readonly require require_once return static switch throw trait try unset use var while xor yield null true false",
+    types: "bool float int iterable mixed never object string void"
+  },
+  ruby: {
+    comment: HASH,
+    string: `${DQ}|${SQ}`,
+    meta: r`(?<![\w:]):[A-Za-z_]\w*[?!]?`,
+    prop: r`@{1,2}[A-Za-z_]\w*|\$[A-Za-z_]\w*`,
+    calls: true,
+    words: "alias and begin break case class def do else elsif end ensure extend false for if in include module next nil not or private protected public raise redo require require_relative rescue retry return self super then true undef unless until when while yield attr_accessor attr_reader attr_writer"
+  },
+  lua: {
+    comment: r`--\[\[[\s\S]*?(?:\]\]|${END})|--[^\n]*`,
+    string: `${DQ}|${SQ}`,
+    calls: true,
+    words: "and break do else elseif end false for function goto if in local nil not or repeat return then true until while"
+  },
+  sql: {
+    comment: r`--[^\n]*|\/\*[\s\S]*?(?:\*\/|${END})`,
+    string: `'(?:''|[^'])*'?|${DQ}|${BT}`,
+    ignoreCase: true,
+    calls: true,
+    words: "add all alter analyze and any as asc begin between by cascade case check column commit conflict constraint create cross current_date current_timestamp database default delete desc distinct do drop else end except exists explain false fetch filter first for foreign from full function grant group having if ilike in index inner insert intersect interval into is join key last lateral left like limit materialized natural not null nulls offset on or order outer over partition primary recursive references returning revoke right rollback row rows select set table temporary then to transaction trigger true truncate union unique update using values view when where window with",
+    types: "bigint bigserial boolean bytea char date decimal double int integer json jsonb numeric real serial smallint text time timestamp timestamptz uuid varchar"
+  },
+  bash: {
+    comment: r`(?<![^\s;])#[^\n]*`,
+    string: `${DQ}|${SQ}`,
+    prop: r`\$\{[^}\n]*\}|\$[\w@#?*!-]+`,
+    meta: r`(?<=\s)--?[A-Za-z][\w-]*`,
+    word: r`[A-Za-z_][\w.-]*`,
+    words: "case do done elif else esac exit export fi for function if in local readonly return select set shift source then trap unset until while",
+    types: "alias apt apt-get awk brew cat cd chmod chown cp curl cut docker echo find git grep head jq kill kubectl ln ls make mkdir mv node npm npx pip pip3 pnpm printf python python3 rm rsync scp sed sort ssh sudo tail tar tee touch tr uniq wc wget xargs yarn"
+  },
+  powershell: {
+    comment: r`<#[\s\S]*?(?:#>|${END})|${HASH}`,
+    string: `"(?:\`[\\s\\S]|[^"\`])*"?|'[^']*'?`,
+    prop: r`\$[\w:]+`,
+    fn: r`\b[A-Za-z]+-[A-Z]\w+`,
+    meta: r`(?<=\s)-[A-Za-z]\w*`,
+    ignoreCase: true,
+    words: "begin break catch class continue do else elseif end enum exit filter finally for foreach function if in param process return switch throw trap try until using while"
+  },
+  json: { comment: SLASH, prop: r`"(?:\\.|[^"\\\n])*"(?=\s*:)`, string: DQ, number: `-?${NUMBER}`, words: "true false null" },
+  yaml: {
+    comment: r`(?<!\S)#[^\n]*`,
+    prop: r`(?<=^[ \t]{0,60}(?:-[ \t]{1,4})?)[\w."'\/$-]+(?=[ \t]{0,4}:(?:\s|$))`,
+    string: `${DQ}|${SQ}`,
+    meta: r`(?<!\S)[&*!][\w-]+|^---|^\.\.\.`,
+    words: "true false null yes no on off",
+    ignoreCase: true,
+    word: r`[A-Za-z_][\w-]*`
+  },
+  toml: { comment: HASH, meta: r`^[ \t]*\[\[?[^\]\n]+\]\]?`, prop: r`(?<=^[ \t]{0,60})[\w."-]+(?=[ \t]{0,60}=)`, string: r`${TRIPLE}|'''[\s\S]*?(?:'''|${END})|${DQ}|${SQ}`, words: "true false" },
+  ini: { comment: r`^[ \t]*[;#][^\n]*`, meta: r`^[ \t]*\[[^\]\n]+\]`, prop: r`(?<=^[ \t]{0,60})[\w.-]+(?=[ \t]{0,60}=)`, string: `${DQ}|${SQ}`, words: "true false yes no on off", ignoreCase: true },
+  dockerfile: {
+    comment: r`^[ \t]*#[^\n]*`,
+    string: `${DQ}|${SQ}`,
+    prop: r`\$\{[^}\n]*\}|\$\w+`,
+    meta: r`(?<=\s)--[a-z][\w-]*`,
+    words: "AS as",
+    keyword: r`^[ \t]*(?:ADD|ARG|CMD|COPY|ENTRYPOINT|ENV|EXPOSE|FROM|HEALTHCHECK|LABEL|ONBUILD|RUN|SHELL|STOPSIGNAL|USER|VOLUME|WORKDIR)\b`
+  },
+  css: {
+    comment: r`\/\*[\s\S]*?(?:\*\/|${END})`,
+    string: `${DQ}|${SQ}`,
+    meta: r`@[\w-]+|!important\b`,
+    prop: r`--[\w-]+|(?<=[{;][ \t]{0,8}|^[ \t]{0,60})[a-z-]+(?=[ \t]{0,4}:(?!:)[^\n{]{0,200}(?:[;}\n]|$))`,
+    number: r`#[\da-fA-F]{3,8}\b|-?(?:\d*\.)?\d+(?:%|[a-zA-Z]+)?`,
+    keyword: r`[.#&][A-Za-z_-][\w-]*|::?[a-z-]+(?=[\s,{(.:)>+~]|$)`,
+    word: r`[A-Za-z_-][\w-]*`,
+    calls: true
+  },
+  html: {
+    comment: r`<!--[\s\S]*?(?:-->|${END})`,
+    meta: r`<[!?][^>]*>?`,
+    keyword: r`<\/?[A-Za-z][\w:.-]*|\/?>`,
+    prop: r`(?<=\s)[@:#\w][\w:@.-]*(?==)`,
+    string: r`(?<==)(?:"[^"]*"?|'[^']*'?)`,
+    number: r`&#?\w+;`,
+    word: r`[^\s<>&=]+`
+  },
+  graphql: {
+    comment: HASH,
+    string: `${TRIPLE}|${DQ}`,
+    meta: r`@\w+`,
+    prop: r`\$\w+|\b[a-z_]\w*(?=\s*:)`,
+    words: "directive enum extend fragment implements input interface mutation on query scalar schema subscription type union true false null",
+    types: "Boolean Float ID Int String"
+  },
+  markdown: {
+    keyword: r`^#{1,6}[ \t][^\n]*`,
+    string: "^```[\\s\\S]*?(?:^```|" + END + ")|`[^`\\n]+`",
+    fn: r`!?\[[^\]\n]*\]\([^)\n]*\)`,
+    meta: r`^[ \t]*(?:[-*+]|\d+\.)(?=[ \t])|^>[^\n]*`,
+    word: "[^\\s`[!#>*-]+"
   }
 };
+GRAMMARS.scss = { ...GRAMMARS.css, comment: SLASH, prop: r`\$[\w-]+|${GRAMMARS.css.prop}` };
 
-// ../../node_modules/.pnpm/altcha-lib@2.10.0_h3@1.15.11/node_modules/altcha-lib/dist/esm/v1/helpers.js
-var encoder = new TextEncoder();
-
-// ../adapters/src/error-reporter/sentry-adapter.ts
-function scrubErrorPayload(data) {
-  const scrubbed = {};
-  for (const [k, v] of Object.entries(data)) {
-    const keyLower = k.toLowerCase();
-    if (keyLower.includes("code") || keyLower.includes("snippet") || keyLower.includes("token") || keyLower.includes("secret") || keyLower.includes("key") || keyLower.includes("pass") || keyLower.includes("auth") || keyLower.includes("cookie")) {
-      scrubbed[k] = "[SCRUBBED_CONTENT]";
-    } else if (typeof v === "string") {
-      let str2 = v.replace(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, "[SCRUBBED_EMAIL]");
-      str2 = str2.replace(/(token|key|secret|code)=[^\s&]+/gi, "$1=[SCRUBBED]");
-      scrubbed[k] = str2;
-    } else if (typeof v === "object" && v !== null && !Array.isArray(v)) {
-      scrubbed[k] = scrubErrorPayload(v);
-    } else {
-      scrubbed[k] = v;
-    }
+// ../config/src/share-link.ts
+var MAX_CODE_CHARS = 256 * 1024;
+var text = (v, max) => typeof v === "string" ? v.slice(0, max) : "";
+function safeHttpUrl(value) {
+  try {
+    const url2 = new URL(text(value, 2048));
+    return url2.protocol === "https:" || url2.protocol === "http:" ? url2.href : "";
+  } catch {
+    return "";
   }
-  return scrubbed;
+}
+function toSharedSnippet(raw) {
+  const s = raw;
+  if (!s || typeof s !== "object" || typeof s.code !== "string" || !s.code.trim()) return null;
+  return {
+    title: text(s.title, 300) || "Shared snippet",
+    code: text(s.code, MAX_CODE_CHARS),
+    language: text(s.language, 40) || "plaintext",
+    sourceUrl: safeHttpUrl(s.sourceUrl)
+  };
 }
 
-// src/version.ts
-var API_SERVER_VERSION = "0.9.1";
+// src/account.ts
+init_db();
+
+// src/entitlements.ts
+init_db();
+
+// src/http.ts
+import { randomBytes as randomBytes2 } from "node:crypto";
+var HttpError = class extends Error {
+  status;
+  code;
+  retryAfter;
+  constructor(status, message, code, retryAfter) {
+    super(message);
+    this.status = status;
+    this.code = code;
+    this.retryAfter = retryAfter;
+  }
+};
+var str = (v, max) => typeof v === "string" ? v.slice(0, max) : "";
+var num = (v) => v === null || v === void 0 ? null : Number(v);
+var epochMs = (col) => `(EXTRACT(EPOCH FROM ${col}) * 1000)::bigint`;
+var CODE_ALPHABET = "BCDFGHJKMNPQRSTVWXYZ23456789";
+function randomCode(groups) {
+  let out = "";
+  while (out.length < groups * 4) {
+    for (const b of randomBytes2(16)) {
+      if (b < 252 && out.length < groups * 4) out += CODE_ALPHABET[b % CODE_ALPHABET.length];
+    }
+  }
+  return out.match(/.{4}/g).join("-");
+}
+function normalizeCode(input2, groups) {
+  const raw = str(input2, 64).toUpperCase().replace(/[^A-Z0-9]/g, "");
+  return raw.length === groups * 4 ? raw.match(/.{4}/g).join("-") : "";
+}
+
+// src/entitlements.ts
+var proMode = () => process.env.KURACODE_PRO_MODE?.trim() === "paid" ? "paid" : "early_access";
+var upgradeUrl = () => process.env.PRO_UPGRADE_URL?.trim() || `mailto:${SUPPORT_EMAIL}?subject=KuraCode%20Pro`;
+var pro = (status, endsAt) => ({
+  plan: "pro",
+  status,
+  cloudSync: true,
+  maxSyncedSnippets: PLAN_LIMITS.pro.maxSyncedSnippets,
+  endsAt
+});
+async function getEntitlements(userId) {
+  if (proMode() === "early_access") return pro("early_access", null);
+  const [row] = await query(
+    `WITH started AS (
+       INSERT INTO public.subscriptions (user_id, status, current_period_end, source)
+       VALUES ($1, 'trial', NOW() + $2::int * INTERVAL '1 day', 'trial')
+       ON CONFLICT (user_id) DO NOTHING
+       RETURNING status, current_period_end)
+     SELECT status, ${epochMs("current_period_end")} AS "endsAt" FROM started
+     UNION ALL
+     SELECT status, ${epochMs("current_period_end")} FROM public.subscriptions WHERE user_id = $1
+     LIMIT 1`,
+    [userId, PRO_TRIAL_DAYS]
+  );
+  const endsAt = num(row?.endsAt);
+  if (row && row.status !== "ended" && (endsAt === null || endsAt > Date.now())) return pro(row.status, endsAt);
+  return { plan: "free", status: "ended", cloudSync: false, maxSyncedSnippets: PLAN_LIMITS.free.maxSyncedSnippets, endsAt };
+}
+async function requirePro(userId) {
+  const entitlements = await getEntitlements(userId);
+  if (!entitlements.cloudSync) {
+    throw new HttpError(402, "Live sync and sharing need KuraCode Pro. Everything on this device keeps working.", "plan_required");
+  }
+  return entitlements;
+}
+
+// src/device-auth.ts
+init_db();
+import { randomBytes as randomBytes3, createHash, createHmac, timingSafeEqual } from "node:crypto";
+var AuthConfigError = class extends Error {
+};
+var InvalidRequestError = class extends Error {
+};
+var ACCESS_TTL_MS = 60 * 60 * 1e3;
+var REFRESH_TTL_MS = 30 * 86400 * 1e3;
+var DEVICE_CODE_TTL_MS = 10 * 60 * 1e3;
+var RETRY_WINDOW_MS = 3e4;
+var MAX_VERIFIER_FAILURES = 5;
+var ROTATION_GRACE_MS = 10 * 6e4;
+function jwtSecret() {
+  const secret = process.env.JWT_SECRET?.trim();
+  if (secret && secret.length >= 32) return secret;
+  if (isProduction()) {
+    throw new AuthConfigError("JWT_SECRET (min 32 chars) is not configured");
+  }
+  return "kuracode-local-development-only-jwt-secret";
+}
+var b64url = (buf) => buf.toString("base64url");
+var sha256 = (s) => createHash("sha256").update(s).digest();
+var hmacHex2 = (value) => createHmac("sha256", jwtSecret()).update(value).digest("hex");
+function signJwt(claims) {
+  const header = b64url(Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })));
+  const payload = b64url(Buffer.from(JSON.stringify(claims)));
+  const sig = b64url(createHmac("sha256", jwtSecret()).update(`${header}.${payload}`).digest());
+  return `${header}.${payload}.${sig}`;
+}
+function verifyJwt(token) {
+  const parts = token.split(".");
+  if (parts.length !== 3) return null;
+  const [header, payload, sig] = parts;
+  const expected = createHmac("sha256", jwtSecret()).update(`${header}.${payload}`).digest();
+  const given = Buffer.from(sig, "base64url");
+  if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null;
+  try {
+    const claims = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+    if (typeof claims.exp !== "number" || claims.exp * 1e3 <= Date.now()) return null;
+    if (typeof claims.sub !== "string" || !claims.sub) return null;
+    return claims;
+  } catch {
+    return null;
+  }
+}
+var newJti = () => b64url(randomBytes3(12));
+function mintTokens(user, deviceId, jti = newJti()) {
+  const now = Date.now();
+  const base = { sub: user.id, email: user.email, name: user.name, provider: user.provider, did: deviceId };
+  const expiresAt = now + ACCESS_TTL_MS;
+  return {
+    accessToken: `kura_at_${signJwt({ ...base, typ: "access", iat: Math.floor(now / 1e3), exp: Math.floor(expiresAt / 1e3) })}`,
+    refreshToken: `kura_rt_${signJwt({ ...base, typ: "refresh", jti, iat: Math.floor(now / 1e3), exp: Math.floor((now + REFRESH_TTL_MS) / 1e3) })}`,
+    expiresAt
+  };
+}
+function userFromClaims(c) {
+  const email3 = typeof c.email === "string" ? c.email : "";
+  return { id: c.sub, email: email3, name: c.name || email3.split("@")[0] || "User", provider: c.provider || "oauth" };
+}
+var supabaseCache = /* @__PURE__ */ new Map();
+async function verifySupabaseToken(token) {
+  const url2 = (process.env.SUPABASE_URL || process.env.PUBLIC_SUPABASE_URL || "").replace(/\/$/, "");
+  const apiKey = process.env.SUPABASE_ANON_KEY || process.env.PUBLIC_SUPABASE_ANON_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url2 || !apiKey) return null;
+  const key = sha256(token).toString("hex");
+  const hit = supabaseCache.get(key);
+  if (hit && hit.until > Date.now()) return hit.user;
+  const res = await fetch(`${url2}/auth/v1/user`, {
+    headers: { apikey: apiKey, Authorization: `Bearer ${token}` },
+    signal: AbortSignal.timeout(4e3)
+  }).catch(() => null);
+  if (!res?.ok) return null;
+  const u = await res.json().catch(() => null);
+  if (!u?.id) return null;
+  const email3 = u.email || "";
+  const user = {
+    id: String(u.id),
+    email: email3,
+    name: u.user_metadata?.full_name || u.user_metadata?.name || email3.split("@")[0] || "User",
+    provider: u.app_metadata?.provider || "oauth"
+  };
+  let exp = Date.now() + 5 * 6e4;
+  try {
+    const claims = JSON.parse(Buffer.from(token.split(".")[1] ?? "", "base64url").toString("utf8"));
+    if (typeof claims.exp === "number") exp = Math.min(exp, claims.exp * 1e3);
+  } catch {
+  }
+  if (supabaseCache.size > 1e3) supabaseCache.clear();
+  supabaseCache.set(key, { user, until: exp });
+  return user;
+}
+async function authenticate(token) {
+  if (!token) return { valid: false, error: "Missing bearer token" };
+  if (token.startsWith("kura_rt_")) return { valid: false, error: "Refresh token used as access token" };
+  if (token.startsWith("kura_at_")) {
+    const claims = verifyJwt(token.slice(8));
+    if (!claims || claims.typ && claims.typ !== "access") return { valid: false, error: "Invalid or expired token" };
+    const deviceId = claims.did || claims.deviceId || "extension";
+    if ((await findDevice(deviceId, claims.sub))?.revoked) return { valid: false, error: "This device was signed out" };
+    return { valid: true, user: userFromClaims(claims), deviceId };
+  }
+  const user = await verifySupabaseToken(token);
+  return user ? { valid: true, user, deviceId: "web" } : { valid: false, error: "Invalid or expired token" };
+}
+async function saveSession(s) {
+  await query(
+    `INSERT INTO public.device_auth_sessions (id, user_code, data, expires_at)
+     VALUES ($1, $2, $3, to_timestamp($4::double precision / 1000.0))
+     ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data`,
+    [s.id, s.userCode, JSON.stringify(s), s.expiresAt]
+  );
+}
+async function loadSession(by, value) {
+  const rows = await query(
+    `SELECT data FROM public.device_auth_sessions WHERE ${by === "id" ? "id" : "user_code"} = $1`,
+    [value]
+  );
+  return rows[0]?.data ?? null;
+}
+async function purgeExpiredSessions() {
+  await query("DELETE FROM public.device_auth_sessions WHERE expires_at < NOW() - INTERVAL '1 minute'");
+}
+var normalizeCode2 = (c) => typeof c === "string" ? c.trim().toUpperCase() : "";
+async function createDeviceSession(codeChallenge, clientName) {
+  if (typeof codeChallenge !== "string" || !/^[A-Za-z0-9_-]{43,128}$/.test(codeChallenge)) {
+    throw new InvalidRequestError("Invalid PKCE code_challenge (expected S256 base64url)");
+  }
+  await purgeExpiredSessions();
+  const id = randomBytes3(24).toString("hex");
+  const session = {
+    id,
+    userCode: randomCode(2),
+    codeChallenge,
+    clientName: typeof clientName === "string" && clientName.trim() ? clientName.trim().slice(0, 80) : "KuraCode Extension",
+    status: "pending",
+    expiresAt: Date.now() + DEVICE_CODE_TTL_MS,
+    failedAttempts: 0,
+    deviceId: `dev_${randomBytes3(8).toString("hex")}`
+  };
+  await saveSession(session);
+  return { deviceSessionId: id, userCode: session.userCode, expiresIn: DEVICE_CODE_TTL_MS / 1e3, interval: 3 };
+}
+async function inspectDeviceSession(userCode) {
+  const code = normalizeCode2(userCode);
+  const s = code ? await loadSession("user_code", code) : null;
+  if (!s) return { valid: false, userCode: code, expired: false, status: "not_found" };
+  const expired = s.expiresAt <= Date.now();
+  return {
+    valid: !expired && s.status === "pending",
+    userCode: code,
+    clientName: s.clientName,
+    expired,
+    status: expired ? "expired" : s.status
+  };
+}
+async function decideDeviceSession(userCode, approve, user) {
+  const s = await loadSession("user_code", normalizeCode2(userCode));
+  if (!s) return { success: false, status: "not_found", error: "Code not found. Start sign-in again from the extension." };
+  if (s.expiresAt <= Date.now()) return { success: false, status: "expired", error: "This code has expired." };
+  if (s.status !== "pending") return { success: false, status: s.status, error: `This code was already ${s.status}.` };
+  s.status = approve ? "approved" : "denied";
+  if (approve) s.user = user;
+  await saveSession(s);
+  return { success: true, status: s.status };
+}
+async function exchangeDeviceSession(deviceSessionId, codeVerifier, isRetry) {
+  const s = typeof deviceSessionId === "string" ? await loadSession("id", deviceSessionId) : null;
+  if (!s) return { status: "invalid_grant", error: "Unknown device session" };
+  if (s.failedAttempts >= MAX_VERIFIER_FAILURES) return { status: "rate_limited", error: "Too many failed attempts" };
+  const challenge = b64url(sha256(typeof codeVerifier === "string" ? codeVerifier : ""));
+  const ok4 = challenge.length === s.codeChallenge.length && timingSafeEqual(Buffer.from(challenge), Buffer.from(s.codeChallenge));
+  if (s.status === "consumed") {
+    const inWindow = isRetry && s.redeemedAt && Date.now() - s.redeemedAt < RETRY_WINDOW_MS;
+    if (!inWindow || !ok4 || !s.user) return { status: "invalid_grant", error: "Code already redeemed" };
+  } else {
+    if (s.expiresAt <= Date.now()) return { status: "expired", error: "Device code expired" };
+    if (s.status === "pending") return { status: "pending", error: "authorization_pending" };
+    if (s.status === "denied") return { status: "denied", error: "access_denied" };
+    if (!ok4 || !s.user) {
+      s.failedAttempts += 1;
+      await saveSession(s);
+      return { status: "invalid_grant", error: "PKCE verification failed" };
+    }
+    s.status = "consumed";
+    s.redeemedAt = Date.now();
+    await saveSession(s);
+  }
+  return {
+    status: "success",
+    session: { ...await issueFirstTokens(s.user, s.deviceId, s.clientName), deviceId: s.deviceId, user: s.user }
+  };
+}
+async function findDevice(deviceId, userId) {
+  const rows = await query(
+    `SELECT revoked, refresh_jti, previous_jti, ${epochMs("rotated_at")} AS "rotatedAt" FROM public.devices WHERE id = $1 AND user_id = $2`,
+    [deviceId, userId]
+  );
+  return rows[0];
+}
+async function issueFirstTokens(user, deviceId, clientName) {
+  const jti = newJti();
+  await query(
+    `INSERT INTO public.devices (id, user_id, device_name, platform, client_version, refresh_jti, rotated_at)
+     VALUES ($1, $2, $3, 'extension', 'unknown', $4, NOW())
+     ON CONFLICT (id) DO UPDATE SET last_seen_at = NOW(), refresh_jti = EXCLUDED.refresh_jti, previous_jti = NULL, rotated_at = NOW()`,
+    [deviceId, user.id, clientName, jti]
+  );
+  return mintTokens(user, deviceId, jti);
+}
+var signedOut = (error62) => ({ success: false, error: error62 });
+async function refreshSession(refreshToken) {
+  if (typeof refreshToken !== "string" || !refreshToken.startsWith("kura_rt_")) return signedOut("Invalid refresh token");
+  const claims = verifyJwt(refreshToken.slice(8));
+  if (!claims || claims.typ !== "refresh" || !claims.did || !claims.jti) return signedOut("Invalid or expired refresh token");
+  const user = userFromClaims(claims);
+  for (let pass = 0; pass < 2; pass++) {
+    const device = await findDevice(claims.did, claims.sub);
+    if (device?.revoked) return signedOut("This device was signed out");
+    if (device?.refresh_jti && claims.jti !== device.refresh_jti) {
+      const recent = Date.now() - (num(device.rotatedAt) ?? 0) < ROTATION_GRACE_MS;
+      if (claims.jti === device.previous_jti && recent) return { success: true, ...mintTokens(user, claims.did, device.refresh_jti) };
+      await revokeDevice(claims.did, claims.sub);
+      return signedOut("This sign-in was used twice, so it was ended to keep your account safe. Sign in again.");
+    }
+    const next = newJti();
+    const rotated = await query(
+      `INSERT INTO public.devices AS d (id, user_id, device_name, platform, client_version, refresh_jti, previous_jti, rotated_at)
+       VALUES ($1, $2, 'KuraCode', 'extension', 'unknown', $3, $4, NOW())
+       ON CONFLICT (id) DO UPDATE SET refresh_jti = $3, previous_jti = $4, rotated_at = NOW(), last_seen_at = NOW()
+       WHERE d.user_id = $2 AND d.revoked = FALSE AND (d.refresh_jti IS NULL OR d.refresh_jti = $4)
+       RETURNING id`,
+      [claims.did, claims.sub, next, claims.jti]
+    );
+    if (rotated.length) return { success: true, ...mintTokens(user, claims.did, next) };
+  }
+  return signedOut("Could not refresh this session. Sign in again.");
+}
+async function revokeDevice(deviceId, userId) {
+  await query("UPDATE public.devices SET revoked = TRUE, last_seen_at = NOW() WHERE id = $1 AND user_id = $2", [deviceId, userId]);
+}
+async function endOwnSession(deviceId, userId) {
+  await query(
+    `INSERT INTO public.devices (id, user_id, device_name, platform, client_version, revoked)
+     VALUES ($1, $2, 'unknown', 'extension', 'unknown', TRUE)
+     ON CONFLICT (id) DO UPDATE SET revoked = TRUE, last_seen_at = NOW() WHERE public.devices.user_id = EXCLUDED.user_id`,
+    [deviceId, userId]
+  );
+}
+
+// src/realtime.ts
+function project() {
+  if (process.env.DISABLE_REALTIME || process.env.DISABLE_DB_CLOUD) return null;
+  const url2 = (process.env.SUPABASE_URL || process.env.PUBLIC_SUPABASE_URL || "").replace(/\/$/, "");
+  const key = process.env.SUPABASE_ANON_KEY || process.env.PUBLIC_SUPABASE_ANON_KEY || "";
+  return url2 && key ? { url: url2, key } : null;
+}
+var topicFor = (userId) => `kc-${hmacHex2(`realtime:${userId}`).slice(0, 40)}`;
+function realtimeFor(userId) {
+  const p = project();
+  if (!p) return null;
+  return { url: `${p.url.replace(/^http/, "ws")}/realtime/v1/websocket?apikey=${encodeURIComponent(p.key)}&vsn=1.0.0`, topic: topicFor(userId) };
+}
+async function pingUsers(userIds, from) {
+  const p = project();
+  const messages = [...new Set(userIds)].map((id) => ({ topic: topicFor(id), event: "changed", payload: { from }, private: false }));
+  if (!p || messages.length === 0) return;
+  try {
+    const res = await fetch(`${p.url}/realtime/v1/api/broadcast`, {
+      method: "POST",
+      headers: { apikey: p.key, "Content-Type": "application/json" },
+      body: JSON.stringify({ messages }),
+      signal: AbortSignal.timeout(2e3)
+    });
+    if (!res.ok) console.warn(`[KuraCode API] realtime ping refused: HTTP ${res.status}`);
+  } catch (err4) {
+    console.warn("[KuraCode API] realtime ping failed:", err4?.message);
+  }
+}
+
+// src/workspaces.ts
+init_db();
+var INVITE_GROUPS = 3;
+var INVITE_ROLES = /* @__PURE__ */ new Set(["admin", "editor", "viewer"]);
+var USABLE_INVITE = "i.revoked_at IS NULL AND i.expires_at > NOW() AND i.use_count < i.max_uses AND w.deleted_at IS NULL";
+var INVITE_GONE = "This invite has expired, was revoked, or never existed. Ask for a new one.";
+var isShared = (a) => a.memberCount > 1;
+var canEdit = (a) => a.role !== "viewer";
+var canManage = (a) => a.role === "owner" || a.role === "admin";
+async function listAccess(userId) {
+  const rows = await query(
+    `SELECT w.id, w.owner_id AS "ownerId", w.is_personal AS "isPersonal", w.deleted_at IS NOT NULL AS deleted,
+            CASE WHEN w.owner_id = $1 THEN 'owner' ELSE me.role END AS role,
+            (SELECT count(*) FROM public.workspace_members m
+              WHERE m.workspace_id = w.id AND m.left_at IS NULL AND m.user_id <> w.owner_id) AS others
+     FROM public.workspaces w
+     LEFT JOIN public.workspace_members me ON me.workspace_id = w.id AND me.user_id = $1 AND me.left_at IS NULL
+     WHERE w.owner_id = $1 OR (me.user_id IS NOT NULL AND w.is_personal = FALSE)`,
+    [userId]
+  );
+  return rows.map(({ others, ...w }) => ({ ...w, memberCount: Number(others) + 1 }));
+}
+async function access(userId, workspaceId) {
+  const found = (await listAccess(userId)).find((a) => a.id === workspaceId && !a.deleted);
+  if (!found) throw new HttpError(404, "Workspace not found.", "not_found");
+  return found;
+}
+async function manage(userId, workspaceId) {
+  const a = await access(userId, workspaceId);
+  if (!canManage(a)) throw new HttpError(403, "Only the owner and admins can do that.", "forbidden");
+  return a;
+}
+async function memberIds(workspaceIds) {
+  if (workspaceIds.length === 0) return [];
+  const rows = await query(
+    `SELECT owner_id AS id FROM public.workspaces WHERE id = ANY($1::text[])
+     UNION SELECT user_id FROM public.workspace_members WHERE workspace_id = ANY($1::text[]) AND left_at IS NULL`,
+    [workspaceIds]
+  );
+  return rows.map((r2) => r2.id);
+}
+async function touch(workspaceId, alsoTell = []) {
+  await query("UPDATE public.workspaces SET rev = nextval('public.kuracode_sync_rev') WHERE id = $1", [workspaceId]);
+  await pingUsers([...await memberIds([workspaceId]), ...alsoTell], null);
+}
+var INVITE_COLUMNS = `code, role, use_count, max_uses, ${epochMs("expires_at")} AS "expiresAt"`;
+var toInvite = (r2) => ({
+  code: r2.code,
+  url: getAppUrls().joinUrl(r2.code),
+  role: r2.role,
+  expiresAt: Number(r2.expiresAt),
+  uses: Number(r2.use_count),
+  maxUses: Number(r2.max_uses)
+});
+async function listMembers(user, workspaceId) {
+  const a = await access(user.id, workspaceId);
+  const rows = await query(
+    `SELECT w.owner_id AS "userId", 'owner' AS role, coalesce(m.name, '') AS name, coalesce(m.email, '') AS email, ${epochMs("w.created_at")} AS "joinedAt"
+       FROM public.workspaces w LEFT JOIN public.workspace_members m ON m.workspace_id = w.id AND m.user_id = w.owner_id WHERE w.id = $1
+     UNION ALL
+     SELECT m.user_id, m.role, coalesce(m.name, ''), coalesce(m.email, ''), ${epochMs("m.created_at")}
+       FROM public.workspace_members m WHERE m.workspace_id = $1 AND m.left_at IS NULL AND m.user_id <> $2`,
+    [workspaceId, a.ownerId]
+  );
+  const members2 = rows.map((m) => {
+    const you = m.userId === user.id;
+    return { ...m, joinedAt: Number(m.joinedAt), you, name: m.name || you && user.name || m.email || "Member", email: m.email || (you ? user.email : "") };
+  }).sort((x, y) => Number(y.role === "owner") - Number(x.role === "owner") || x.joinedAt - y.joinedAt);
+  const invites = canManage(a) ? await query(
+    `SELECT ${INVITE_COLUMNS} FROM public.invitations
+         WHERE workspace_id = $1 AND revoked_at IS NULL AND expires_at > NOW() AND use_count < max_uses ORDER BY created_at DESC`,
+    [workspaceId]
+  ) : [];
+  return { role: a.role, members: members2, invites: invites.map(toInvite) };
+}
+async function createInvite(user, workspaceId, body) {
+  const role = body?.role ?? "editor";
+  if (!INVITE_ROLES.has(role)) throw new HttpError(400, "role must be admin, editor or viewer.");
+  const a = await manage(user.id, workspaceId);
+  if (a.isPersonal) throw new HttpError(400, "Your personal space is only for you. Create a workspace to share.", "personal_workspace");
+  await query(
+    `INSERT INTO public.workspace_members (workspace_id, user_id, role, name, email) VALUES ($1, $2, $3, $4, $5)
+     ON CONFLICT (workspace_id, user_id) DO UPDATE SET name = EXCLUDED.name, email = EXCLUDED.email`,
+    [workspaceId, user.id, a.role, user.name, user.email]
+  );
+  const [row] = await query(
+    `INSERT INTO public.invitations (workspace_id, code, role, expires_at, created_by, inviter_name)
+     VALUES ($1, $2, $3, NOW() + INTERVAL '7 days', $4, $5) RETURNING ${INVITE_COLUMNS}`,
+    [workspaceId, randomCode(INVITE_GROUPS), role, user.id, user.name]
+  );
+  return toInvite(row);
+}
+async function findInvite(code) {
+  const [row] = await query(
+    `SELECT i.code, i.role, coalesce(i.inviter_name, 'A teammate') AS "inviterName", ${epochMs("i.expires_at")} AS "expiresAt",
+            w.id AS "workspaceId", w.name AS "workspaceName"
+     FROM public.invitations i JOIN public.workspaces w ON w.id = i.workspace_id WHERE i.code = $1 AND ${USABLE_INVITE}`,
+    [normalizeCode(code, INVITE_GROUPS)]
+  );
+  if (!row) throw new HttpError(404, INVITE_GONE, "not_found");
+  return row;
+}
+async function previewInvite(code) {
+  const { workspaceName, inviterName, role, expiresAt } = await findInvite(code);
+  return { workspaceName, inviterName, role, expiresAt: Number(expiresAt) };
+}
+async function acceptInvite(user, code) {
+  const { code: canonical, role, workspaceId, workspaceName } = await findInvite(code);
+  const mine = (await listAccess(user.id)).find((a) => a.id === workspaceId);
+  if (mine) return { workspaceId, workspaceName, role: mine.role };
+  const claimed = await query(
+    `UPDATE public.invitations i SET use_count = use_count + 1, claimed_at = NOW()
+     WHERE i.code = $1 AND i.revoked_at IS NULL AND i.expires_at > NOW() AND i.use_count < i.max_uses
+       AND (SELECT count(*) FROM public.workspace_members m WHERE m.workspace_id = i.workspace_id AND m.left_at IS NULL) < $2
+     RETURNING i.code`,
+    [canonical, PRO_LIMITS.membersPerWorkspace]
+  );
+  if (claimed.length === 0) throw new HttpError(409, `This workspace is full (${PRO_LIMITS.membersPerWorkspace} people).`, "limit_reached");
+  await query(
+    `INSERT INTO public.workspace_members (workspace_id, user_id, role, name, email) VALUES ($1, $2, $3, $4, $5)
+     ON CONFLICT (workspace_id, user_id) DO UPDATE SET role = EXCLUDED.role, name = EXCLUDED.name, email = EXCLUDED.email, left_at = NULL, created_at = NOW()`,
+    [workspaceId, user.id, role, user.name, user.email]
+  );
+  await touch(workspaceId);
+  return { workspaceId, workspaceName, role };
+}
+async function revokeInvite(userId, code) {
+  const canonical = normalizeCode(code, INVITE_GROUPS);
+  const [row] = await query("SELECT workspace_id FROM public.invitations WHERE code = $1", [canonical]);
+  if (!row) throw new HttpError(404, "Invite not found.", "not_found");
+  await manage(userId, row.workspace_id);
+  await query("UPDATE public.invitations SET revoked_at = NOW() WHERE code = $1", [canonical]);
+}
+async function changeRole(userId, workspaceId, memberId, body) {
+  if (!INVITE_ROLES.has(body?.role)) throw new HttpError(400, "role must be admin, editor or viewer.");
+  const a = await manage(userId, workspaceId);
+  if (memberId === a.ownerId) throw new HttpError(403, "The owner's role can't be changed.", "forbidden");
+  const rows = await query(
+    "UPDATE public.workspace_members SET role = $3 WHERE workspace_id = $1 AND user_id = $2 AND left_at IS NULL RETURNING id",
+    [workspaceId, memberId, body.role]
+  );
+  if (rows.length === 0) throw new HttpError(404, "Member not found.", "not_found");
+  await touch(workspaceId);
+}
+async function removeMember(userId, workspaceId, memberId) {
+  const a = memberId === userId ? await access(userId, workspaceId) : await manage(userId, workspaceId);
+  if (memberId === a.ownerId) throw new HttpError(403, "The owner can't leave. Delete the workspace instead.", "forbidden");
+  await query("UPDATE public.workspace_members SET left_at = NOW() WHERE workspace_id = $1 AND user_id = $2 AND left_at IS NULL", [workspaceId, memberId]);
+  await touch(workspaceId, [memberId]);
+}
+
+// src/account.ts
+async function getUsage(userId) {
+  const [row] = await query(
+    `SELECT count(*) AS snippets, coalesce(sum(pg_column_size(code) + coalesce(pg_column_size(raw), 0)), 0) AS bytes
+     FROM public.snippets WHERE user_id = $1 AND purged_at IS NULL`,
+    [userId]
+  );
+  return { snippets: Number(row.snippets), bytes: Number(row.bytes) };
+}
+async function getAccount(user, deviceId) {
+  const [entitlements, usage, devices] = await Promise.all([
+    getEntitlements(user.id),
+    getUsage(user.id),
+    query(
+      `SELECT id, device_name AS name, platform, ${epochMs("last_seen_at")} AS "lastSeenAt", ${epochMs("created_at")} AS "createdAt"
+       FROM public.devices WHERE user_id = $1 AND revoked = FALSE AND last_seen_at > NOW() - INTERVAL '30 days' ORDER BY last_seen_at DESC`,
+      [user.id]
+    )
+  ]);
+  return {
+    user,
+    entitlements,
+    usage,
+    upgradeUrl: upgradeUrl(),
+    devices: devices.map((d) => ({ ...d, lastSeenAt: num(d.lastSeenAt), createdAt: num(d.createdAt), current: d.id === deviceId }))
+  };
+}
+async function deleteAccount(user, body) {
+  if (!user.email || String(body?.confirm ?? "").trim().toLowerCase() !== user.email.toLowerCase()) {
+    throw new HttpError(400, "Type your account's email address to confirm.", "confirmation_required");
+  }
+  const everyoneAffected = await memberIds((await listAccess(user.id)).map((a) => a.id));
+  await query("SELECT public.erase_account($1)", [user.id]);
+  await pingUsers(everyoneAffected, null);
+  return { success: true, signInRemoved: await removeSignIn(user.id) };
+}
+async function removeSignIn(userId) {
+  const url2 = (process.env.SUPABASE_URL || process.env.PUBLIC_SUPABASE_URL || "").replace(/\/$/, "");
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url2 || !key) return false;
+  const res = await fetch(`${url2}/auth/v1/admin/users/${encodeURIComponent(userId)}`, {
+    method: "DELETE",
+    headers: { apikey: key, Authorization: `Bearer ${key}` },
+    signal: AbortSignal.timeout(5e3)
+  }).catch(() => null);
+  return Boolean(res?.ok);
+}
+async function runMaintenance() {
+  const [beat] = await query(
+    `UPDATE public.keepalive_heartbeat SET last_beat_at = NOW(), beat_count = beat_count + 1, source = 'api'
+     WHERE id = 1 AND last_beat_at < NOW() - INTERVAL '1 hour' RETURNING beat_count, ${epochMs("last_beat_at")} AS at`
+  );
+  if (beat) {
+    await query("DELETE FROM public.device_auth_sessions WHERE expires_at < NOW() - INTERVAL '1 day'");
+    await query("DELETE FROM public.shares WHERE coalesce(revoked_at, expires_at) < NOW() - INTERVAL '30 days'");
+    await query("DELETE FROM public.invitations WHERE coalesce(revoked_at, expires_at) < NOW() - INTERVAL '30 days'");
+    await query("DELETE FROM public.devices WHERE last_seen_at < NOW() - INTERVAL '60 days'");
+    return { ran: true, beats: Number(beat.beat_count), lastRunAt: Number(beat.at) };
+  }
+  const [last] = await query(`SELECT beat_count, ${epochMs("last_beat_at")} AS at FROM public.keepalive_heartbeat WHERE id = 1`);
+  return { ran: false, beats: Number(last?.beat_count ?? 0), lastRunAt: Number(last?.at ?? 0) };
+}
+
+// src/server.ts
+init_db();
+await init_migrate();
+
+// src/ratelimit.ts
+import { createHash as createHash2 } from "node:crypto";
+var memory = new MemoryRateLimiter();
+var redis;
+function shared() {
+  if (redis === void 0) {
+    const url2 = process.env.UPSTASH_REDIS_REST_URL;
+    const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+    redis = url2 && token && !process.env.DISABLE_RATELIMIT_REDIS ? new UpstashRedisAdapter({ url: url2, token }) : null;
+  }
+  return redis;
+}
+function clientKey(req) {
+  const ip = String(req.headers["x-real-ip"] || req.socket?.remoteAddress || "unknown");
+  return createHash2("sha256").update(`kuracode:${ip}`).digest("hex").slice(0, 20);
+}
+async function rateLimit(req, name, max, windowSeconds) {
+  const key = `${name}:${clientKey(req)}`;
+  const store = shared();
+  const result = store && await store.limit(key, max, windowSeconds).catch(() => null) || await memory.limit(key, max, windowSeconds);
+  if (!result.success) {
+    throw new HttpError(429, "Too many attempts. Wait a moment, then try again.", "rate_limited", Math.max(1, Math.ceil(result.resetMs / 1e3)));
+  }
+}
 
 // src/sentry.ts
 import * as Sentry from "@sentry/node";
@@ -28436,343 +29760,72 @@ async function triggerSentryTestVerification() {
   return { eventId, spanName: "My First Test Span" };
 }
 
-// src/device-auth.ts
-import { randomBytes as randomBytes2, createHash, createHmac, timingSafeEqual } from "node:crypto";
-
-// ../../node_modules/.pnpm/pg@8.23.1/node_modules/pg/esm/index.mjs
-var import_lib = __toESM(require_lib2(), 1);
-var Client2 = import_lib.default.Client;
-var Pool = import_lib.default.Pool;
-var Connection = import_lib.default.Connection;
-var types = import_lib.default.types;
-var Query = import_lib.default.Query;
-var DatabaseError = import_lib.default.DatabaseError;
-var escapeIdentifier = import_lib.default.escapeIdentifier;
-var escapeLiteral = import_lib.default.escapeLiteral;
-var Result = import_lib.default.Result;
-var TypeOverrides = import_lib.default.TypeOverrides;
-var defaults = import_lib.default.defaults;
-var esm_default = import_lib.default;
-
-// src/db.ts
-var pool = null;
-function getDatabaseUrl() {
-  if (process.env.DATABASE_URL) {
-    return process.env.DATABASE_URL.trim().replace(/^["']|["']$/g, "");
+// src/shares.ts
+init_db();
+var ID_GROUPS = 3;
+var EXPIRY_DAYS = /* @__PURE__ */ new Set([1, 7, 30]);
+var LIVE = "revoked_at IS NULL AND (expires_at IS NULL OR expires_at > NOW())";
+var COLUMNS = `id, title, language, views, ${epochMs("created_at")} AS "createdAt", ${epochMs("expires_at")} AS "expiresAt"`;
+var toShare = (r2) => ({
+  id: r2.id,
+  url: getAppUrls().shareUrl(r2.id),
+  title: r2.title,
+  language: r2.language,
+  createdAt: Number(r2.createdAt),
+  expiresAt: num(r2.expiresAt),
+  views: Number(r2.views)
+});
+async function createShare(userId, body) {
+  const snippet = toSharedSnippet(body?.snippet);
+  if (!snippet) throw new HttpError(400, "There is no code to share.");
+  const days = body?.expiresInDays ?? null;
+  if (days !== null && !EXPIRY_DAYS.has(days)) throw new HttpError(400, "expiresInDays must be 1, 7, 30 or null.");
+  const [{ count }] = await query(`SELECT count(*) AS count FROM public.shares WHERE user_id = $1 AND ${LIVE}`, [userId]);
+  if (Number(count) >= PRO_LIMITS.activeShares) {
+    throw new HttpError(409, `You have ${PRO_LIMITS.activeShares} active links. Revoke one to create another.`, "limit_reached");
   }
-  const password = process.env.SUPABASE_DB_PASSWORD?.trim();
-  if (!password) return null;
-  const projectRef = process.env.SUPABASE_PROJECT_REF?.trim() || "iirewsgozaaznncczqba";
-  const poolerHost = process.env.SUPABASE_POOLER_HOST?.trim() || "aws-0-ap-southeast-1.pooler.supabase.com";
-  return `postgresql://postgres.${projectRef}:${encodeURIComponent(password)}@${poolerHost}:6543/postgres`;
-}
-function getPool() {
-  if (pool) return pool;
-  const connectionString = getDatabaseUrl();
-  if (!connectionString) return null;
-  const isLocal = /@(localhost|127\.0\.0\.1)[:/]/.test(connectionString);
-  pool = new esm_default.Pool({
-    connectionString,
-    max: 3,
-    idleTimeoutMillis: 1e4,
-    connectionTimeoutMillis: 4e3,
-    // ponytail: Supabase's pooler cert chain isn't in Node's default CA store; pin
-    // the Supabase root CA via DATABASE_CA_CERT to get full verification.
-    ssl: isLocal ? false : process.env.DATABASE_CA_CERT ? { ca: process.env.DATABASE_CA_CERT } : { rejectUnauthorized: false }
-  });
-  pool.on("error", (err4) => console.warn("[KuraCode DB] pool error:", err4.message));
-  return pool;
-}
-var DbConfigError = class extends Error {
-};
-function hasDb() {
-  if (getPool()) return true;
-  if (process.env.NODE_ENV === "production" || process.env.VERCEL_ENV === "production") {
-    throw new DbConfigError("No database configured: set DATABASE_URL (or SUPABASE_DB_PASSWORD)");
-  }
-  return false;
-}
-async function query(sql, params = []) {
-  const p = getPool();
-  if (!p) throw new Error("Database is not configured");
-  const res = await p.query(sql, params);
-  return res.rows;
-}
-
-// src/device-auth.ts
-var AuthConfigError = class extends Error {
-};
-var InvalidRequestError = class extends Error {
-};
-var ACCESS_TTL_MS = 60 * 60 * 1e3;
-var REFRESH_TTL_MS = 30 * 86400 * 1e3;
-var DEVICE_CODE_TTL_MS = 10 * 60 * 1e3;
-var RETRY_WINDOW_MS = 3e4;
-var MAX_VERIFIER_FAILURES = 5;
-var CODE_ALPHABET = "BCDFGHJKMNPQRSTVWXYZ23456789";
-var FREE_ENTITLEMENTS = {
-  plan: "free",
-  maxSyncedSnippets: PLAN_LIMITS.free.maxSyncedSnippets,
-  cloudSync: true
-};
-function isProduction() {
-  return process.env.NODE_ENV === "production" || process.env.VERCEL_ENV === "production";
-}
-function jwtSecret() {
-  const secret = process.env.JWT_SECRET?.trim();
-  if (secret && secret.length >= 32) return secret;
-  if (isProduction()) {
-    throw new AuthConfigError("JWT_SECRET (min 32 chars) is not configured");
-  }
-  return "kuracode-local-development-only-jwt-secret";
-}
-var b64url = (buf) => buf.toString("base64url");
-var sha256 = (s) => createHash("sha256").update(s).digest();
-function signJwt(claims) {
-  const header = b64url(Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })));
-  const payload = b64url(Buffer.from(JSON.stringify(claims)));
-  const sig = b64url(createHmac("sha256", jwtSecret()).update(`${header}.${payload}`).digest());
-  return `${header}.${payload}.${sig}`;
-}
-function verifyJwt(token) {
-  const parts = token.split(".");
-  if (parts.length !== 3) return null;
-  const [header, payload, sig] = parts;
-  const expected = createHmac("sha256", jwtSecret()).update(`${header}.${payload}`).digest();
-  const given = Buffer.from(sig, "base64url");
-  if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null;
-  try {
-    const claims = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
-    if (typeof claims.exp !== "number" || claims.exp * 1e3 <= Date.now()) return null;
-    if (typeof claims.sub !== "string" || !claims.sub) return null;
-    return claims;
-  } catch {
-    return null;
-  }
-}
-function mintTokens(user, deviceId) {
-  const now = Date.now();
-  const base = { sub: user.id, email: user.email, name: user.name, provider: user.provider, did: deviceId };
-  const expiresAt = now + ACCESS_TTL_MS;
-  return {
-    accessToken: `kura_at_${signJwt({ ...base, typ: "access", iat: Math.floor(now / 1e3), exp: Math.floor(expiresAt / 1e3) })}`,
-    refreshToken: `kura_rt_${signJwt({ ...base, typ: "refresh", jti: b64url(randomBytes2(12)), iat: Math.floor(now / 1e3), exp: Math.floor((now + REFRESH_TTL_MS) / 1e3) })}`,
-    expiresAt
-  };
-}
-function userFromClaims(c) {
-  const email3 = typeof c.email === "string" ? c.email : "";
-  return { id: c.sub, email: email3, name: c.name || email3.split("@")[0] || "User", provider: c.provider || "oauth" };
-}
-var supabaseCache = /* @__PURE__ */ new Map();
-async function verifySupabaseToken(token) {
-  const url2 = (process.env.SUPABASE_URL || process.env.PUBLIC_SUPABASE_URL || "").replace(/\/$/, "");
-  const apiKey = process.env.SUPABASE_ANON_KEY || process.env.PUBLIC_SUPABASE_ANON_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url2 || !apiKey) return null;
-  const key = sha256(token).toString("hex");
-  const hit = supabaseCache.get(key);
-  if (hit && hit.until > Date.now()) return hit.user;
-  const res = await fetch(`${url2}/auth/v1/user`, {
-    headers: { apikey: apiKey, Authorization: `Bearer ${token}` },
-    signal: AbortSignal.timeout(4e3)
-  }).catch(() => null);
-  if (!res?.ok) return null;
-  const u = await res.json().catch(() => null);
-  if (!u?.id) return null;
-  const email3 = u.email || "";
-  const user = {
-    id: String(u.id),
-    email: email3,
-    name: u.user_metadata?.full_name || u.user_metadata?.name || email3.split("@")[0] || "User",
-    provider: u.app_metadata?.provider || "oauth"
-  };
-  let exp = Date.now() + 5 * 6e4;
-  try {
-    const claims = JSON.parse(Buffer.from(token.split(".")[1] ?? "", "base64url").toString("utf8"));
-    if (typeof claims.exp === "number") exp = Math.min(exp, claims.exp * 1e3);
-  } catch {
-  }
-  if (supabaseCache.size > 1e3) supabaseCache.clear();
-  supabaseCache.set(key, { user, until: exp });
-  return user;
-}
-async function authenticate(token) {
-  if (!token) return { valid: false, error: "Missing bearer token" };
-  if (token.startsWith("kura_rt_")) return { valid: false, error: "Refresh token used as access token" };
-  if (token.startsWith("kura_at_")) {
-    const claims = verifyJwt(token.slice(8));
-    if (!claims || claims.typ && claims.typ !== "access") return { valid: false, error: "Invalid or expired token" };
-    return { valid: true, user: userFromClaims(claims), deviceId: claims.did || claims.deviceId || "extension" };
-  }
-  const user = await verifySupabaseToken(token);
-  return user ? { valid: true, user, deviceId: "web" } : { valid: false, error: "Invalid or expired token" };
-}
-var memSessions = /* @__PURE__ */ new Map();
-async function saveSession(s) {
-  if (!hasDb()) {
-    memSessions.set(s.id, s);
-    return;
-  }
-  await query(
-    `INSERT INTO public.device_auth_sessions (id, user_code, data, expires_at)
-     VALUES ($1, $2, $3, to_timestamp($4 / 1000.0))
-     ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data`,
-    [s.id, s.userCode, JSON.stringify(s), s.expiresAt]
+  const [row] = await query(
+    `INSERT INTO public.shares (id, user_id, title, code, language, source_url, expires_at)
+     VALUES ($1, $2, $3, $4, $5, $6, NOW() + $7::int * INTERVAL '1 day') RETURNING ${COLUMNS}`,
+    [randomCode(ID_GROUPS), userId, snippet.title, snippet.code, snippet.language, snippet.sourceUrl, days]
   );
+  return toShare(row);
 }
-async function loadSession(by, value) {
-  if (!hasDb()) {
-    for (const s of memSessions.values()) {
-      if ((by === "id" ? s.id : s.userCode) === value) return s;
-    }
-    return null;
-  }
-  const rows = await query(
-    `SELECT data FROM public.device_auth_sessions WHERE ${by === "id" ? "id" : "user_code"} = $1`,
-    [value]
+async function listShares(userId) {
+  const rows = await query(`SELECT ${COLUMNS} FROM public.shares WHERE user_id = $1 AND ${LIVE} ORDER BY created_at DESC`, [userId]);
+  return { shares: rows.map(toShare) };
+}
+async function openShare(id) {
+  const [row] = await query(
+    `UPDATE public.shares SET views = views + 1 WHERE id = $1 AND ${LIVE}
+     RETURNING title, code, language, source_url, ${epochMs("expires_at")} AS "expiresAt"`,
+    [normalizeCode(id, ID_GROUPS)]
   );
-  return rows[0]?.data ?? null;
+  if (!row) throw new HttpError(404, "This link has expired, was revoked, or never existed.", "not_found");
+  return { snippet: { title: row.title, code: row.code, language: row.language, sourceUrl: row.source_url }, expiresAt: num(row.expiresAt) };
 }
-async function purgeExpiredSessions() {
-  const cutoff = Date.now() - RETRY_WINDOW_MS;
-  if (!hasDb()) {
-    for (const [id, s] of memSessions) if (s.expiresAt < cutoff) memSessions.delete(id);
-    return;
-  }
-  await query(`DELETE FROM public.device_auth_sessions WHERE expires_at < to_timestamp($1 / 1000.0)`, [cutoff]);
-}
-function generateUserCode() {
-  const bytes = randomBytes2(8);
-  let code = "";
-  for (const b of bytes) code += CODE_ALPHABET[b % CODE_ALPHABET.length];
-  return `${code.slice(0, 4)}-${code.slice(4)}`;
-}
-var normalizeCode = (c) => typeof c === "string" ? c.trim().toUpperCase() : "";
-async function createDeviceSession(codeChallenge, clientName) {
-  if (typeof codeChallenge !== "string" || !/^[A-Za-z0-9_-]{43,128}$/.test(codeChallenge)) {
-    throw new InvalidRequestError("Invalid PKCE code_challenge (expected S256 base64url)");
-  }
-  await purgeExpiredSessions();
-  const id = randomBytes2(24).toString("hex");
-  const session = {
-    id,
-    userCode: generateUserCode(),
-    codeChallenge,
-    clientName: typeof clientName === "string" && clientName.trim() ? clientName.trim().slice(0, 80) : "KuraCode Extension",
-    status: "pending",
-    expiresAt: Date.now() + DEVICE_CODE_TTL_MS,
-    failedAttempts: 0,
-    deviceId: `dev_${randomBytes2(8).toString("hex")}`
-  };
-  await saveSession(session);
-  return { deviceSessionId: id, userCode: session.userCode, expiresIn: DEVICE_CODE_TTL_MS / 1e3, interval: 3 };
-}
-async function inspectDeviceSession(userCode) {
-  const code = normalizeCode(userCode);
-  const s = code ? await loadSession("user_code", code) : null;
-  if (!s) return { valid: false, userCode: code, expired: false, status: "not_found" };
-  const expired = s.expiresAt <= Date.now();
-  return {
-    valid: !expired && s.status === "pending",
-    userCode: code,
-    clientName: s.clientName,
-    expired,
-    status: expired ? "expired" : s.status
-  };
-}
-async function decideDeviceSession(userCode, approve, user) {
-  const s = await loadSession("user_code", normalizeCode(userCode));
-  if (!s) return { success: false, status: "not_found", error: "Code not found. Start sign-in again from the extension." };
-  if (s.expiresAt <= Date.now()) return { success: false, status: "expired", error: "This code has expired." };
-  if (s.status !== "pending") return { success: false, status: s.status, error: `This code was already ${s.status}.` };
-  s.status = approve ? "approved" : "denied";
-  if (approve) s.user = user;
-  await saveSession(s);
-  return { success: true, status: s.status };
-}
-async function exchangeDeviceSession(deviceSessionId, codeVerifier, isRetry) {
-  const s = typeof deviceSessionId === "string" ? await loadSession("id", deviceSessionId) : null;
-  if (!s) return { status: "invalid_grant", error: "Unknown device session" };
-  if (s.failedAttempts >= MAX_VERIFIER_FAILURES) return { status: "rate_limited", error: "Too many failed attempts" };
-  const challenge = b64url(sha256(typeof codeVerifier === "string" ? codeVerifier : ""));
-  const ok4 = challenge.length === s.codeChallenge.length && timingSafeEqual(Buffer.from(challenge), Buffer.from(s.codeChallenge));
-  if (s.status === "consumed") {
-    const inWindow = isRetry && s.redeemedAt && Date.now() - s.redeemedAt < RETRY_WINDOW_MS;
-    if (!inWindow || !ok4 || !s.user) return { status: "invalid_grant", error: "Code already redeemed" };
-  } else {
-    if (s.expiresAt <= Date.now()) return { status: "expired", error: "Device code expired" };
-    if (s.status === "pending") return { status: "pending", error: "authorization_pending" };
-    if (s.status === "denied") return { status: "denied", error: "access_denied" };
-    if (!ok4 || !s.user) {
-      s.failedAttempts += 1;
-      await saveSession(s);
-      return { status: "invalid_grant", error: "PKCE verification failed" };
-    }
-    s.status = "consumed";
-    s.redeemedAt = Date.now();
-    await saveSession(s);
-    await registerDevice(s.deviceId, s.user.id, s.clientName);
-  }
-  return {
-    status: "success",
-    session: { ...mintTokens(s.user, s.deviceId), deviceId: s.deviceId, user: s.user, entitlements: FREE_ENTITLEMENTS }
-  };
-}
-var memRevoked = /* @__PURE__ */ new Set();
-async function registerDevice(deviceId, userId, clientName) {
-  if (!hasDb()) return;
-  await query(
-    `INSERT INTO public.devices (id, user_id, device_name, platform, client_version)
-     VALUES ($1, $2, $3, 'extension', 'unknown')
-     ON CONFLICT (id) DO UPDATE SET last_seen_at = NOW()`,
-    [deviceId, userId, clientName]
-  );
-}
-async function isDeviceRevoked(deviceId, userId) {
-  if (!hasDb()) return memRevoked.has(deviceId);
-  const rows = await query(
-    `SELECT revoked FROM public.devices WHERE id = $1 AND user_id = $2`,
-    [deviceId, userId]
-  );
-  return rows[0]?.revoked === true;
-}
-async function refreshSession(refreshToken) {
-  if (typeof refreshToken !== "string" || !refreshToken.startsWith("kura_rt_")) {
-    return { success: false, error: "Invalid refresh token" };
-  }
-  const claims = verifyJwt(refreshToken.slice(8));
-  if (!claims || claims.typ !== "refresh" || !claims.did) return { success: false, error: "Invalid or expired refresh token" };
-  if (await isDeviceRevoked(claims.did, claims.sub)) return { success: false, error: "Device was signed out" };
-  return { success: true, ...mintTokens(userFromClaims(claims), claims.did) };
-}
-async function revokeDevice(deviceId, userId) {
-  if (!hasDb()) {
-    memRevoked.add(deviceId);
-    return;
-  }
-  await query(
-    `INSERT INTO public.devices (id, user_id, device_name, platform, client_version, revoked)
-     VALUES ($1, $2, 'unknown', 'extension', 'unknown', TRUE)
-     ON CONFLICT (id) DO UPDATE SET revoked = TRUE WHERE public.devices.user_id = EXCLUDED.user_id`,
-    [deviceId, userId]
-  );
+async function revokeShare(userId, id) {
+  await query("UPDATE public.shares SET revoked_at = NOW() WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL", [normalizeCode(id, ID_GROUPS), userId]);
 }
 
 // src/sync.ts
+import { createHash as createHash3 } from "node:crypto";
+init_db();
 var SYNC_LIMITS = {
   batch: 500,
   pullPage: 500,
   code: 256 * 1024,
+  note: 1e4,
   title: 300,
   tags: 30,
   tag: 48,
   text: 2048
 };
-var ORIGINS = /* @__PURE__ */ new Set(["selection", "code_block", "paste", "import", "desktop_hotkey", "shared_import"]);
+var ORIGINS = new Set(SNIPPET_ORIGINS);
 var LEGACY_PERSONAL_IDS = /* @__PURE__ */ new Set(["ws_personal", "ws-personal", "personal"]);
 var ID_RE = /^[\w.:-]{1,128}$/;
 var MAX_CLOCK_SKEW_MS = 6e4;
-var str = (v, max) => typeof v === "string" ? v.slice(0, max) : "";
+var optional2 = (v, max) => typeof v === "string" ? v.slice(0, max) : null;
 var ms = (v) => {
   const n = typeof v === "string" && /^\d+$/.test(v) ? Number(v) : typeof v === "number" ? v : NaN;
   if (Number.isFinite(n) && n > 0) return Math.round(n);
@@ -28788,6 +29841,7 @@ function cleanSnippet(x, personalWsId, knownWs) {
   const purged = x.purged === true;
   const code = purged ? "" : str(x.code, Infinity);
   if (code.length > SYNC_LIMITS.code) return { id: x.id, reason: "code_too_large" };
+  const raw = purged ? "" : optional2(x.raw, SYNC_LIMITS.code);
   const createdAt = ms(x.createdAt) ?? Date.now();
   const wsRaw = typeof x.workspaceId === "string" ? x.workspaceId : "";
   const context = x.context && typeof x.context === "object" ? x.context : {};
@@ -28796,7 +29850,9 @@ function cleanSnippet(x, personalWsId, knownWs) {
     workspaceId: wsRaw && knownWs.has(wsRaw) && !LEGACY_PERSONAL_IDS.has(wsRaw) ? wsRaw : personalWsId,
     title: purged ? "" : str(x.title, SYNC_LIMITS.title) || "Untitled",
     code,
-    raw: purged ? "" : str(x.raw, SYNC_LIMITS.code) || code,
+    raw: raw === code ? "" : raw,
+    note: purged ? "" : optional2(x.note, SYNC_LIMITS.note),
+    heading: purged ? "" : optional2(x.heading ?? context.heading, 500),
     language: str(x.language, 40) || "plaintext",
     tags: purged || !Array.isArray(x.tags) ? [] : [...new Set(x.tags.filter((t) => typeof t === "string" && t.trim()).map((t) => t.trim().slice(0, SYNC_LIMITS.tag)))].slice(0, SYNC_LIMITS.tags),
     domain: purged ? "" : str(x.domain ?? context.domain, 255),
@@ -28804,22 +29860,20 @@ function cleanSnippet(x, personalWsId, knownWs) {
     pageTitle: purged ? "" : str(x.pageTitle ?? context.pageTitle, 500),
     pinned: !purged && Boolean(x.pinned),
     origin: ORIGINS.has(x.origin) ? x.origin : "paste",
-    contentHash: purged ? "" : str(x.contentHash, 80),
+    contentHash: purged ? "" : str(x.contentHash, 80) || computeContentHash(code),
     deletedAt: purged ? ms(x.deletedAt) ?? Date.now() : ms(x.deletedAt),
     purged,
     createdAt,
     updatedAt: clock(x.updatedAt, createdAt)
   };
 }
-function cleanWorkspace(x, userId) {
+function cleanWorkspace(x) {
   if (!x || typeof x !== "object" || typeof x.id !== "string" || !ID_RE.test(x.id)) return null;
   if (x.isPersonal || LEGACY_PERSONAL_IDS.has(x.id) || x.id.startsWith("ws_personal")) return null;
   const createdAt = ms(x.createdAt) ?? Date.now();
   return {
     id: x.id,
     name: str(x.name, 120).trim() || "Untitled workspace",
-    ownerId: userId,
-    isPersonal: false,
     deletedAt: ms(x.deletedAt),
     createdAt,
     updatedAt: clock(x.updatedAt, createdAt)
@@ -28827,61 +29881,56 @@ function cleanWorkspace(x, userId) {
 }
 function dedupe(rows) {
   const byId = /* @__PURE__ */ new Map();
-  for (const r of rows) {
-    const cur = byId.get(r.id);
-    if (!cur || r.updatedAt > cur.updatedAt) byId.set(r.id, r);
+  for (const r2 of rows) {
+    const cur = byId.get(r2.id);
+    if (!cur || r2.updatedAt > cur.updatedAt) byId.set(r2.id, r2);
   }
   return [...byId.values()];
 }
-var mem = {
-  rev: 0,
-  snippets: /* @__PURE__ */ new Map(),
-  workspaces: /* @__PURE__ */ new Map()
-};
-function memEnsurePersonal(userId, id) {
-  if (!mem.workspaces.has(id)) {
-    mem.workspaces.set(id, { id, name: PERSONAL_WORKSPACE_NAME, ownerId: userId, isPersonal: true, deletedAt: null, createdAt: Date.now(), updatedAt: 0, rev: ++mem.rev });
-  }
-}
+var REV_LOCK = "rev_lock AS MATERIALIZED (SELECT pg_advisory_xact_lock(727002))";
+var NEXT_REV = "nextval('public.kuracode_sync_rev')";
+var toTimestamp = (col) => `CASE WHEN ${col} IS NULL THEN NULL ELSE to_timestamp(${col} / 1000.0) END`;
 var ENSURE_PERSONAL_SQL = `
   INSERT INTO public.workspaces (id, name, owner_id, is_personal, client_updated_at)
   VALUES ($1, $3, $2, TRUE, 0)
   ON CONFLICT (id) DO NOTHING`;
 var UPSERT_WORKSPACES_SQL = `
+  WITH ${REV_LOCK}
   INSERT INTO public.workspaces AS w
     (id, name, owner_id, is_personal, deleted_at, client_updated_at, created_at, updated_at, rev)
-  SELECT x.id, x.name, $1, FALSE,
-         CASE WHEN x."deletedAt" IS NULL THEN NULL ELSE to_timestamp(x."deletedAt" / 1000.0) END,
-         x."updatedAt", to_timestamp(x."createdAt" / 1000.0), NOW(), nextval('public.kuracode_sync_rev')
-  FROM jsonb_to_recordset($2::jsonb) AS x(id text, name text, "deletedAt" bigint, "updatedAt" bigint, "createdAt" bigint)
+  SELECT x.id, x.name, $1, FALSE, ${toTimestamp('x."deletedAt"')}, x."updatedAt", to_timestamp(x."createdAt" / 1000.0), NOW(), ${NEXT_REV}
+  FROM rev_lock, jsonb_to_recordset($2::jsonb) AS x(id text, name text, "deletedAt" bigint, "updatedAt" bigint, "createdAt" bigint)
   ON CONFLICT (id) DO UPDATE SET
     name = EXCLUDED.name,
-    deleted_at = EXCLUDED.deleted_at,
+    -- Admins may rename a workspace; only its owner may delete or restore it.
+    deleted_at = CASE WHEN w.owner_id = $1 THEN EXCLUDED.deleted_at ELSE w.deleted_at END,
     client_updated_at = EXCLUDED.client_updated_at,
     updated_at = NOW(),
-    rev = nextval('public.kuracode_sync_rev')
-  WHERE w.owner_id = EXCLUDED.owner_id
-    AND w.is_personal = FALSE
+    rev = ${NEXT_REV}
+  WHERE w.is_personal = FALSE
+    AND (w.owner_id = $1 OR w.id = ANY($3::text[]))
     AND w.client_updated_at < EXCLUDED.client_updated_at
   RETURNING id`;
 var UPSERT_SNIPPETS_SQL = `
+  WITH ${REV_LOCK}
   INSERT INTO public.snippets AS s
-    (id, user_id, workspace_id, title, code, raw, language, tags, domain, source_url, page_title,
+    (id, user_id, workspace_id, title, code, raw, note, heading, language, tags, domain, source_url, page_title,
      pinned, origin, content_hash, deleted_at, purged_at, client_updated_at, created_at, updated_at, rev)
-  SELECT x.id, $1, x."workspaceId", x.title, x.code, x.raw, x.language, x.tags, x.domain, x."sourceUrl", x."pageTitle",
-         x.pinned, x.origin, x."contentHash",
-         CASE WHEN x."deletedAt" IS NULL THEN NULL ELSE to_timestamp(x."deletedAt" / 1000.0) END,
-         CASE WHEN x.purged THEN NOW() ELSE NULL END,
-         x."updatedAt", to_timestamp(x."createdAt" / 1000.0), NOW(), nextval('public.kuracode_sync_rev')
-  FROM jsonb_to_recordset($2::jsonb) AS x(
-    id text, "workspaceId" text, title text, code text, raw text, language text, tags text[],
+  SELECT x.id, $1, x."workspaceId", x.title, x.code, x.raw, x.note, x.heading, x.language, x.tags, x.domain, x."sourceUrl", x."pageTitle",
+         x.pinned, x.origin, x."contentHash", ${toTimestamp('x."deletedAt"')}, CASE WHEN x.purged THEN NOW() ELSE NULL END,
+         x."updatedAt", to_timestamp(x."createdAt" / 1000.0), NOW(), ${NEXT_REV}
+  FROM rev_lock, jsonb_to_recordset($2::jsonb) AS x(
+    id text, "workspaceId" text, title text, code text, raw text, note text, heading text, language text, tags text[],
     domain text, "sourceUrl" text, "pageTitle" text, pinned boolean, origin text, "contentHash" text,
     "deletedAt" bigint, purged boolean, "updatedAt" bigint, "createdAt" bigint)
   ON CONFLICT (id) DO UPDATE SET
-    workspace_id = EXCLUDED.workspace_id,
+    -- A tombstone carries no workspace; it applies wherever the snippet is.
+    workspace_id = CASE WHEN EXCLUDED.purged_at IS NULL THEN EXCLUDED.workspace_id ELSE s.workspace_id END,
     title = EXCLUDED.title,
     code = EXCLUDED.code,
-    raw = EXCLUDED.raw,
+    raw = COALESCE(EXCLUDED.raw, s.raw),
+    note = COALESCE(EXCLUDED.note, s.note),
+    heading = COALESCE(EXCLUDED.heading, s.heading),
     language = EXCLUDED.language,
     tags = EXCLUDED.tags,
     domain = EXCLUDED.domain,
@@ -28894,129 +29943,186 @@ var UPSERT_SNIPPETS_SQL = `
     purged_at = EXCLUDED.purged_at,
     client_updated_at = EXCLUDED.client_updated_at,
     updated_at = NOW(),
-    rev = nextval('public.kuracode_sync_rev')
-  WHERE s.user_id = EXCLUDED.user_id
-    AND s.purged_at IS NULL
+    rev = ${NEXT_REV}
+  WHERE s.purged_at IS NULL
     AND s.client_updated_at < EXCLUDED.client_updated_at
-  RETURNING id`;
-var EPOCH_MS = (col) => `(EXTRACT(EPOCH FROM ${col}) * 1000)::bigint`;
+    -- Theirs to change: it is in a workspace they may edit, or it is their own and not in a
+    -- team they have left or can only read.
+    AND (s.workspace_id = ANY($3::text[]) OR (s.user_id = $1 AND NOT EXISTS (
+      SELECT 1 FROM public.workspace_members m
+      WHERE m.workspace_id = s.workspace_id AND m.user_id = $1 AND (m.left_at IS NOT NULL OR m.role = 'viewer'))))
+    -- Moving across a shared boundary would leave stale copies with teammates; clients copy instead.
+    AND (EXCLUDED.purged_at IS NOT NULL OR s.workspace_id IS NOT DISTINCT FROM EXCLUDED.workspace_id
+         OR NOT (COALESCE(s.workspace_id, '') = ANY($4::text[]) OR EXCLUDED.workspace_id = ANY($4::text[])))
+  RETURNING id, workspace_id AS "workspaceId"`;
+var readableIn = (workspaces) => `
+    (s.workspace_id = ANY(${workspaces}::text[]) OR (s.user_id = $1 AND NOT EXISTS (
+      SELECT 1 FROM public.workspace_members m
+      WHERE m.workspace_id = s.workspace_id AND m.user_id = $1 AND m.left_at IS NOT NULL)))`;
+var READABLE_IDS_SQL = `SELECT id FROM public.snippets s WHERE id = ANY($2::text[]) AND ${readableIn("$3")}`;
 var PULL_SNIPPETS_SQL = `
-  SELECT id, workspace_id AS "workspaceId", title, code, raw, language, tags, domain,
+  SELECT id, user_id AS "authorId", workspace_id AS "workspaceId", title, code, COALESCE(NULLIF(raw, ''), code) AS raw,
+         COALESCE(note, '') AS note, COALESCE(heading, '') AS heading, language, tags, domain,
          source_url AS "sourceUrl", page_title AS "pageTitle", pinned, origin, content_hash AS "contentHash",
-         ${EPOCH_MS("deleted_at")} AS "deletedAt", (purged_at IS NOT NULL) AS purged,
-         client_updated_at AS "updatedAt", ${EPOCH_MS("created_at")} AS "createdAt", rev
-  FROM public.snippets
-  WHERE user_id = $1 AND rev > $2
+         ${epochMs("deleted_at")} AS "deletedAt", (purged_at IS NOT NULL) AS purged,
+         client_updated_at AS "updatedAt", ${epochMs("created_at")} AS "createdAt", rev
+  FROM public.snippets s
+  WHERE rev > $2
+    AND ${readableIn("$4")}
   ORDER BY rev
   LIMIT $3`;
 var PULL_WORKSPACES_SQL = `
   SELECT id, name, owner_id AS "ownerId", is_personal AS "isPersonal",
-         ${EPOCH_MS("deleted_at")} AS "deletedAt", client_updated_at AS "updatedAt",
-         ${EPOCH_MS("created_at")} AS "createdAt", rev
-  FROM public.workspaces
-  WHERE owner_id = $1 AND rev > $2
-    -- a legacy auth.users trigger also creates a 'Personal' row; only the canonical one is shown
-    AND (is_personal = FALSE OR id = $3)
-  ORDER BY rev`;
-var num = (v) => v === null || v === void 0 ? null : Number(v);
-function rowToSnippet(r) {
-  return { ...r, tags: r.tags ?? [], deletedAt: num(r.deletedAt), updatedAt: Number(r.updatedAt), createdAt: Number(r.createdAt), rev: Number(r.rev) };
+         ${epochMs("deleted_at")} AS "deletedAt", client_updated_at AS "updatedAt",
+         ${epochMs("created_at")} AS "createdAt", rev
+  FROM public.workspaces WHERE id = ANY($1::text[]) AND rev > $2 ORDER BY rev`;
+async function loadAccess(userId, personalWsId) {
+  const list = await listAccess(userId);
+  if (list.some((a) => a.id === personalWsId)) return list;
+  await query(ENSURE_PERSONAL_SQL, [personalWsId, userId, PERSONAL_WORKSPACE_NAME]);
+  return listAccess(userId);
 }
-function rowToWorkspace(r) {
-  return { ...r, deletedAt: num(r.deletedAt), updatedAt: Number(r.updatedAt), createdAt: Number(r.createdAt), rev: Number(r.rev) };
-}
-var PayloadTooLargeError = class extends Error {
-};
 async function pushChanges(userId, body) {
   const personalWsId = getPersonalWorkspaceId(userId);
   const rawSnippets = Array.isArray(body?.snippets) ? body.snippets : [];
   const rawWorkspaces = Array.isArray(body?.workspaces) ? body.workspaces : [];
   if (rawSnippets.length + rawWorkspaces.length > SYNC_LIMITS.batch) {
-    throw new PayloadTooLargeError(`At most ${SYNC_LIMITS.batch} records per push`);
+    throw new HttpError(413, `At most ${SYNC_LIMITS.batch} records per push`);
   }
-  const workspaces = dedupe(rawWorkspaces.map((w) => cleanWorkspace(w, userId)).filter((w) => w !== null));
+  const entitlements = await requirePro(userId);
+  let access2 = await loadAccess(userId, personalWsId);
+  const accepted = /* @__PURE__ */ new Set();
+  const touched = /* @__PURE__ */ new Set();
   const rejected = [];
-  let accepted = [];
-  if (hasDb()) {
-    await query(ENSURE_PERSONAL_SQL, [personalWsId, userId, PERSONAL_WORKSPACE_NAME]);
-    if (workspaces.length) accepted.push(...(await query(UPSERT_WORKSPACES_SQL, [userId, JSON.stringify(workspaces)])).map((r) => r.id));
-    const owned = await query(`SELECT id FROM public.workspaces WHERE owner_id = $1`, [userId]);
-    const known = new Set(owned.map((r) => r.id));
-    const snippets = collectSnippets(rawSnippets, personalWsId, known, rejected);
-    if (snippets.length) accepted.push(...(await query(UPSERT_SNIPPETS_SQL, [userId, JSON.stringify(snippets)])).map((r) => r.id));
-  } else {
-    memEnsurePersonal(userId, personalWsId);
-    for (const w of workspaces) {
-      const cur = mem.workspaces.get(w.id);
-      if (cur && (cur.ownerId !== userId || cur.isPersonal || cur.updatedAt >= w.updatedAt)) continue;
-      mem.workspaces.set(w.id, { ...w, rev: ++mem.rev });
-      accepted.push(w.id);
+  const workspaces = dedupe(rawWorkspaces.map(cleanWorkspace).filter((w) => w !== null));
+  if (workspaces.length) {
+    const known2 = new Set(access2.map((a) => a.id));
+    let room = PRO_LIMITS.workspaces - access2.filter((a) => a.role === "owner" && !a.deleted).length;
+    const allowed = workspaces.filter((w) => {
+      if (known2.has(w.id) || room-- > 0) return true;
+      rejected.push({ id: w.id, reason: "limit_reached" });
+      return false;
+    });
+    const administered = access2.filter((a) => a.role === "owner" || a.role === "admin").map((a) => a.id);
+    for (const { id } of await query(UPSERT_WORKSPACES_SQL, [userId, JSON.stringify(allowed), administered])) {
+      accepted.add(id);
+      touched.add(id);
     }
-    const known = new Set([...mem.workspaces.values()].filter((w) => w.ownerId === userId).map((w) => w.id));
-    for (const s of collectSnippets(rawSnippets, personalWsId, known, rejected)) {
-      const cur = mem.snippets.get(s.id);
-      if (cur && (cur.userId !== userId || cur.purged || cur.updatedAt >= s.updatedAt)) continue;
-      mem.snippets.set(s.id, { ...s, userId, rev: ++mem.rev });
-      accepted.push(s.id);
+    if (accepted.size) access2 = await listAccess(userId);
+  }
+  const known = new Set(access2.map((a) => a.id));
+  const readOnly = new Set(access2.filter((a) => !canEdit(a)).map((a) => a.id));
+  const shared2 = access2.filter(isShared).map((a) => a.id);
+  const cleaned = [];
+  for (const item of rawSnippets) {
+    const record2 = cleanSnippet(item, personalWsId, known);
+    if (!record2) continue;
+    if ("reason" in record2) rejected.push(record2);
+    else if (readOnly.has(record2.workspaceId)) rejected.push({ id: record2.id, reason: "read_only" });
+    else cleaned.push(record2);
+  }
+  const snippets = await withinQuota(userId, dedupe(cleaned), entitlements.maxSyncedSnippets, rejected);
+  if (snippets.length) {
+    const editable = access2.filter(canEdit).map((a) => a.id);
+    for (const row of await query(UPSERT_SNIPPETS_SQL, [userId, JSON.stringify(snippets), editable, shared2])) {
+      accepted.add(row.id);
+      touched.add(row.workspaceId);
     }
   }
-  accepted = [...new Set(accepted)];
-  return { success: true, accepted: accepted.length, rejected, serverTime: Date.now() };
-}
-function collectSnippets(raw, personalWsId, known, rejected) {
-  const out = [];
-  for (const item of raw) {
-    const r = cleanSnippet(item, personalWsId, known);
-    if (!r) continue;
-    if ("reason" in r) rejected.push(r);
-    else out.push(r);
+  if (accepted.size) {
+    const teammates = await memberIds(shared2.filter((id) => touched.has(id)));
+    await pingUsers([userId, ...teammates], str(body?.clientId, 64) || null);
   }
-  return dedupe(out);
+  const missed = snippets.filter((s) => !accepted.has(s.id));
+  const readable = new Set(
+    missed.length ? (await query(READABLE_IDS_SQL, [userId, missed.map((s) => s.id), [...known]])).map((r2) => r2.id) : []
+  );
+  const stale = missed.filter((s) => readable.has(s.id)).map((s) => s.id);
+  for (const s of missed) if (!s.purged && !readable.has(s.id)) rejected.push({ id: s.id, reason: "id_taken" });
+  return { success: true, accepted: accepted.size, rejected, stale, serverTime: Date.now() };
 }
-async function pullChanges(userId, cursorParam) {
+async function withinQuota(userId, records, maxSnippets, rejected) {
+  if (!records.some((r2) => !r2.purged)) return records;
+  const usage = await getUsage(userId);
+  const size = (r2) => r2.code.length + (r2.raw?.length ?? 0);
+  const incoming = records.reduce((sum, r2) => sum + size(r2), 0);
+  if (usage.snippets + records.length <= maxSnippets && usage.bytes + incoming <= PRO_LIMITS.storageBytes) return records;
+  const stored = new Map(
+    (await query("SELECT id, length(code) + coalesce(length(raw), 0) AS size FROM public.snippets WHERE id = ANY($1::text[])", [records.map((r2) => r2.id)])).map((r2) => [r2.id, Number(r2.size)])
+  );
+  const full = usage.bytes >= PRO_LIMITS.storageBytes;
+  let room = full ? 0 : Math.max(0, maxSnippets - usage.snippets);
+  return records.filter((r2) => {
+    const before = stored.get(r2.id);
+    if (r2.purged || (before === void 0 ? room-- > 0 : !full || size(r2) <= before)) return true;
+    rejected.push({ id: r2.id, reason: "limit_reached" });
+    return false;
+  });
+}
+async function pullChanges(userId, cursorParam, scopeParam = null) {
   const personalWsId = getPersonalWorkspaceId(userId);
-  const cursor = Math.max(0, Math.floor(Number(cursorParam) || 0));
+  const access2 = await loadAccess(userId, personalWsId);
+  const visible = access2.filter((a) => !a.isPersonal || a.id === personalWsId);
+  const byId = new Map(visible.map((a) => [a.id, a]));
+  const scope = createHash3("sha256").update(visible.map((a) => `${a.id}:${a.role}`).sort().join("\n")).digest("hex").slice(0, 16);
+  const clientScope = str(scopeParam, 32);
+  const reset = clientScope !== "" && clientScope !== scope;
+  const cursor = reset ? 0 : Math.max(0, Math.floor(Number(cursorParam) || 0));
   const limit = SYNC_LIMITS.pullPage;
-  let snippets;
-  let workspaces;
-  if (hasDb()) {
-    await query(ENSURE_PERSONAL_SQL, [personalWsId, userId, PERSONAL_WORKSPACE_NAME]);
-    [snippets, workspaces] = await Promise.all([
-      query(PULL_SNIPPETS_SQL, [userId, cursor, limit]).then((rows) => rows.map(rowToSnippet)),
-      query(PULL_WORKSPACES_SQL, [userId, cursor, personalWsId]).then((rows) => rows.map(rowToWorkspace))
-    ]);
-  } else {
-    memEnsurePersonal(userId, personalWsId);
-    snippets = [...mem.snippets.values()].filter((s) => s.userId === userId && (s.rev ?? 0) > cursor).sort((a, b) => (a.rev ?? 0) - (b.rev ?? 0)).slice(0, limit).map(({ userId: _u, ...s }) => s);
-    workspaces = [...mem.workspaces.values()].filter((w) => w.ownerId === userId && (w.rev ?? 0) > cursor);
-  }
+  const [entitlements, snippetRows, workspaceRows] = await Promise.all([
+    getEntitlements(userId),
+    query(PULL_SNIPPETS_SQL, [userId, cursor, limit, access2.map((a) => a.id)]),
+    query(PULL_WORKSPACES_SQL, [[...byId.keys()], cursor])
+  ]);
+  const snippets = snippetRows.map((r2) => ({
+    ...r2,
+    workspaceId: byId.has(r2.workspaceId) ? r2.workspaceId : personalWsId,
+    tags: r2.tags ?? [],
+    deletedAt: num(r2.deletedAt),
+    updatedAt: Number(r2.updatedAt),
+    createdAt: Number(r2.createdAt),
+    rev: Number(r2.rev)
+  }));
+  const workspaces = workspaceRows.map((r2) => {
+    const a = byId.get(r2.id);
+    return {
+      ...r2,
+      role: a.role,
+      shared: isShared(a),
+      memberCount: a.memberCount,
+      deletedAt: num(r2.deletedAt),
+      updatedAt: Number(r2.updatedAt),
+      createdAt: Number(r2.createdAt),
+      rev: Number(r2.rev)
+    };
+  });
   const hasMore = snippets.length === limit;
-  const nextCursor = hasMore ? snippets[snippets.length - 1].rev : Math.max(cursor, ...snippets.map((s) => s.rev ?? 0), ...workspaces.map((w) => w.rev ?? 0));
-  return { snippets, workspaces, personalWorkspaceId: personalWsId, cursor: nextCursor, hasMore, serverTime: Date.now() };
+  const nextCursor = hasMore ? snippets[snippets.length - 1].rev : Math.max(cursor, ...snippets.map((s) => s.rev), ...workspaces.map((w) => w.rev));
+  return {
+    snippets,
+    workspaces,
+    personalWorkspaceId: personalWsId,
+    cursor: nextCursor,
+    hasMore,
+    serverTime: Date.now(),
+    scope,
+    reset,
+    workspaceIds: visible.filter((a) => !a.deleted).map((a) => a.id),
+    realtime: entitlements.cloudSync ? realtimeFor(userId) : null,
+    entitlements
+  };
 }
 async function syncDiagnostics(userId) {
-  if (!hasDb()) {
-    const mine = [...mem.snippets.values()].filter((s2) => s2.userId === userId);
-    return {
-      databaseConnected: false,
-      activeSnippets: mine.filter((s2) => !s2.deletedAt).length,
-      trashedSnippets: mine.filter((s2) => s2.deletedAt && !s2.purged).length,
-      workspaces: [...mem.workspaces.values()].filter((w2) => w2.ownerId === userId && !w2.deletedAt).length,
-      latestRev: mem.rev,
-      serverTime: Date.now()
-    };
-  }
-  const [s] = await query(
-    `SELECT count(*) FILTER (WHERE deleted_at IS NULL) AS active,
-            count(*) FILTER (WHERE deleted_at IS NOT NULL AND purged_at IS NULL) AS trashed,
-            coalesce(max(rev), 0) AS rev
-     FROM public.snippets WHERE user_id = $1`,
-    [userId]
-  );
-  const [w] = await query(
-    `SELECT count(*) FILTER (WHERE deleted_at IS NULL) AS active FROM public.workspaces WHERE owner_id = $1`,
-    [userId]
-  );
+  const [[s], [w]] = await Promise.all([
+    query(
+      `SELECT count(*) FILTER (WHERE deleted_at IS NULL) AS active,
+              count(*) FILTER (WHERE deleted_at IS NOT NULL AND purged_at IS NULL) AS trashed,
+              coalesce(max(rev), 0) AS rev
+       FROM public.snippets WHERE user_id = $1`,
+      [userId]
+    ),
+    query("SELECT count(*) FILTER (WHERE deleted_at IS NULL) AS active FROM public.workspaces WHERE owner_id = $1", [userId])
+  ]);
   return {
     databaseConnected: true,
     activeSnippets: Number(s.active),
@@ -29027,32 +30133,232 @@ async function syncDiagnostics(userId) {
   };
 }
 
+// src/version.ts
+var API_SERVER_VERSION = "0.9.1";
+
 // src/server.ts
 var PORT = Number(process.env.PORT || 3e3);
 var MAX_BODY_BYTES = 2 * 1024 * 1024;
 var startTime = Date.now();
 var mailCatcher = new MockMailCatcher();
-var EXTENSION_ENDPOINTS = /* @__PURE__ */ new Set([
-  "/healthz",
-  "/readyz",
-  "/heartbeat",
-  "/api/capabilities",
-  "/api/auth/me",
-  "/api/auth/refresh",
-  "/api/auth/revoke",
-  "/api/auth/device/code",
-  "/api/auth/device/token",
-  "/api/sync/pull",
-  "/api/sync/push",
-  "/api/sync/diagnostics"
-]);
-var HttpError = class extends Error {
-  constructor(status, message) {
-    super(message);
-    this.status = status;
-  }
+var Reply = class {
   status;
+  body;
+  constructor(status, body) {
+    this.status = status;
+    this.body = body;
+  }
 };
+function defineRoutes(table) {
+  return Object.entries(table).map(([key, handler2]) => {
+    const [method, path] = key.split(" ");
+    return { method, pattern: new RegExp(`^${path.replace(/:\w+/g, "([^/]{1,200})")}$`), handler: handler2 };
+  });
+}
+var FIRST_PARTY_ONLY = /* @__PURE__ */ new Set(["/api/auth/device/approve", "/api/auth/device/session"]);
+var OK = { success: true };
+var ROUTES = defineRoutes({
+  // ---- Health -----------------------------------------------------------------
+  "GET /healthz": () => ({
+    status: "ok",
+    version: API_SERVER_VERSION,
+    uptimeSeconds: Math.floor((Date.now() - startTime) / 1e3),
+    timestamp: (/* @__PURE__ */ new Date()).toISOString(),
+    region: process.env.VERCEL_REGION ?? "local"
+  }),
+  "GET /readyz": readiness,
+  "GET /heartbeat": () => ({ alive: true, service: "kuracode-api", timestamp: (/* @__PURE__ */ new Date()).toISOString() }),
+  "GET /api/capabilities": () => ({ capabilities: evaluateCapabilities(), timestamp: (/* @__PURE__ */ new Date()).toISOString() }),
+  "GET /api/cron/maintenance": async ({ req }) => {
+    await rateLimit(req, "maintenance", 30, 600);
+    return runMaintenance();
+  },
+  "GET /api/plans": () => ({ mode: proMode(), trialDays: PRO_TRIAL_DAYS, limits: PRO_LIMITS, upgradeUrl: upgradeUrl() }),
+  // ---- RFC 8628 device-code sign-in ---------------------------------------------
+  "POST /api/auth/device/code": async ({ req, body }) => {
+    await rateLimit(req, "device-code", 15, 600);
+    const { codeChallenge, clientName, browser } = await body();
+    const session = await createDeviceSession(codeChallenge, clientName || browser);
+    return { ...session, verificationUrl: getAppUrls().deviceApproveUrl(session.userCode) };
+  },
+  "GET /api/auth/device/session": async ({ req, url: url2 }) => {
+    await rateLimit(req, "device-lookup", 30, 600);
+    return inspectDeviceSession(url2.searchParams.get("code"));
+  },
+  "POST /api/auth/device/approve": async ({ req, body, caller }) => {
+    await rateLimit(req, "device-lookup", 30, 600);
+    const { user } = await caller();
+    const { userCode, approve } = await body();
+    const result = await decideDeviceSession(userCode, approve === true, user);
+    return new Reply(result.success ? 200 : result.status === "not_found" ? 404 : 409, result);
+  },
+  "POST /api/auth/device/token": async ({ req, body }) => {
+    await rateLimit(req, "device-token", 90, 60);
+    const b = await body();
+    const retry = b.isRetry === true || b.retry === true || Boolean(req.headers["x-kuracode-retry"]);
+    const result = await exchangeDeviceSession(b.deviceSessionId, b.codeVerifier, retry);
+    if (result.status === "success") {
+      return { ...result, session: { ...result.session, entitlements: await getEntitlements(result.session.user.id) } };
+    }
+    return new Reply(result.status === "pending" ? 202 : result.status === "rate_limited" ? 429 : 400, result);
+  },
+  // ---- Session and account ---------------------------------------------------------
+  "GET /api/auth/me": async ({ caller }) => {
+    const { user, deviceId } = await caller();
+    return { user, deviceId, entitlements: await getEntitlements(user.id) };
+  },
+  "POST /api/auth/refresh": async ({ req, body }) => {
+    await rateLimit(req, "refresh", 60, 600);
+    const result = await refreshSession((await body()).refreshToken);
+    return result.success ? result : new Reply(401, { ...result, code: "refresh_failed" });
+  },
+  "POST /api/auth/revoke": async ({ caller }) => {
+    const { user, deviceId } = await caller();
+    await endOwnSession(deviceId, user.id);
+    return OK;
+  },
+  "GET /api/account": async ({ caller }) => {
+    const { user, deviceId } = await caller();
+    return getAccount(user, deviceId);
+  },
+  "DELETE /api/account": async ({ req, body, caller }) => {
+    await rateLimit(req, "delete-account", 10, 600);
+    const { user } = await caller();
+    return deleteAccount(user, await body());
+  },
+  "DELETE /api/devices/:id": async ({ params, caller }) => {
+    await revokeDevice(params[0], (await caller()).user.id);
+    return OK;
+  },
+  // ---- Sync ----------------------------------------------------------------------
+  "GET /api/sync/pull": async ({ url: url2, caller }) => {
+    const { user } = await caller();
+    return pullChanges(user.id, url2.searchParams.get("cursor"), url2.searchParams.get("scope"));
+  },
+  "POST /api/sync/push": async ({ body, caller }) => {
+    const { user } = await caller();
+    return pushChanges(user.id, await body());
+  },
+  "GET /api/sync/diagnostics": async ({ caller }) => syncDiagnostics((await caller()).user.id),
+  // ---- Share links ------------------------------------------------------------------
+  "POST /api/shares": async ({ body, caller }) => {
+    const { user } = await caller();
+    await requirePro(user.id);
+    return createShare(user.id, await body());
+  },
+  "GET /api/shares": async ({ caller }) => listShares((await caller()).user.id),
+  "GET /api/shares/:id": async ({ req, params }) => {
+    await rateLimit(req, "open-share", 120, 600);
+    return openShare(params[0]);
+  },
+  "DELETE /api/shares/:id": async ({ params, caller }) => {
+    await revokeShare((await caller()).user.id, params[0]);
+    return OK;
+  },
+  // ---- Team workspaces -----------------------------------------------------------------
+  "GET /api/workspaces/:id/members": async ({ params, caller }) => listMembers((await caller()).user, params[0]),
+  "POST /api/workspaces/:id/invites": async ({ params, body, caller }) => {
+    const { user } = await caller();
+    await requirePro(user.id);
+    return createInvite(user, params[0], await body());
+  },
+  "PATCH /api/workspaces/:id/members/:userId": async ({ params, body, caller }) => {
+    await changeRole((await caller()).user.id, params[0], params[1], await body());
+    return OK;
+  },
+  "DELETE /api/workspaces/:id/members/:userId": async ({ params, caller }) => {
+    await removeMember((await caller()).user.id, params[0], params[1]);
+    return OK;
+  },
+  "GET /api/invites/:code": async ({ req, params }) => {
+    await rateLimit(req, "invite", 40, 600);
+    return previewInvite(params[0]);
+  },
+  "POST /api/invites/:code/accept": async ({ req, params, caller }) => {
+    await rateLimit(req, "invite", 40, 600);
+    const { user } = await caller();
+    await requirePro(user.id);
+    return acceptInvite(user, params[0]);
+  },
+  "DELETE /api/invites/:code": async ({ params, caller }) => {
+    await revokeInvite((await caller()).user.id, params[0]);
+    return OK;
+  }
+});
+var DEV_ROUTES = defineRoutes({
+  "GET /api/auth/mock/:provider/authorize": ({ url: url2, params, res }) => {
+    const redirectUri = url2.searchParams.get("redirect_uri");
+    if (!redirectUri || !/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(redirectUri)) {
+      throw new HttpError(400, "redirect_uri must be a localhost URL");
+    }
+    const target = new URL(redirectUri);
+    target.searchParams.set("code", `mock_code_${params[0]}_${Date.now()}`);
+    target.searchParams.set("state", url2.searchParams.get("state") || "");
+    res.writeHead(302, { Location: target.toString() }).end();
+  },
+  "POST /api/auth/mock/:provider/token": ({ params: [provider] }) => ({
+    access_token: `mock_access_token_${provider}_${Date.now()}`,
+    token_type: "Bearer",
+    expires_in: 3600,
+    refresh_token: `mock_refresh_token_${provider}`,
+    id_token: `mock_id_token_${provider}`
+  }),
+  "GET /api/auth/mock/:provider/userinfo": ({ params: [provider] }) => ({
+    id: `mock_user_${provider}_42`,
+    email: "ci-test-user@test.local",
+    name: `KuraCode Test User (${provider})`
+  }),
+  "GET /api/mail/inbox": () => ({ emails: mailCatcher.getOutbox() }),
+  "POST /api/mail/send": async ({ body }) => mailCatcher.sendEmail(await body()),
+  "POST /api/mail/clear": () => {
+    mailCatcher.clear();
+    return OK;
+  },
+  "POST /api/sentry/test-error": async () => ({ success: true, ...await triggerSentryTestVerification() })
+});
+async function readiness() {
+  const useCloud = !process.env.DISABLE_DB_CLOUD;
+  let database = isProduction() ? { status: "unhealthy", error: "not_configured" } : { status: "unconfigured" };
+  let schema = { status: "unknown", expected: SCHEMA_VERSION };
+  if (isDbConfigured() && useCloud) {
+    const start = Date.now();
+    try {
+      const applied = await getDb().then(async (db) => {
+        await db.query("SELECT 1");
+        database = { status: "healthy", latencyMs: Date.now() - start };
+        return appliedSchemaVersion(db);
+      });
+      schema = { status: applied !== null && applied >= SCHEMA_VERSION ? "current" : "behind", expected: SCHEMA_VERSION, applied };
+    } catch (err4) {
+      database = { status: "unhealthy", latencyMs: Date.now() - start, error: err4?.code || "connection_failed" };
+    }
+  }
+  let auth = { status: "unconfigured" };
+  const supabaseUrl = process.env.SUPABASE_URL || process.env.PUBLIC_SUPABASE_URL;
+  if (supabaseUrl && useCloud) {
+    const start = Date.now();
+    try {
+      const r2 = await fetch(`${supabaseUrl.replace(/\/$/, "")}/auth/v1/health`, {
+        headers: { apikey: process.env.SUPABASE_ANON_KEY || process.env.PUBLIC_SUPABASE_ANON_KEY || "" },
+        signal: AbortSignal.timeout(3e3)
+      });
+      auth = r2.ok ? { status: "healthy", latencyMs: Date.now() - start } : { status: "degraded", error: `HTTP ${r2.status}` };
+    } catch {
+      auth = { status: "unhealthy", latencyMs: Date.now() - start, error: "unreachable" };
+    }
+  }
+  const ready = database.status !== "unhealthy" && auth.status !== "unhealthy";
+  return new Reply(ready ? 200 : 503, {
+    status: ready ? "ready" : "unhealthy",
+    version: API_SERVER_VERSION,
+    uptimeSeconds: Math.floor((Date.now() - startTime) / 1e3),
+    timestamp: (/* @__PURE__ */ new Date()).toISOString(),
+    database,
+    schema,
+    auth,
+    capabilities: Object.fromEntries(Object.entries(evaluateCapabilities()).map(([k, v]) => [k, v.status]))
+  });
+}
 function readJson(req) {
   return new Promise((resolve, reject) => {
     const chunks = [];
@@ -29067,10 +30373,11 @@ function readJson(req) {
       chunks.push(chunk);
     });
     req.on("end", () => {
-      const text = Buffer.concat(chunks).toString("utf8");
-      if (!text) return resolve({});
+      const text2 = Buffer.concat(chunks).toString("utf8");
+      if (!text2) return resolve({});
       try {
-        resolve(JSON.parse(text));
+        const value = JSON.parse(text2);
+        resolve(value && typeof value === "object" ? value : {});
       } catch {
         reject(new HttpError(400, "Malformed JSON body"));
       }
@@ -29078,70 +30385,27 @@ function readJson(req) {
     req.on("error", reject);
   });
 }
-function applyCors(req, res, pathname) {
+function applyCors(req, res, path) {
   const origin = req.headers.origin;
-  const allowed = EXTENSION_ENDPOINTS.has(pathname) ? isAllowedDeviceAuthOrigin(origin) : isAllowedFirstPartyOrigin(origin);
+  const firstPartyOnly = FIRST_PARTY_ONLY.has(path);
+  const allowed = firstPartyOnly ? isAllowedFirstPartyOrigin(origin) : isAllowedDeviceAuthOrigin(origin);
   if (origin && allowed) {
     res.setHeader("Access-Control-Allow-Origin", origin);
     res.setHeader("Vary", "Origin");
-    res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS");
     res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-KuraCode-Version, X-KuraCode-Retry");
+    res.setHeader("Access-Control-Expose-Headers", "Retry-After, X-Request-Id");
     res.setHeader("Access-Control-Max-Age", "600");
   }
   if (req.method === "OPTIONS") {
     res.writeHead(origin && !allowed ? 403 : 204).end();
     return false;
   }
-  if (origin && !allowed && !EXTENSION_ENDPOINTS.has(pathname)) {
+  if (origin && !allowed && firstPartyOnly) {
     res.writeHead(403, { "Content-Type": "application/json" }).end(JSON.stringify({ error: "Forbidden origin" }));
     return false;
   }
   return true;
-}
-async function readiness() {
-  let database = { status: "unconfigured" };
-  let dbConfigured = false;
-  try {
-    dbConfigured = hasDb();
-  } catch {
-    database = { status: "unhealthy", error: "not_configured" };
-  }
-  if (dbConfigured && !process.env.DISABLE_DB_CLOUD) {
-    const start = Date.now();
-    try {
-      await query("SELECT 1");
-      database = { status: "healthy", latencyMs: Date.now() - start };
-    } catch (err4) {
-      database = { status: "unhealthy", latencyMs: Date.now() - start, error: err4?.code || "connection_failed" };
-    }
-  }
-  let auth = { status: "unconfigured" };
-  const supabaseUrl = process.env.SUPABASE_URL || process.env.PUBLIC_SUPABASE_URL;
-  if (supabaseUrl && !process.env.DISABLE_DB_CLOUD) {
-    const start = Date.now();
-    try {
-      const r = await fetch(`${supabaseUrl.replace(/\/$/, "")}/auth/v1/health`, {
-        headers: { apikey: process.env.SUPABASE_ANON_KEY || process.env.PUBLIC_SUPABASE_ANON_KEY || "" },
-        signal: AbortSignal.timeout(3e3)
-      });
-      auth = r.ok ? { status: "healthy", latencyMs: Date.now() - start } : { status: "degraded", error: `HTTP ${r.status}` };
-    } catch {
-      auth = { status: "unhealthy", latencyMs: Date.now() - start, error: "unreachable" };
-    }
-  }
-  const ready = database.status !== "unhealthy" && auth.status !== "unhealthy";
-  return {
-    code: ready ? 200 : 503,
-    body: {
-      status: ready ? "ready" : "unhealthy",
-      version: API_SERVER_VERSION,
-      uptimeSeconds: Math.floor((Date.now() - startTime) / 1e3),
-      timestamp: (/* @__PURE__ */ new Date()).toISOString(),
-      database,
-      auth,
-      capabilities: Object.fromEntries(Object.entries(evaluateCapabilities()).map(([k, v]) => [k, v.status]))
-    }
-  };
 }
 async function handleApiRequest(req, res) {
   const url2 = new URL(req.url || "/", "http://localhost");
@@ -29155,123 +30419,36 @@ async function handleApiRequest(req, res) {
     res.writeHead(status, { "Content-Type": "application/json" });
     res.end(JSON.stringify(data));
   };
-  const requireUser = async () => {
-    const header = req.headers.authorization || "";
-    const token = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
-    const auth = await authenticate(token);
-    if (!auth.valid) throw new HttpError(401, auth.error);
-    return auth;
-  };
   try {
     if (!applyCors(req, res, path)) return;
-    const route = `${method} ${path}`;
-    switch (route) {
-      // ---- Health -------------------------------------------------------------
-      case "GET /healthz":
-        return send(200, {
-          status: "ok",
-          version: API_SERVER_VERSION,
-          uptimeSeconds: Math.floor((Date.now() - startTime) / 1e3),
-          timestamp: (/* @__PURE__ */ new Date()).toISOString()
-        });
-      case "GET /readyz": {
-        const { code, body } = await readiness();
-        return send(code, body);
-      }
-      case "GET /heartbeat":
-        return send(200, { alive: true, service: "kuracode-api", timestamp: (/* @__PURE__ */ new Date()).toISOString() });
-      case "GET /api/capabilities":
-        return send(200, { capabilities: evaluateCapabilities(), timestamp: (/* @__PURE__ */ new Date()).toISOString() });
-      // ---- RFC 8628 device-code sign-in --------------------------------------
-      case "POST /api/auth/device/code": {
-        const body = await readJson(req);
-        const session = await createDeviceSession(body.codeChallenge, body.clientName || body.browser);
-        return send(200, { ...session, verificationUrl: `${getAppUrls().appBaseUrl}/device?code=${session.userCode}` });
-      }
-      case "GET /api/auth/device/session":
-        return send(200, await inspectDeviceSession(url2.searchParams.get("code")));
-      case "POST /api/auth/device/approve": {
-        const { user } = await requireUser();
-        const body = await readJson(req);
-        const result = await decideDeviceSession(body.userCode, body.approve === true, user);
-        return send(result.success ? 200 : result.status === "not_found" ? 404 : 409, result);
-      }
-      case "POST /api/auth/device/token": {
-        const body = await readJson(req);
-        const retry = body.isRetry === true || body.retry === true || Boolean(req.headers["x-kuracode-retry"]);
-        const result = await exchangeDeviceSession(body.deviceSessionId, body.codeVerifier, retry);
-        return send(result.status === "success" ? 200 : result.status === "pending" ? 202 : result.status === "rate_limited" ? 429 : 400, result);
-      }
-      // ---- Session -------------------------------------------------------------
-      case "GET /api/auth/me": {
-        const { user, deviceId } = await requireUser();
-        return send(200, { user, deviceId, entitlements: FREE_ENTITLEMENTS });
-      }
-      case "POST /api/auth/refresh": {
-        const body = await readJson(req);
-        const result = await refreshSession(body.refreshToken);
-        return send(result.success ? 200 : 401, result.success ? result : { ...result, code: "refresh_failed" });
-      }
-      case "POST /api/auth/revoke": {
-        const { user, deviceId } = await requireUser();
-        await revokeDevice(deviceId, user.id);
-        return send(200, { success: true });
-      }
-      // ---- Sync ----------------------------------------------------------------
-      case "GET /api/sync/pull": {
-        const { user } = await requireUser();
-        return send(200, await pullChanges(user.id, url2.searchParams.get("cursor")));
-      }
-      case "POST /api/sync/push": {
-        const { user } = await requireUser();
-        return send(200, await pushChanges(user.id, await readJson(req)));
-      }
-      case "GET /api/sync/diagnostics": {
-        const { user } = await requireUser();
-        return send(200, await syncDiagnostics(user.id));
-      }
-    }
-    if (!isProduction()) {
-      const mock = path.match(/^\/api\/auth\/mock\/([\w-]+)\/(authorize|token|userinfo)$/);
-      if (mock && method === "GET" && mock[2] === "authorize") {
-        const redirectUri = url2.searchParams.get("redirect_uri");
-        if (!redirectUri || !/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(redirectUri)) {
-          return send(400, { error: "redirect_uri must be a localhost URL" });
+    for (const { method: m, pattern, handler: handler2 } of isProduction() ? ROUTES : [...ROUTES, ...DEV_ROUTES]) {
+      const match = m === method ? pattern.exec(path) : null;
+      if (!match) continue;
+      const result = await handler2({
+        req,
+        res,
+        url: url2,
+        params: match.slice(1).map((p) => decodeURIComponent(p)),
+        body: () => readJson(req),
+        caller: async () => {
+          const header = req.headers.authorization || "";
+          const auth = await authenticate(header.startsWith("Bearer ") ? header.slice(7).trim() : "");
+          if (!auth.valid) throw new HttpError(401, auth.error, "session_invalid");
+          return auth;
         }
-        const target = new URL(redirectUri);
-        target.searchParams.set("code", `mock_code_${mock[1]}_${Date.now()}`);
-        target.searchParams.set("state", url2.searchParams.get("state") || "");
-        res.writeHead(302, { Location: target.toString() }).end();
-        return;
-      }
-      if (mock && method === "POST" && mock[2] === "token") {
-        return send(200, {
-          access_token: `mock_access_token_${mock[1]}_${Date.now()}`,
-          token_type: "Bearer",
-          expires_in: 3600,
-          refresh_token: `mock_refresh_token_${mock[1]}`,
-          id_token: `mock_id_token_${mock[1]}`
-        });
-      }
-      if (mock && method === "GET" && mock[2] === "userinfo") {
-        return send(200, { id: `mock_user_${mock[1]}_42`, email: "ci-test-user@test.local", name: `KuraCode Test User (${mock[1]})` });
-      }
-      if (route === "GET /api/mail/inbox") return send(200, { emails: mailCatcher.getOutbox() });
-      if (route === "POST /api/mail/send") return send(200, await mailCatcher.sendEmail(await readJson(req)));
-      if (route === "POST /api/mail/clear") {
-        mailCatcher.clear();
-        return send(200, { success: true });
-      }
-      if (route === "POST /api/sentry/test-error") {
-        return send(200, { success: true, ...await triggerSentryTestVerification() });
-      }
+      });
+      if (res.headersSent) return;
+      return result instanceof Reply ? send(result.status, result.body) : send(200, result);
     }
     return send(404, { error: "Endpoint not found" });
   } catch (err4) {
     if (res.headersSent) return;
-    if (err4 instanceof HttpError) return send(err4.status, { error: err4.message, ...err4.status === 401 ? { code: "session_invalid" } : {} });
-    if (err4 instanceof PayloadTooLargeError) return send(413, { error: err4.message });
+    if (err4 instanceof HttpError) {
+      if (err4.retryAfter) res.setHeader("Retry-After", String(err4.retryAfter));
+      return send(err4.status, { error: err4.message, ...err4.code ? { code: err4.code } : {} });
+    }
     if (err4 instanceof InvalidRequestError) return send(400, { error: err4.message });
+    if (err4 instanceof URIError) return send(400, { error: "Malformed URL" });
     if (err4 instanceof AuthConfigError || err4 instanceof DbConfigError) {
       console.error(`[KuraCode API] ${requestId} misconfigured: ${err4.message}`);
       return send(503, { error: "Service temporarily unavailable", requestId });
