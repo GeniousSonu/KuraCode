@@ -56,7 +56,7 @@ export function downloadPage(): string {
   return frame("/download", `<main id="main"><article>
 <h1>Get KuraCode</h1>
 <p>The extension saves code from any page. It isn't in the browser stores yet, so installing it takes a few more clicks. If you have it already, <a href="#update">update it</a> instead, so your snippets stay.</p>
-${card("Chrome, Edge, Brave, Opera, Arc", `kuracode-chrome-${WEB_APP_VERSION}.zip`, checksums.chrome, ["Download the file and unpack it into a folder you will keep.", "Open <code>chrome://extensions</code> (in Edge, <code>edge://extensions</code>) and switch on <b>Developer mode</b>.", "Press <b>Load unpacked</b> and choose the folder.", "Pin KuraCode from the puzzle menu, so it is always in reach."])}
+${card("Chrome, Edge, Brave, Opera, Arc", `kuracode-chrome-${WEB_APP_VERSION}.zip`, checksums.chrome, ["Download the file and unpack it into a folder you will keep.", "Open <code>chrome://extensions</code> (in Edge, <code>edge://extensions</code>) and switch on <b>Developer mode</b>. Leave it on: without it, the browser switches KuraCode off.", "Press <b>Load unpacked</b> and choose the folder.", "Pin KuraCode from the puzzle menu, so it is always in reach."])}
 ${card("Firefox", `kuracode-firefox-${WEB_APP_VERSION}.zip`, checksums.firefox, ["Download the file. Don't unpack it.", "Open <code>about:debugging#/runtime/this-firefox</code>.", "Press <b>Load Temporary Add-on</b> and choose the file.", "Firefox removes it when it closes. Your snippets come back when you load it again."])}
 <h2 id="update">Updating</h2>
 <p>Settings in KuraCode shows which version you have. In Chrome, Edge, Brave, Opera and Arc the new files go where the old ones are. Then the browser knows it is the same KuraCode, and your snippets stay.</p>

@@ -23,6 +23,8 @@ There is no store listing yet, so the browser needs one extra step.
 | Edge | `kuracode-edge-*.zip` | the same on `edge://extensions` |
 | Firefox | `kuracode-firefox-*.zip` | open `about:debugging#/runtime/this-firefox`, *Load Temporary Add-on*. It stays until Firefox closes |
 
+Developer mode has to stay on. To update, put the new files into the same folder and press *Reload*; loaded from another folder, it would be a second, empty KuraCode ([how to update](https://app.genioussonu.me/download#update)).
+
 `SHA256SUMS.txt` in the release lets you check the files.
 
 ## Work on it
