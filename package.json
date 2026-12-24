@@ -14,8 +14,8 @@
     "dev:chrome": "pnpm --filter @kuracode/extension dev:chrome",
     "dev:firefox": "pnpm --filter @kuracode/extension dev:firefox",
     "lint": "eslint .",
-    "test": "pnpm --filter @kuracode/config test && pnpm --filter @kuracode/adapters test && pnpm --filter @kuracode/api test && pnpm --filter @kuracode/ui test && pnpm --filter @kuracode/web test && pnpm --filter @kuracode/extension test",
-    "typecheck": "pnpm --filter @kuracode/config typecheck && pnpm --filter @kuracode/adapters typecheck && pnpm --filter @kuracode/api typecheck && pnpm --filter @kuracode/ui typecheck && pnpm --filter @kuracode/extension typecheck && pnpm --filter @kuracode/web typecheck",
+    "test": "pnpm --filter @kuracode/config test && pnpm --filter @kuracode/api test && pnpm --filter @kuracode/ui test && pnpm --filter @kuracode/web test && pnpm --filter @kuracode/extension test",
+    "typecheck": "pnpm --filter @kuracode/config typecheck && pnpm --filter @kuracode/api typecheck && pnpm --filter @kuracode/ui typecheck && pnpm --filter @kuracode/extension typecheck && pnpm --filter @kuracode/web typecheck",
     "dev:extension": "pnpm --filter @kuracode/extension dev",
     "dev:web": "pnpm --filter @kuracode/web dev",
     "dev:home": "pnpm --filter @kuracode/home dev",
@@ -30,11 +30,8 @@
     "verify:fast": "bash scripts/verify-fast.sh",
     "recover": "bash scripts/recover.sh",
     "ship": "node scripts/ship.mjs",
-    "setup:status": "node --experimental-strip-types scripts/setup-status.ts",
-    "setup:test": "node --experimental-strip-types scripts/setup-test.ts",
     "setup:env": "node --experimental-strip-types scripts/setup-env.ts",
-    "secrets:gh": "node --experimental-strip-types scripts/github-secrets.ts",
-    "dev:full": "node scripts/dev-full.mjs",
+    "dev:api": "pnpm --filter @kuracode/api start",
     "test:secret-scan": "node --experimental-strip-types scripts/test-planted-secret.ts",
     "test:client-secrets": "node --experimental-strip-types scripts/verify-client-secrets.ts",
     "test:shipped-clean": "node --experimental-strip-types scripts/verify-shipped-clean.ts",
@@ -67,7 +64,6 @@
     "@eslint/js": "^10.0.1",
     "@fontsource/inter": "^5.3.1",
     "@fontsource/jetbrains-mono": "^5.3.1",
-    "@kuracode/adapters": "workspace:*",
     "@kuracode/config": "workspace:*",
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
@@ -75,7 +71,6 @@
     "eslint": "^10.16.0",
     "globals": "^17.15.0",
     "husky": "^9.1.7",
-    "license-checker-rseidelsohn": "^5.0.1",
     "lint-staged": "^17.7.0",
     "pg": "^8.23.1",
     "sharp": "^0.35.6",
@@ -87,14 +82,5 @@
     "*.{ts,tsx,mjs,js}": [
       "eslint --fix"
     ]
-  },
-  "dependencies": {
-    "@supabase/supabase-js": "^2.120.0",
-    "@upstash/qstash": "^2.13.0",
-    "@upstash/ratelimit": "^2.2.4",
-    "@upstash/redis": "^1.41.1",
-    "@upstash/vector": "^1.2.6",
-    "@upstash/workflow": "^1.6.0",
-    "zod": "^4.6.7"
   }
 }

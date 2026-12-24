@@ -3,25 +3,21 @@
   "version": "0.9.1",
   "private": true,
   "type": "module",
-  "description": "KuraCode local dev, mock OIDC, mail catcher, and edge API",
+  "description": "The KuraCode API",
   "main": "./src/server.ts",
   "engines": {
     "node": "22.x"
   },
   "scripts": {
     "start": "node --experimental-strip-types src/server.ts",
-    "build": "esbuild src/vercel.ts --bundle --platform=node --target=node22 --format=esm --outfile=api/index.js --external:@sentry/node --external:@sentry/profiling-node --external:pg-native \"--banner:js=import { createRequire as __kuraCreateRequire } from 'node:module'; const require = __kuraCreateRequire(import.meta.url);\"",
-    "migrate": "node --env-file-if-exists .env.local --experimental-strip-types src/migrate.ts",
+    "build": "esbuild src/vercel.ts --bundle --platform=node --target=node22 --format=esm --outfile=api/index.js --external:pg-native \"--banner:js=import { createRequire as __kuraCreateRequire } from 'node:module'; const require = __kuraCreateRequire(import.meta.url);\"",
+    "migrate": "node --env-file-if-exists=../../.env.local --experimental-strip-types src/migrate.ts",
     "migrate:deploy": "node --experimental-strip-types src/migrate.ts --deploy",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
   "dependencies": {
-    "@kuracode/adapters": "workspace:*",
     "@kuracode/config": "workspace:*",
-    "@sentry/node": "^11.26.0",
-    "@sentry/profiling-node": "^11.26.0",
-    "altcha-lib": "^2.10.0",
     "pg": "^8.13.1"
   },
   "devDependencies": {

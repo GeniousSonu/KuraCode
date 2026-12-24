@@ -37,7 +37,6 @@ describe("Version Consistency Check Across Workspaces", () => {
       "packages/extension/package.json",
       "packages/web/package.json",
       "packages/config/package.json",
-      "packages/adapters/package.json",
       "packages/api/package.json",
     ];
 

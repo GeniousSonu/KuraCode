@@ -57,7 +57,6 @@ checkJsonVersion("packages/extension/manifest.edge.json", "Edge manifest.edge.js
 checkJsonVersion("packages/extension/manifest.firefox.json", "Firefox manifest.firefox.json");
 checkJsonVersion("packages/web/package.json", "Web app package.json");
 checkJsonVersion("packages/config/package.json", "Config package.json");
-checkJsonVersion("packages/adapters/package.json", "Adapters package.json");
 checkJsonVersion("packages/api/package.json", "API package.json");
 checkJsonVersion("packages/ui/package.json", "UI package.json");
 checkJsonVersion("packages/home/package.json", "Product site package.json");

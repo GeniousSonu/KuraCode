@@ -23,7 +23,7 @@ if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
 
   echo "==> Enabling squash auto-merge..."
   gh pr merge --auto --squash || {
-    echo "Note: Auto-merge requires repository settings enabled by owner. See docs/agent/NEEDS_HUMAN.md"
+    echo "Note: Auto-merge is off. Turn it on under Settings > General > Allow auto-merge."
   }
 else
   echo ""

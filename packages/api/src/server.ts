@@ -1,9 +1,9 @@
 /** The KuraCode API: routing, CORS, errors. What each route does is in docs/LIVE.md, section 2. */
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { randomUUID } from "node:crypto";
-import { MockMailCatcher } from "@kuracode/adapters";
-import { evaluateCapabilities, getAppUrls, isAllowedDeviceAuthOrigin, isAllowedFirstPartyOrigin } from "@kuracode/config";
+import { isAllowedDeviceAuthOrigin, isAllowedFirstPartyOrigin } from "@kuracode/config/origins";
 import { PRO_LIMITS, PRO_TRIAL_DAYS } from "@kuracode/config/plans";
+import { getAppUrls } from "@kuracode/config/urls";
 import { deleteAccount, getAccount, runMaintenance } from "./account.ts";
 import { DbConfigError, getDb, isDbConfigured, isProduction } from "./db.ts";
 import {
@@ -20,10 +20,10 @@ import {
   type AuthUser,
 } from "./device-auth.ts";
 import { getEntitlements, proMode, requirePro, upgradeUrl } from "./entitlements.ts";
+import { reportError } from "./errors.ts";
 import { HttpError } from "./http.ts";
 import { SCHEMA_VERSION, appliedSchemaVersion } from "./migrate.ts";
 import { rateLimit } from "./ratelimit.ts";
-import { initSentry, triggerSentryTestVerification } from "./sentry.ts";
 import { createShare, listShares, openShare, revokeShare } from "./shares.ts";
 import { pullChanges, pushChanges, syncDiagnostics } from "./sync.ts";
 import { API_SERVER_VERSION } from "./version.ts";
@@ -32,7 +32,6 @@ import { acceptInvite, changeRole, createInvite, listMembers, previewInvite, rem
 const PORT = Number(process.env.PORT || 3000);
 const MAX_BODY_BYTES = 2 * 1024 * 1024;
 const startTime = Date.now();
-const mailCatcher = new MockMailCatcher();
 
 interface Context {
   req: IncomingMessage;
@@ -56,6 +55,8 @@ class Reply {
 }
 
 interface Route {
+  /** As it is written in the table below: what error reports say instead of the address. */
+  name: string;
   method: string;
   pattern: RegExp;
   handler: (c: Context) => unknown;
@@ -64,7 +65,7 @@ interface Route {
 function defineRoutes(table: Record<string, (c: Context) => unknown>): Route[] {
   return Object.entries(table).map(([key, handler]) => {
     const [method, path] = key.split(" ");
-    return { method, pattern: new RegExp(`^${path.replace(/:\w+/g, "([^/]{1,200})")}$`), handler };
+    return { name: key, method, pattern: new RegExp(`^${path.replace(/:\w+/g, "([^/]{1,200})")}$`), handler };
   });
 }
 
@@ -84,7 +85,6 @@ const ROUTES = defineRoutes({
   }),
   "GET /readyz": readiness,
   "GET /heartbeat": () => ({ alive: true, service: "kuracode-api", timestamp: new Date().toISOString() }),
-  "GET /api/capabilities": () => ({ capabilities: evaluateCapabilities(), timestamp: new Date().toISOString() }),
   "GET /api/cron/maintenance": async ({ req }) => {
     await rateLimit(req, "maintenance", 30, 600);
     return runMaintenance();
@@ -208,39 +208,6 @@ const ROUTES = defineRoutes({
   },
 });
 
-/** Local development and CI only; production answers 404 for all of these. */
-const DEV_ROUTES = defineRoutes({
-  "GET /api/auth/mock/:provider/authorize": ({ url, params, res }) => {
-    const redirectUri = url.searchParams.get("redirect_uri");
-    if (!redirectUri || !/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(redirectUri)) {
-      throw new HttpError(400, "redirect_uri must be a localhost URL");
-    }
-    const target = new URL(redirectUri);
-    target.searchParams.set("code", `mock_code_${params[0]}_${Date.now()}`);
-    target.searchParams.set("state", url.searchParams.get("state") || "");
-    res.writeHead(302, { Location: target.toString() }).end();
-  },
-  "POST /api/auth/mock/:provider/token": ({ params: [provider] }) => ({
-    access_token: `mock_access_token_${provider}_${Date.now()}`,
-    token_type: "Bearer",
-    expires_in: 3600,
-    refresh_token: `mock_refresh_token_${provider}`,
-    id_token: `mock_id_token_${provider}`,
-  }),
-  "GET /api/auth/mock/:provider/userinfo": ({ params: [provider] }) => ({
-    id: `mock_user_${provider}_42`,
-    email: "ci-test-user@test.local",
-    name: `KuraCode Test User (${provider})`,
-  }),
-  "GET /api/mail/inbox": () => ({ emails: mailCatcher.getOutbox() }),
-  "POST /api/mail/send": async ({ body }) => mailCatcher.sendEmail(await body()),
-  "POST /api/mail/clear": () => {
-    mailCatcher.clear();
-    return OK;
-  },
-  "POST /api/sentry/test-error": async () => ({ success: true, ...(await triggerSentryTestVerification()) }),
-});
-
 async function readiness(): Promise<Reply> {
   const useCloud = !process.env.DISABLE_DB_CLOUD;
   let database: Record<string, unknown> = isProduction() ? { status: "unhealthy", error: "not_configured" } : { status: "unconfigured" };
@@ -283,7 +250,6 @@ async function readiness(): Promise<Reply> {
     database,
     schema,
     auth,
-    capabilities: Object.fromEntries(Object.entries(evaluateCapabilities()).map(([k, v]) => [k, v.status])),
   });
 }
 
@@ -354,11 +320,13 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
     res.end(JSON.stringify(data));
   };
 
+  let route = method;
   try {
     if (!applyCors(req, res, path)) return;
-    for (const { method: m, pattern, handler } of isProduction() ? ROUTES : [...ROUTES, ...DEV_ROUTES]) {
+    for (const { name, method: m, pattern, handler } of ROUTES) {
       const match = m === method ? pattern.exec(path) : null;
       if (!match) continue;
+      route = name;
       const result = await handler({
         req,
         res,
@@ -386,17 +354,16 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
     if (err instanceof URIError) return send(400, { error: "Malformed URL" });
     if (err instanceof AuthConfigError || err instanceof DbConfigError) {
       console.error(`[KuraCode API] ${requestId} misconfigured: ${err.message}`);
+      await reportError(err, route, requestId);
       return send(503, { error: "Service temporarily unavailable", requestId });
     }
     console.error(`[KuraCode API] ${requestId} ${method} ${path} failed:`, err?.message || err);
+    await reportError(err, route, requestId);
     return send(503, { error: "Temporarily unavailable, please retry", requestId });
   }
 }
 
-export function createApiServer() {
-  initSentry();
-  return createServer(handleApiRequest);
-}
+export const createApiServer = () => createServer(handleApiRequest);
 
 if (process.argv[1]?.endsWith("server.ts") || process.argv[1]?.endsWith("server.js")) {
   createApiServer().listen(PORT, () => {

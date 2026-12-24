@@ -30,7 +30,6 @@ How KuraCode works inside. What people see is in [USER_GUIDE.md](USER_GUIDE.md),
 | `packages/web` | The web app: routes, IndexedDB, sign-in, the service worker, the published documents |
 | `packages/extension` | The extension: saving from pages, its storage, sign-in by code, the background worker |
 | `packages/api` | The server |
-| `packages/adapters` | Clients for outside services, and tests of the database rules |
 | `packages/home` | The product site for kuracode.wefik.world (Astro, Node 24) |
 | `packages/desktop` | An early desktop app. Not part of any release |
 | `packages/test-fixtures` | Saved pages for the capture tests, and a complete live system for one machine (`live-stack.mjs`) |
@@ -73,6 +72,7 @@ Plain Node, bundled into `packages/api/api/index.js` (committed, built by `pnpm 
 - **Migrations** in `supabase/migrations` run during the production build of `packages/api`, each in one transaction with its entry in `schema_migrations`. If one fails, the build fails and the old version stays online. `/readyz` shows the schema version.
 - **Tests run the same SQL** on an in-process Postgres (PGlite). `TEST_DATABASE_URL` points them at a real one, and `packages/api/test/production-migration.sh` proves the migrations on a database shaped like production.
 - **Rate limits** are shared through Upstash when it is configured, and per instance otherwise.
+- **Errors** nobody expected are logged and, if a Sentry address is set, reported: what failed and in which route, never the request (`errors.ts`).
 - `GET /api/cron/maintenance`, called by a GitHub workflow three times a day, keeps the free Supabase project awake and clears expired rows.
 
 ## Deploying

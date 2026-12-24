@@ -614,8 +614,7 @@
       "packages/api/src/ratelimit.ts"
     ],
     "tests": [
-      "packages/config/test/upstash.test.ts",
-      "packages/adapters/test/adapters.test.ts"
+      "packages/api/test/ops.test.ts"
     ],
     "note": ""
   },
@@ -633,13 +632,13 @@
   },
   {
     "id": "OPS-4",
-    "name": "Error reports without personal data (Sentry, API only)",
+    "name": "Reports of server errors that hold no personal data, if a Sentry address is set",
     "status": "TESTED",
     "source": [
-      "packages/api/src/sentry.ts"
+      "packages/api/src/errors.ts"
     ],
     "tests": [
-      "packages/adapters/test/adapters.test.ts"
+      "packages/api/test/ops.test.ts"
     ],
     "note": ""
   },

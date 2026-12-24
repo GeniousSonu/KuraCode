@@ -69,9 +69,9 @@ Paths are below `packages/` unless they start with `scripts/`.
 | ID | What | Status | Where | Proof |
 | :--- | :--- | :--- | :--- | :--- |
 | OPS-1 | Database migrations run in the production build, each one completely or not at all | TESTED | `api/src/migrate.ts` | `api/test/api.test.ts`<br>`api/test/production-migration.sh` |
-| OPS-2 | Rate limits, shared through Upstash or per instance without it | TESTED | `api/src/ratelimit.ts` | `config/test/upstash.test.ts`<br>`adapters/test/adapters.test.ts` |
+| OPS-2 | Rate limits, shared through Upstash or per instance without it | TESTED | `api/src/ratelimit.ts` | `api/test/ops.test.ts` |
 | OPS-3 | Health, readiness and schema version for monitoring | TESTED | `api/src/server.ts` | `api/test/api.test.ts` |
-| OPS-4 | Error reports without personal data (Sentry, API only) | TESTED | `api/src/sentry.ts` | `adapters/test/adapters.test.ts` |
+| OPS-4 | Reports of server errors that hold no personal data, if a Sentry address is set | TESTED | `api/src/errors.ts` | `api/test/ops.test.ts` |
 | OPS-5 | Release archives for Chrome, Edge and Firefox with checksums | TESTED | `scripts/package.mjs` | `scripts/verify-release-contents.ts` |
 
 ## Not there

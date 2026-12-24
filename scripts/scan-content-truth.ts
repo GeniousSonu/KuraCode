@@ -122,7 +122,6 @@ console.info("[truth] Scanning public files, web app, and documentation for cont
 const filesToScan = [
   path.join(root, "packages/web/public/release.json"),
   path.join(root, "packages/web/public/.well-known/security.txt"),
-  path.join(root, "packages/config/src/schema.ts"),
   path.join(root, "packages/config/src/urls.ts"),
   // The documents that are published as pages.
   ...["README.md", "PRIVACY.md", "TERMS.md", "SECURITY.md", "SUPPORT.md", "docs/USER_GUIDE.md", "docs/PRICING.md", "docs/PERMISSIONS.md", "docs/WHATS_NEW.md"].map((f) => path.join(root, f)),

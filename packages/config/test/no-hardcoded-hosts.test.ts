@@ -30,7 +30,6 @@ describe("Config-Driven Host Invariant (KURACODE-HOST-SPLIT-001)", () => {
       path.join(repoRoot, "packages/web/src"),
       path.join(repoRoot, "packages/extension/src"),
       path.join(repoRoot, "packages/api/src"),
-      path.join(repoRoot, "packages/adapters/src"),
     ];
 
     const violations: { file: string; line: number; text: string }[] = [];

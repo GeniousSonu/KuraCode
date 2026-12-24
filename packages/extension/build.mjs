@@ -49,7 +49,7 @@ const options = {
   outdir: out,
   sourcemap: isWatch ? "inline" : false,
   logLevel: "info",
-  legalComments: "none",
+  legalComments: "eof", // the licence notices of React have to travel with it
   jsx: "automatic",
   define: { "process.env.NODE_ENV": '"production"' },
   // Fonts are copied as they are.

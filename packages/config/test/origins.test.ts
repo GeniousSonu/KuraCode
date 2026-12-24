@@ -1,20 +1,16 @@
 import { describe, it, expect } from "vitest";
-import {
-  isAllowedCorsOrigin,
-  isAllowedDeviceAuthOrigin,
-  isAllowedFirstPartyOrigin,
-} from "../src/redirect-uris.ts";
+import { isAllowedDeviceAuthOrigin, isAllowedFirstPartyOrigin } from "../src/origins.ts";
 
-describe("CORS Origin Validation (FIX-NETFAIL-001 & FIX-DEVICECODE-001)", () => {
+describe("who may call the API from a browser", () => {
   it("allows configured web application origins", () => {
-    expect(isAllowedCorsOrigin("https://app.genioussonu.me")).toBe(true);
-    expect(isAllowedCorsOrigin("https://kuracode-web.vercel.app")).toBe(true);
+    expect(isAllowedDeviceAuthOrigin("https://app.genioussonu.me")).toBe(true);
+    expect(isAllowedDeviceAuthOrigin("https://kuracode-web.vercel.app")).toBe(true);
   });
 
   it("allows localhost origins for development and CI", () => {
-    expect(isAllowedCorsOrigin("http://localhost:5173")).toBe(true);
-    expect(isAllowedCorsOrigin("http://localhost:3000")).toBe(true);
-    expect(isAllowedCorsOrigin("http://127.0.0.1:8080")).toBe(true);
+    expect(isAllowedDeviceAuthOrigin("http://localhost:5173")).toBe(true);
+    expect(isAllowedDeviceAuthOrigin("http://localhost:3000")).toBe(true);
+    expect(isAllowedDeviceAuthOrigin("http://127.0.0.1:8080")).toBe(true);
   });
 
   it("allows valid Chrome extension origins for device auth", () => {
@@ -35,6 +31,8 @@ describe("CORS Origin Validation (FIX-NETFAIL-001 & FIX-DEVICECODE-001)", () => 
     expect(isAllowedFirstPartyOrigin("chrome-extension://abcdefghijklmnopabcdefghijklmnop")).toBe(false);
     expect(isAllowedFirstPartyOrigin("moz-extension://76c49c7a-562b-4265-a0f1-4dfecbf81e58")).toBe(false);
     expect(isAllowedFirstPartyOrigin("https://evil-tracker.com")).toBe(false);
+    // A domain we don't own, so somebody else could register it.
+    expect(isAllowedFirstPartyOrigin("https://kuracode.app")).toBe(false);
   });
 
   it("rejects unauthorized third-party origins on device auth endpoints", () => {

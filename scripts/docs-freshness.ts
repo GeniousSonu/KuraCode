@@ -30,14 +30,12 @@ const REQUIRED_DOCS = [
   "docs/PRD.md",
   "docs/ARCHITECTURE.md",
   "docs/DESIGN.md",
-  "docs/STORE_POLICY_AUDIT.md",
   "docs/agent/STATE.md",
   "docs/agent/TASKS.md",
   "docs/agent/PROGRESS.json",
   "docs/agent/features.json",
   "docs/agent/FEATURES.md",
   "docs/agent/HANDOFF.md",
-  "docs/agent/NEEDS_HUMAN.md",
   "docs/SETUP.md",
 ];
 

@@ -3,13 +3,13 @@
   "version": "0.9.1",
   "private": true,
   "type": "module",
-  "description": "KuraCode single typed configuration layer, capability registry, and secret scanner",
+  "description": "What every part of KuraCode shares: addresses, limits, the sync contract, language detection and highlighting",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
+    "./origins": "./src/origins.ts",
     "./urls": "./src/urls.ts",
-    "./schema": "./src/schema.ts",
     "./plans": "./src/plans.ts",
     "./hash": "./src/hash.ts",
     "./hlc": "./src/hlc.ts",
@@ -27,14 +27,6 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
-  },
-  "dependencies": {
-    "@upstash/qstash": "^2.13.0",
-    "@upstash/ratelimit": "^2.2.4",
-    "@upstash/redis": "^1.41.1",
-    "@upstash/vector": "^1.2.6",
-    "@upstash/workflow": "^1.6.0",
-    "zod": "^3.24.0 || ^4.0.0"
   },
   "devDependencies": {
     "typescript": "^7.0.2",

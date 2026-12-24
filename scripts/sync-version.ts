@@ -10,7 +10,6 @@
  *  - packages/extension/package.json
  *  - packages/web/package.json
  *  - packages/config/package.json
- *  - packages/adapters/package.json
  *  - packages/api/package.json, packages/ui/package.json, packages/home/package.json
  *  - packages/web/src/version.ts
  *  - packages/api/src/version.ts
@@ -94,7 +93,6 @@ export function syncVersions(explicitVersion?: string): void {
     "packages/extension/package.json",
     "packages/web/package.json",
     "packages/config/package.json",
-    "packages/adapters/package.json",
     "packages/api/package.json",
     "packages/ui/package.json",
     "packages/home/package.json",

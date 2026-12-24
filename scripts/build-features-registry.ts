@@ -86,9 +86,9 @@ const SECTIONS: Record<string, Feature[]> = {
   ],
   "Running it": [
     built("OPS-1", "Database migrations run in the production build, each one completely or not at all", [`${API}/src/migrate.ts`], [API_TESTS, `${API}/test/production-migration.sh`]),
-    built("OPS-2", "Rate limits, shared through Upstash or per instance without it", [`${API}/src/ratelimit.ts`], [`${CONFIG}/test/upstash.test.ts`, "packages/adapters/test/adapters.test.ts"]),
+    built("OPS-2", "Rate limits, shared through Upstash or per instance without it", [`${API}/src/ratelimit.ts`], [`${API}/test/ops.test.ts`]),
     built("OPS-3", "Health, readiness and schema version for monitoring", [`${API}/src/server.ts`], [API_TESTS]),
-    built("OPS-4", "Error reports without personal data (Sentry, API only)", [`${API}/src/sentry.ts`], ["packages/adapters/test/adapters.test.ts"]),
+    built("OPS-4", "Reports of server errors that hold no personal data, if a Sentry address is set", [`${API}/src/errors.ts`], [`${API}/test/ops.test.ts`]),
     built("OPS-5", "Release archives for Chrome, Edge and Firefox with checksums", ["scripts/package.mjs"], ["scripts/verify-release-contents.ts"]),
   ],
   "Not there": [

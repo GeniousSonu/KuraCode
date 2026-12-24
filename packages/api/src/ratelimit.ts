@@ -4,19 +4,53 @@
  */
 import { createHash } from "node:crypto";
 import type { IncomingMessage } from "node:http";
-import { MemoryRateLimiter, UpstashRedisAdapter, type IRateLimiter } from "@kuracode/adapters";
 import { HttpError } from "./http.ts";
 
-let memory = new MemoryRateLimiter();
-let redis: IRateLimiter | null | undefined;
+interface Count {
+  allowed: boolean;
+  /** Seconds until the next attempt can succeed. */
+  wait: number;
+}
 
-function shared(): IRateLimiter | null {
-  if (redis === undefined) {
-    const url = process.env.UPSTASH_REDIS_REST_URL;
-    const token = process.env.UPSTASH_REDIS_REST_TOKEN;
-    redis = url && token && !process.env.DISABLE_RATELIMIT_REDIS ? new UpstashRedisAdapter({ url, token }) : null;
+const PAUSE_MS = 15_000;
+let attempts = new Map<string, number[]>();
+let pausedUntil = 0;
+
+function countHere(key: string, max: number, windowSeconds: number): Count {
+  const now = Date.now();
+  const recent = (attempts.get(key) ?? []).filter((t) => t > now - windowSeconds * 1000);
+  const allowed = recent.length < max;
+  if (allowed) recent.push(now);
+  attempts.delete(key); // so that the first key of the map is the one unused for longest
+  attempts.set(key, recent);
+  if (attempts.size > 10_000) attempts.delete(attempts.keys().next().value!);
+  return { allowed, wait: Math.ceil((recent[0] + windowSeconds * 1000 - now) / 1000) };
+}
+
+/** Null when Upstash isn't set up or doesn't answer. After a failure it is left alone for a while, so nobody waits for it. */
+async function countShared(key: string, max: number, windowSeconds: number): Promise<Count | null> {
+  const url = process.env.UPSTASH_REDIS_REST_URL;
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (!url || !token || process.env.DISABLE_RATELIMIT_REDIS || Date.now() < pausedUntil) return null;
+  try {
+    const name = `ratelimit:${key}`;
+    const res = await fetch(`${url}/pipeline`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      // NX: the time is set once, so a counter always ends.
+      body: JSON.stringify([["INCR", name], ["EXPIRE", name, windowSeconds, "NX"], ["TTL", name]]),
+      signal: AbortSignal.timeout(2000),
+    });
+    const answers = (await res.json()) as Array<{ result?: number; error?: string }>;
+    const count = Array.isArray(answers) ? answers[0]?.result : undefined;
+    if (typeof count !== "number") throw new Error(`HTTP ${res.status} ${JSON.stringify(answers).slice(0, 200)}`);
+    const left = answers[2]?.result ?? 0;
+    return { allowed: count <= max, wait: left > 0 ? left : windowSeconds };
+  } catch (err) {
+    pausedUntil = Date.now() + PAUSE_MS;
+    console.warn("[KuraCode API] Upstash doesn't answer, counting per instance:", (err as Error).message);
+    return null;
   }
-  return redis;
 }
 
 /** Vercel sets x-real-ip itself, so a client can't spoof it. Stored only as a hash. */
@@ -27,16 +61,12 @@ function clientKey(req: IncomingMessage): string {
 
 export async function rateLimit(req: IncomingMessage, name: string, max: number, windowSeconds: number): Promise<void> {
   const key = `${name}:${clientKey(req)}`;
-  const store = shared();
-  const result =
-    (store && (await store.limit(key, max, windowSeconds).catch(() => null))) || (await memory.limit(key, max, windowSeconds));
-  if (!result.success) {
-    throw new HttpError(429, "Too many attempts. Wait a moment, then try again.", "rate_limited", Math.max(1, Math.ceil(result.resetMs / 1000)));
-  }
+  const { allowed, wait } = (await countShared(key, max, windowSeconds)) ?? countHere(key, max, windowSeconds);
+  if (!allowed) throw new HttpError(429, "Too many attempts. Wait a moment, then try again.", "rate_limited", Math.max(1, wait));
 }
 
 /** Test hook. */
 export function resetRateLimitsForTests(): void {
-  memory = new MemoryRateLimiter();
-  redis = undefined;
+  attempts = new Map();
+  pausedUntil = 0;
 }

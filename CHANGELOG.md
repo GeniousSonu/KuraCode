@@ -30,10 +30,15 @@ What people notice is in [docs/WHATS_NEW.md](docs/WHATS_NEW.md). Under the hood:
 - Refresh tokens rotate, and using an old one ends the session. Signed-out devices are refused at once.
 - The API runs in Singapore, next to its database.
 - Document pages are rendered from Markdown files in this repository, without JavaScript.
+- `pnpm bump` prepares a whole release, and the release stops when the tag, the version or the files don't match.
+- Server errors are reported to Sentry when `SENTRY_SERVER_DSN` is set, without the request or personal data.
 
 ### Removed
 
 - Google Identity Services, the old popup and dashboard, release-please, and unused modules.
+- `packages/adapters` and everything around services that nothing used: GitLab and Microsoft sign-in, email,
+  captcha, `pnpm setup:status` and `setup:test`. `GET /api/capabilities` is gone, and `/readyz` no longer lists
+  settings. The server bundle is a quarter of its size.
 
 ### Security
 

@@ -121,13 +121,13 @@ describe("@kuracode/api", () => {
       expect(res.body.auth.status).toBe("unhealthy");
     });
 
-    it("GET /readyz lists capabilities without leaking secrets", async () => {
+    it("GET /readyz says whether it works, and nothing about its settings", async () => {
       process.env.DISABLE_DB_CLOUD = "true";
       const res = await call("/readyz");
       delete process.env.DISABLE_DB_CLOUD;
       expect(res.status).toBe(200);
-      expect(res.body.capabilities["db.cloud"]).toBeDefined();
-      expect(JSON.stringify(res.body)).not.toMatch(/SECRET|API_KEY/);
+      expect(Object.keys(res.body).sort()).toEqual(["auth", "database", "schema", "status", "timestamp", "uptimeSeconds", "version"]);
+      expect(JSON.stringify(res.body)).not.toMatch(/SECRET|_KEY|_URL|PASSWORD/);
     });
 
     it("GET /api/plans returns mode and limits", async () => {
@@ -751,9 +751,9 @@ describe("@kuracode/api", () => {
     expect([200, 503]).toContain(readyzRes.status);
     expect(readyzRes.headers.get("access-control-allow-origin")).toBe(mozOrigin);
 
-    const capsRes = await fetch(`${BASE}/api/capabilities`, { headers: { Origin: chromeOrigin } });
-    expect(capsRes.status).toBe(200);
-    expect(capsRes.headers.get("access-control-allow-origin")).toBe(chromeOrigin);
+    const plansRes = await fetch(`${BASE}/api/plans`, { headers: { Origin: chromeOrigin } });
+    expect(plansRes.status).toBe(200);
+    expect(plansRes.headers.get("access-control-allow-origin")).toBe(chromeOrigin);
   });
 });
 
