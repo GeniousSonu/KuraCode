@@ -2,6 +2,28 @@
 
 The parts of each version that you will notice.
 
+## 0.11
+
+The web app runs this version already. The extension follows with its next release.
+
+### New
+
+- **One address for everything.** [kuracode.wefik.world](https://kuracode.wefik.world) has the web app, the
+  guide, the downloads and shared links. Old links lead there by themselves.
+- **Try it before you install it.** On the home page you can save from sample pages, search a small library,
+  and watch a change travel between two browsers.
+- **Cleaner code.** Line numbers also go from code with empty lines in it. Before, they were saved along.
+- **Deleting your account is complete.** It also removes your name and email address from the sign-in service,
+  and KuraCode tells you if that didn't work.
+
+### If you used app.genioussonu.me
+
+- Open it once more in the browser that has your snippets and press *Take everything along*. Your browser
+  hands them over directly. Nothing is uploaded, and the copy there stays.
+- If you had installed the web app or bookmarked it, do that again at the new address.
+- The extension keeps its own library, so there is nothing to do. Versions up to 0.10 go on working.
+  [Update](/download#update) when it suits you.
+
 ## 0.10
 
 December 24, 2026

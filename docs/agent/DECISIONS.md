@@ -487,3 +487,14 @@ parameter instead of inlining it.
 - Context: The task assumed packages/api/vercel.json might also have a cron. It does not. Vercel Free-plan cron requires a recent deploy; a repository that has gone quiet for weeks would stop getting heartbeats.
 - Decision: Keep the GitHub Actions workflow (`supabase-keepalive.yml`) as the only scheduled caller. Add a comment in the workflow explaining the choice and the 60-day auto-disable risk.
 - Consequence: If the repo goes quiet for 60 days, the workflow stops and must be re-enabled manually or by a push.
+
+## #36 One address: kuracode.wefik.world
+
+- Date: 2026-12-24 | Status: accepted
+- Context: The web app and its documents were at app.genioussonu.me, a product site was planned at kuracode.wefik.world, and the owner wants to give up app.genioussonu.me. Browsers keep storage per address, so moving the app cuts people off from a library they kept without an account.
+- Decision:
+  1. One site for everything. `packages/home` serves the public pages, and the web app under `/app`. A subdomain for the app would have been one more address to explain, with storage of its own.
+  2. Clients call `/api` on the site, which Vercel passes on to the server. Extensions are installed by hand and rarely updated, so the address inside them must not depend on where the server runs. Measured before deciding: the server still sees the visitor's IP address, and there is no delay worth mentioning.
+  3. The old address hands a library over from window to window (`postMessage`, both sides check the exact address). Uploading it for the way would have broken the promise that nothing leaves the browser without an account.
+  4. No analytics and no scripts from others, because a script on any page of the site could read the libraries kept there. The switch for Google Analytics is gone.
+- Consequence: app.genioussonu.me has to exist until people had time to bring their libraries along. api.genioussonu.me has to exist as long as extensions up to 0.10.0 are in use, because those call it directly.

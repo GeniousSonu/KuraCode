@@ -30,4 +30,4 @@ Upload `kuracode-edge-<version>.zip`, use the texts from `store/edge/en/listing.
 
 ## When a listing is online
 
-Its status and address go into `scripts/generate-release-json.ts`, and the install steps on the download pages (`packages/web/src/docs.ts`, `packages/home/src/pages/download.astro`) can become one button.
+The install steps on the download page (`packages/home/src/pages/download.astro`) and on the home page (`packages/home/src/components/home/Install.astro`) can become one button.

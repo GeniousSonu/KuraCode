@@ -5,7 +5,7 @@
 Supabase does the signing in, so GitHub only has to know Supabase's address.
 
 1. *Settings → Developer settings → OAuth Apps → KuraCode*
-2. Homepage URL: `https://app.genioussonu.me`. Authorization callback URL: `https://iirewsgozaaznncczqba.supabase.co/auth/v1/callback`
+2. Homepage URL: `https://kuracode.wefik.world`. Authorization callback URL: `https://iirewsgozaaznncczqba.supabase.co/auth/v1/callback`
 3. The client ID (`Ov23liAnyWfPpHYX9vOT`) and a client secret go into Supabase under *Authentication → Providers → GitHub*
 
 KuraCode gets the name, the picture and the email address. It has no access to repositories.
@@ -24,7 +24,7 @@ Every commit and push comes from GeniousSonu. `scripts/git-identity.sh` sets tha
 
 | When | Workflow | What it does |
 | :--- | :--- | :--- |
-| Every push to `main`, every pull request | `ci.yml` | Types, lint, all tests in Chromium and Firefox, the release files, the product site, a build on Windows and macOS |
+| Every push to `main`, every pull request | `ci.yml` | Types, lint, all tests in Chromium and Firefox, the release files, the site, a build on Windows and macOS |
 | The same, and Mondays | `codeql.yml` | Looks for security mistakes |
 | Every push | `secret-scanning.yml` | Looks for keys and passwords in what the push adds |
 | Every night, 02:00 UTC | `nightly.yml` | The browser tests again, and known problems in packages. Opens an issue when it fails, closes it when it works again |

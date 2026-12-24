@@ -9,18 +9,18 @@
 
 | Primary Query | Intent | Target URL | Content Type | Status | Monthly Vol | Difficulty |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **KuraCode** | Navigational / Brand | `https://app.genioussonu.me` | Web App & Dashboard | Live | not measured | not measured |
-| **KuraCode extension** | Navigational / Brand | `https://app.genioussonu.me/download` | Download & Install Guide | Live | not measured | not measured |
-| **code snippet manager browser extension** | Commercial Investigation | `https://app.genioussonu.me/download` | Extension Landing | Live | not measured | not measured |
-| **save code snippets from webpage** | Informational / Task | `https://app.genioussonu.me/docs` | Documentation Guide | Live | not measured | not measured |
-| **copy code without line numbers** | Problem / Solution | `https://app.genioussonu.me/docs#cleaner` | Technical Guide | Live | not measured | not measured |
-| **copy code without shell prompt** | Problem / Solution | `https://app.genioussonu.me/docs#cleaner` | Technical Guide | Live | not measured | not measured |
-| **offline snippet manager for developers** | Informational / Evaluation | `https://app.genioussonu.me/docs#offline` | Feature Deep Dive | Live | not measured | not measured |
-| **keep source url when copying code** | Problem / Solution | `https://app.genioussonu.me/docs#provenance` | Workflow Guide | Live | not measured | not measured |
-| **developer workspace snippet tool** | Commercial Investigation | `https://app.genioussonu.me/` | Workspace Overview | Live | not measured | not measured |
-| **share code snippets with short code** | Feature / How-To | `https://app.genioussonu.me/docs#sharing` | User Guide | Live | not measured | not measured |
-| **browser extension permissions code snippets** | Informational / Security | `https://app.genioussonu.me/permissions` | Audit & Transparency | Live | not measured | not measured |
-| **privacy first code snippet manager** | Informational / Trust | `https://app.genioussonu.me/privacy` | Privacy Policy | Live | not measured | not measured |
+| **KuraCode** | Navigational / Brand | `https://kuracode.wefik.world` | Home page | Live | not measured | not measured |
+| **KuraCode extension** | Navigational / Brand | `https://kuracode.wefik.world/download` | Download & Install Guide | Live | not measured | not measured |
+| **code snippet manager browser extension** | Commercial Investigation | `https://kuracode.wefik.world/download` | Extension Landing | Live | not measured | not measured |
+| **save code snippets from webpage** | Informational / Task | `https://kuracode.wefik.world/docs` | Documentation Guide | Live | not measured | not measured |
+| **copy code without line numbers** | Problem / Solution | `https://kuracode.wefik.world/docs#save-code` | Technical Guide | Live | not measured | not measured |
+| **copy code without shell prompt** | Problem / Solution | `https://kuracode.wefik.world/docs#save-code` | Technical Guide | Live | not measured | not measured |
+| **offline snippet manager for developers** | Informational / Evaluation | `https://kuracode.wefik.world/docs#sync` | Feature Deep Dive | Live | not measured | not measured |
+| **keep source url when copying code** | Problem / Solution | `https://kuracode.wefik.world/docs#save-code` | Workflow Guide | Live | not measured | not measured |
+| **developer workspace snippet tool** | Commercial Investigation | `https://kuracode.wefik.world/` | Workspace Overview | Live | not measured | not measured |
+| **share code snippets with short code** | Feature / How-To | `https://kuracode.wefik.world/docs#share` | User Guide | Live | not measured | not measured |
+| **browser extension permissions code snippets** | Informational / Security | `https://kuracode.wefik.world/permissions` | Audit & Transparency | Live | not measured | not measured |
+| **privacy first code snippet manager** | Informational / Trust | `https://kuracode.wefik.world/privacy` | Privacy Policy | Live | not measured | not measured |
 
 ---
 
@@ -34,18 +34,18 @@ Cluster 1: Capture & Extension
 └── edge add-on snippet capture (download)
 
 Cluster 2: Syntax Cleaning & Formatter
-├── remove line numbers from copied code (docs#cleaner)
-├── strip shell prompts dollar sign code (docs#cleaner)
-└── preserve code indentation web copy (docs#cleaner)
+├── remove line numbers from copied code (docs#save-code)
+├── strip shell prompts dollar sign code (docs#save-code)
+└── preserve code indentation web copy (docs#save-code)
 
 Cluster 3: Provenance & Search
-├── where did i copy this code from (docs#provenance)
-├── search saved code snippets fast (docs#search)
-└── organize snippets by language and tags (docs#organization)
+├── where did i copy this code from (docs#save-code)
+├── search saved code snippets fast (docs#find-it-again)
+└── organize snippets by language and tags (docs#organize)
 
 Cluster 4: Privacy & Security
 ├── local-first developer snippets (privacy)
-├── offline code manager (docs#offline)
+├── offline code manager (docs#sync)
 └── zero clipboard tracking extension (permissions)
 ```
 
@@ -53,5 +53,5 @@ Cluster 4: Privacy & Security
 
 ## 3. Cannibalization Rules
 1. Each public page owns one and only one primary intent.
-2. If two queries share identical intent (e.g., "strip line numbers from code" and "remove line numbers when copying"), both must route to `https://app.genioussonu.me/docs#cleaner` rather than spawning duplicate thin pages.
+2. If two queries share identical intent (e.g., "strip line numbers from code" and "remove line numbers when copying"), both must route to `https://kuracode.wefik.world/docs#save-code` rather than spawning duplicate thin pages.
 3. All internal links must use descriptive anchor text matching the target page's primary query.

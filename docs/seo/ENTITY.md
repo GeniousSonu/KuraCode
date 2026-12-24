@@ -30,7 +30,7 @@
 | **Pricing Model** | Core local capture and organization is free and unmetered; optional cloud tier enforces transparent quota limits. |
 | **Support Contact** | `info@wefik.in` |
 | **Publisher** | KuraCode Engineering |
-| **Current Canonical Version** | `v0.4.0` |
+| **Current Canonical Version** | `v0.10.0` |
 
 ---
 
@@ -38,17 +38,17 @@
 
 | Resource | Canonical URL |
 | :--- | :--- |
-| **Application & Dashboard** | `https://app.genioussonu.me` |
-| **Extension Downloads** | `https://app.genioussonu.me/download` |
-| **Documentation** | `https://app.genioussonu.me/docs` |
-| **Release Changelog** | `https://app.genioussonu.me/changelog` |
-| **Privacy Policy** | `https://app.genioussonu.me/privacy` |
-| **Terms of Service** | `https://app.genioussonu.me/terms` |
-| **Support Center** | `https://app.genioussonu.me/support` |
-| **Permissions Audit** | `https://app.genioussonu.me/permissions` |
-| **Security Disclosures** | `https://app.genioussonu.me/security` |
-| **Public Release Feed** | `https://app.genioussonu.me/release.json` |
-| **Security Contact TXT** | `https://app.genioussonu.me/.well-known/security.txt` |
+| **Site & Home** | `https://kuracode.wefik.world` |
+| **Web Application** | `https://kuracode.wefik.world/app` |
+| **Extension Downloads** | `https://kuracode.wefik.world/download` |
+| **Documentation** | `https://kuracode.wefik.world/docs` |
+| **Release Changelog** | `https://kuracode.wefik.world/changelog` |
+| **Privacy Policy** | `https://kuracode.wefik.world/privacy` |
+| **Terms of Service** | `https://kuracode.wefik.world/terms` |
+| **Support Center** | `https://kuracode.wefik.world/support` |
+| **Permissions Audit** | `https://kuracode.wefik.world/permissions` |
+| **Security Disclosures** | `https://kuracode.wefik.world/security` |
+| **Security Contact TXT** | `https://kuracode.wefik.world/.well-known/security.txt` |
 
 ---
 

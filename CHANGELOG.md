@@ -4,6 +4,43 @@ All notable changes to KuraCode will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+What people notice is in [docs/WHATS_NEW.md](docs/WHATS_NEW.md). Under the hood:
+
+### Added
+
+- `packages/home` is the whole site at `kuracode.wefik.world`: the public pages, and the web app under `/app`,
+  `/s`, `/join`, `/device` and `/auth/callback`. `/api` is passed on to the API. `packages/home/vercel.json` has the map.
+- A new home page. Its demos run on the product's own clean-up, detection, credential check and search, and the
+  build stops when the page would say something they don't do.
+- `packages/web/old-address`: what is left at `app.genioussonu.me`. It hands a library, its drafts and the sign-in
+  to `/moved` with `postMessage`. `receive` in `packages/ui/src/engine/carry.ts` merges what arrives.
+- `packages/test-fixtures/serve-site.mjs` serves a build by its own `vercel.json`, for the browser tests.
+
+### Changed
+
+- The default for pages, links, approvals and the API is `https://kuracode.wefik.world`. A leftover `APP_BASE_URL`
+  with the old address is ignored. Extensions up to 0.10.0 go on calling `api.genioussonu.me`.
+- The checksums of the downloads are in `packages/home/src/data/SHA256SUMS.txt`.
+
+### Removed
+
+- The documents `packages/web` rendered itself, `release.json`, `checksums.json`, and the settings `HUB_BASE_URL`,
+  `SITE_BASE_URL` and `VITE_API_BASE_URL`.
+- The switch for Google Analytics and Tag Manager. It was never on.
+
+### Fixed
+
+- The clean-up left line numbers in place when some lines of the code were empty.
+- Deleting an account also deletes the sign-in record at Supabase, without the service-role key. If that fails, the
+  app says so. Before, it reported success either way.
+
+### Security
+
+- One content policy for the whole address: only its own scripts, none inside a page, no frames.
+- The API answers previews of our own Vercel team only. The pattern before also fitted projects of strangers.
+
 ## [0.10.0] - 2026-12-24
 
 What people notice is in [docs/WHATS_NEW.md](docs/WHATS_NEW.md). Under the hood:

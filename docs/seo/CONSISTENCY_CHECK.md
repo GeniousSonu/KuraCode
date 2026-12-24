@@ -7,15 +7,15 @@
 
 ## 1. Multi-Property Consistency Matrix
 
-| Element | Web App / Site (`app.genioussonu.me`) | Chrome Web Store (`store/chrome`) | Edge Add-ons (`store/edge`) | Firefox AMO (`store/firefox`) | Pass? |
+| Element | Site (`kuracode.wefik.world`) | Chrome Web Store (`store/chrome`) | Edge Add-ons (`store/edge`) | Firefox AMO (`store/firefox`) | Pass? |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Product Name** | `KuraCode` | `KuraCode` | `KuraCode` | `KuraCode` | **YES** |
 | **Support Email** | `info@wefik.in` | `info@wefik.in` | `info@wefik.in` | `info@wefik.in` | **YES** |
-| **Canonical Version**| `v0.4.0` | `0.4.0` | `0.4.0` | `0.4.0` | **YES** |
+| **Canonical Version**| `v0.10.0` | `0.10.0` | `0.10.0` | `0.10.0` | **YES** |
 | **License** | MIT License | MIT License | MIT License | MIT License | **YES** |
 | **Core Category** | Developer Tools | Developer Tools | Developer tools | Developer Tools | **YES** |
 | **Local-First Stance**| Local sandbox default | Local sandbox default | Local sandbox default | Local sandbox default | **YES** |
-| **Permissions Scope** | N/A | activeTab, contextMenus, storage, unlimitedStorage, clipboardWrite | activeTab, contextMenus, storage, unlimitedStorage, clipboardWrite | activeTab, contextMenus, storage, unlimitedStorage, clipboardWrite | **YES** |
+| **Permissions Scope** | N/A | activeTab, alarms, contextMenus, storage, unlimitedStorage, clipboardWrite, sidePanel | activeTab, alarms, contextMenus, storage, unlimitedStorage, clipboardWrite, sidePanel | activeTab, alarms, contextMenus, storage, unlimitedStorage, clipboardWrite | **YES** |
 | **Zero Hype Words** | Verified (scan-content-truth) | Verified | Verified | Verified | **YES** |
 | **Zero Placeholders**| Verified | Verified | Verified | Verified | **YES** |
 

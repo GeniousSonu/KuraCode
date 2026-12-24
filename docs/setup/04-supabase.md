@@ -5,8 +5,8 @@ Accounts, the database and live updates. The project is [iirewsgozaaznncczqba](h
 ## Sign-in
 
 - *Authentication → URL Configuration*
-  - Site URL: `https://app.genioussonu.me`
-  - Redirect URLs: `https://app.genioussonu.me/auth/callback`, and for development `http://localhost:5173/auth/callback`
+  - Site URL: `https://kuracode.wefik.world`
+  - Redirect URLs: `https://kuracode.wefik.world/auth/callback`, `https://app.genioussonu.me/auth/callback` (until the old address is removed), and for development `http://localhost:5173/auth/callback`
 - *Authentication → Providers*: GitHub and Google are on, each with its client ID and secret from [GitHub](01-github.md) and [Google](02-google-cloud.md)
 
 The extension has no addresses of its own here. It shows a code, and the person approves it in the web app.
@@ -23,7 +23,7 @@ Browsers can't read the tables. Their roles (`anon`, `authenticated`) have no ri
 
 | Key | Goes to |
 | :--- | :--- |
-| Project URL and `anon` key | both Vercel projects. They are public by design |
+| Project URL and `anon` key | `kuracode` and `kuracode-api`. They are public by design |
 | `service_role` key | `kuracode-api` only. It can do everything |
 | Database password | `kuracode-api` only |
 

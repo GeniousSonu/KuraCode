@@ -1,6 +1,6 @@
 # Design
 
-How KuraCode looks and behaves, for anyone who changes it. The values are in `packages/ui/src/styles.css`; the product site uses the same ones in `packages/home/src/styles/global.css`. The mark and its files are described in [BRAND.md](BRAND.md).
+How KuraCode looks and behaves, for anyone who changes it. The app's values are in `packages/ui/src/styles.css`. The site at kuracode.wefik.world has its own look, described below; its styles are in `packages/home/src/styles/global.css`. The mark and its files are described in [BRAND.md](BRAND.md).
 
 ## Ideas
 
@@ -37,6 +37,16 @@ Touch screens get targets of at least 44 px and inputs of 16 px, so phones don't
 - Use the words people use: snippet, tag, workspace, link. No internal names.
 - Never promise more than the code does. The credential check is a safety net, not a guarantee.
 - Buttons say what they do: *Copy*, *Create link*, *Remove*.
+
+## The site
+
+`packages/home` has a look of its own. The app keeps the one described above.
+
+- **Colors**: solid emerald `#0be088` as the main color, ink `#05140d` for text, mist `#e2f7ec` for backgrounds.
+- **Type**: Hubot Sans (variable, `@fontsource-variable/hubot-sans`) for headings and body, with the digits replaced by those of Mona Sans (`src/assets/fonts/kura-digits.woff2`) because Hubot's zero is struck through. JetBrains Mono for code.
+- **Motion**: GSAP and Lenis. No motion with `prefers-reduced-motion`.
+- The brackets with a diamond between them, taken from the mark, are a visual thread through the page.
+- The demos run the product's own code: clean-up, detection, credential check and search. The build stops when the page would say something they don't do.
 
 ## Trying it
 

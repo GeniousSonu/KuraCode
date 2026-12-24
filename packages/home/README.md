@@ -1,8 +1,13 @@
 # KuraCode homepage (kuracode.wefik.world)
 
-The public product site for KuraCode, a Wefik product. Static [Astro](https://astro.build) site: every page is
+The site at kuracode.wefik.world for KuraCode, a Wefik product. Static [Astro](https://astro.build) site: every page is
 rendered to plain HTML at build time: home, download, guide, pricing, comparison, what's new, privacy, terms,
 permissions, security, support, about, the brand kit and a page to try the extension on.
+
+The web app (packages/web) is built into `public/app` as part of the site's `prebuild` step and served under `/app`.
+The routes `/s`, `/s/:id`, `/join/:code`, `/device`, `/auth/callback` and `/moved` are rewritten to `/app` by
+`vercel.json`, so the site and the app share one origin. The API lives at `/api/*` on the same origin, passed on
+to the API server by a rewrite.
 
 ## Requirements
 
@@ -16,9 +21,9 @@ Run from this folder, or from the repo root with `pnpm --filter @kuracode/home <
 | Command | What it does |
 | --- | --- |
 | `pnpm dev` | Local dev server at http://localhost:4321 |
-| `pnpm build` | Fetches and checksum-verifies the release zips (`prebuild`), then builds to `dist/` |
+| `pnpm build` | Runs `prebuild`: fetches and checksum-verifies the release zips, runs brand-kit.mjs, builds packages/web into `public/app`; then builds the Astro site to `dist/` |
 | `pnpm preview` | Serves `dist/` at http://localhost:4321 |
-| `pnpm test` | Unit tests: site facts, SEO helpers, analytics switch, comparison data |
+| `pnpm test` | Unit tests: site facts, SEO helpers, comparison data |
 | `pnpm test:build` | Checks the built site: metadata on every page, one `h1`, links, banned phrases, sitemap, robots, `security.txt`, download checksums, social card |
 | `pnpm e2e` | Browser tests (Playwright): phone/tablet/desktop layout, keyboard, reduced motion, axe accessibility, console errors, no third-party requests, real zip download |
 
@@ -27,35 +32,35 @@ Browser tests on a machine without Playwright's bundled browser:
 
 ## Deploy on Vercel
 
-Create a **new** Vercel project from this repository:
+The project is `kuracode` in the team `wefik-plugin`. To set up another one from this repository:
 
 1. **Root Directory:** `packages/home`. Turn on **Include files outside the root directory** (pnpm needs the
    workspace lockfile, and the build reads the documents and the release checksums from the rest of the repository).
 2. Framework, install and build commands come from `vercel.json`. Node 24 comes from `engines` in `package.json`.
-3. **Domain:** add `kuracode.wefik.world` in the project's Domains settings, then create a DNS record at the
-   `wefik.world` DNS host: `CNAME kuracode → cname.vercel-dns.com`. Vercel issues the certificate.
+3. **Domain:** add `kuracode.wefik.world` in the project's Domains settings, then add two DNS records at Cloudflare
+   (zone `wefik.world`): a `CNAME kuracode` pointing to the value Vercel shows (proxy off), and a `TXT _vercel`
+   record with the verification value Vercel shows. Vercel issues the certificate.
 
-`vercel.json` sets clean URLs, security headers (including a Content-Security-Policy that already allows Google
-Tag Manager), long cache on fingerprinted assets, and redirects `/extensions/kuracode` (the extension's
-`homepage_url` path) to `/`.
+`vercel.json` sets clean URLs, a strict Content-Security-Policy (`script-src 'self'`), long cache on fingerprinted
+assets, the service worker's scope header, and redirects `/extensions/kuracode` (the extension's `homepage_url`
+path) to `/`. It also rewrites `/api/*` to the API server and `/moved` to the app.
 
-### Environment variables (all optional)
+### Environment variables
+
+Two variables are needed so that people can sign in:
 
 | Variable | Effect |
 | --- | --- |
-| `PUBLIC_GTM_ID` | Google Tag Manager container (`GTM-XXXXXXX`). Unset = no analytics code at all. |
-| `PUBLIC_GA_ID` | GA4 measurement ID (`G-XXXXXXXXXX`), used only when there is no GTM container. |
-| `PUBLIC_WEB_APP_URL` | Where the "Web app" links point. Defaults to `https://app.genioussonu.me`. |
+| `VITE_PUBLIC_SUPABASE_URL` | The Supabase project URL (required for sign-in) |
+| `VITE_PUBLIC_SUPABASE_ANON_KEY` | The Supabase anon key (required for sign-in) |
 
-Analytics loads with Google Consent Mode v2 defaults set to **denied** for every storage type. Before turning it
-on, add a consent banner that calls `gtag('consent', 'update', { ... })` when a visitor accepts, and update the
-"This website" section of `/privacy` to match.
+`VITE_PUBLIC_SUPABASE_CUSTOM_DOMAIN` is optional: set it only if the Supabase project has a custom domain.
 
 ## How the downloads stay honest
 
 `scripts/fetch-downloads.mjs` puts `kuracode-{chrome,edge,firefox}-<version>.zip` in `public/downloads/` for the
 version in the root `package.json`. Each file must match the SHA-256 in
-`packages/web/public/downloads/SHA256SUMS.txt` (committed at release time) or the build fails. It uses a local
+`packages/home/src/data/SHA256SUMS.txt` (committed at release time) or the build fails. It uses a local
 `pnpm package` output when present, otherwise the tagged release's assets (fetched at build time; the site never
 links to the repository). When a new version is on `main` before its release is there, the build waits for up to
 8 minutes. `docs/RELEASING.md` avoids that by pushing the tag first.
@@ -73,7 +78,3 @@ links to the repository). When a new version is on `main` before its release is 
   claim that the source is public, no links to the source repository, never claim the store listings are live
   until they are.
 
-## After this site is live
-
-The extension's help link can point here: change the default of `hub` in `packages/config/src/urls.ts`, and
-`homepage_url` in `packages/extension/manifest*.json`. The web app and the API stay where they are.

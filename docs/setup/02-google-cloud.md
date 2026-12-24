@@ -15,8 +15,8 @@ The client ID and its secret go into Supabase under *Authentication → Provider
 
 Until Google has checked the brand, it says "to continue to iirewsgozaaznncczqba.supabase.co". The check is free:
 
-1. In [Search Console](https://search.google.com/search-console), with the same Google account, `genioussonu.me` has to be verified. If it isn't, add the TXT record it shows at Cloudflare.
-2. *OAuth consent screen*: name `KuraCode`, logo `brand/generated/oauth/google-app-logo-120x120.png`, home page `https://app.genioussonu.me`, privacy policy `https://app.genioussonu.me/privacy`, terms `https://app.genioussonu.me/terms`, authorized domain `genioussonu.me`.
+1. In [Search Console](https://search.google.com/search-console), with the same Google account, `wefik.world` has to be verified. If it isn't, add the TXT record it shows at Cloudflare.
+2. *OAuth consent screen*: name `KuraCode`, logo `brand/generated/oauth/google-app-logo-120x120.png`, home page `https://kuracode.wefik.world`, privacy policy `https://kuracode.wefik.world/privacy`, terms `https://kuracode.wefik.world/terms`, authorized domain `wefik.world`.
 3. Scopes: only `openid`, `userinfo.email` and `userinfo.profile`. With these Google asks for no security assessment.
 4. *Publish app*, then *Submit for verification*.
 

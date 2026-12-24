@@ -1,6 +1,6 @@
 # Privacy
 
-Last updated: December 23, 2026
+Last updated: December 24, 2026
 
 KuraCode is made and run by Wefik (SK SAHINUR ISLAM, Kolkata, India). Write to [info@wefik.in](mailto:info@wefik.in) about anything on this page.
 
@@ -9,11 +9,13 @@ KuraCode is made and run by Wefik (SK SAHINUR ISLAM, Kolkata, India). Write to [
 - Without an account, nothing you save leaves your browser.
 - With an account, your library is stored on our servers so your browsers can stay in sync. You can export or erase it yourself at any time.
 - Snippets that look like they hold a password or key are never uploaded.
-- There are no ads and no trackers in the extension or the web app. Your data is never sold.
+- There are no ads and no trackers, not in the extension, not in the web app and not on this site. Your data is never sold.
 
 ## On your device
 
 The extension keeps your snippets, workspaces and settings in the browser's extension storage (`chrome.storage.local`). The web app keeps them in your browser's site storage (IndexedDB and local storage). Nobody but you can read them there.
+
+The web app was at `app.genioussonu.me` before. If you kept a library there, that page offers to bring it along. Your browser then hands it over directly from the old address to the new one, including your sign-in. Nothing is uploaded, and the copy at the old address stays until you clear it.
 
 For every snippet KuraCode stores the code, its title, language, tags and note, when you saved and changed it, and where it came from: the site, the page's address and title, and the nearest heading. The extension's settings can leave out the page's address and title.
 
@@ -45,14 +47,14 @@ To tell your other browsers that something changed, the server sends a signal th
 | Service | What for | What it handles |
 | :--- | :--- | :--- |
 | Supabase | database, sign-in, live signals | everything listed under "When you sign in"; the database is in Singapore |
-| Vercel | runs the web app and the API | requests, including your IP address, in short-lived server logs |
+| Vercel | runs this site, the web app and the API | requests, including your IP address, in short-lived server logs |
 | Upstash | stops abuse by counting requests | a scrambled form (hash) of your IP address, for up to ten minutes |
 | Sentry | reports of server errors, if switched on | technical details of the error, not your snippets |
 | GitHub or Google | sign-in, whichever you pick | that you signed in to KuraCode |
 
 Nobody else gets your data, unless a law forces us to hand it over.
 
-KuraCode sets no cookies. The homepage may use Google Analytics, and only after you agree to it there. It is not in use at the moment.
+KuraCode sets no cookies, and nobody counts visits here: no analytics, and nothing on this site is loaded from another company. Only signing in and live updates connect your browser to Supabase.
 
 ## How long we keep it
 
@@ -66,7 +68,7 @@ KuraCode sets no cookies. The homepage may use Google Analytics, and only after 
 
 - **Get a copy**: *Export*, or *Download everything* under *Account and sync*. It works without asking us.
 - **Correct it**: edit it.
-- **Erase it**: *Account and sync*, then *Delete account*. This immediately erases your account and everything stored in it, including short links and the workspaces you own. Snippets on your device stay until you delete them there. The extension's settings page can erase everything in that browser.
+- **Erase it**: *Account and sync*, then *Delete account*. This immediately erases your account and everything stored in it, including short links and the workspaces you own. If your name and email address can't be removed from the sign-in service at that moment, KuraCode says so, and we remove them when you write to us. Snippets on your device stay until you delete them there. The extension's settings page can erase everything in that browser.
 
 If you can't do one of these yourself, write to us and we will do it for you. Depending on where you live, you can also complain to your data protection authority.
 
