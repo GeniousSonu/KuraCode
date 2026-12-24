@@ -19,8 +19,8 @@
   "dependencies": {
     "@kuracode/adapters": "workspace:*",
     "@kuracode/config": "workspace:*",
-    "@sentry/node": "^11.26.0",
-    "@sentry/profiling-node": "^11.26.0",
+    "@sentry/node": "^11.28.0",
+    "@sentry/profiling-node": "^11.28.0",
     "altcha-lib": "^2.10.0",
     "pg": "^8.13.1"
   },
@@ -28,7 +28,7 @@
     "@electric-sql/pglite": "^0.6.4",
     "@types/node": "^26.6.12",
     "esbuild": "^0.28.2",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   }
 }
