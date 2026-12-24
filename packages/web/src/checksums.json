@@ -1,4 +1,5 @@
 {
+  "version": "0.9.1",
   "chrome": "f7cf707b629390b667cc69ea4dc6d1b1590726f5ccadc65cd477fb51f6d78863",
   "edge": "f7cf707b629390b667cc69ea4dc6d1b1590726f5ccadc65cd477fb51f6d78863",
   "firefox": "80dfbd98ab30511bfcbe657c7e4bcfde8dc5cd9aa5a6d91a4b5c08f456a2cb6c"

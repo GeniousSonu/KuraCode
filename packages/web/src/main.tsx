@@ -1,11 +1,20 @@
-import React from "react";
-import ReactDOM from "react-dom/client";
-import App from "./App";
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import "@kuracode/ui/styles.css";
 import "./styles/tokens.css";
-import "./styles/app.css";
+import "./styles/pages.css";
+import { App } from "./App";
 
-ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>,
-);
+// After a deployment the pieces an open tab still wants may be gone. A reload gets the new ones, once.
+addEventListener("vite:preloadError", (event) => {
+  if (sessionStorage.getItem("kuracode.reloaded") === location.pathname) return;
+  sessionStorage.setItem("kuracode.reloaded", location.pathname);
+  event.preventDefault();
+  location.reload();
+});
+
+createRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>);
+
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  addEventListener("load", () => void navigator.serviceWorker.register("/sw.js").catch((err) => console.warn("KuraCode can't open offline in this browser", err)));
+}
