@@ -113,6 +113,11 @@ after signing out.
 doesn't have stays. A session that ends by itself (expired, or signed out from another device)
 changes nothing on the device: the library stays and sync resumes after signing in again.
 
+**Changing people while a sync runs.** A sync belongs to the library it started in. As soon as another
+one is open (signed in, signed out, another account), it sends and stores nothing more, and the
+library that is open now starts a sync of its own. What a sync uploads was collected before it had a
+token, so it checks whose session that token came from before every request.
+
 Both clients run one engine for all of this, `packages/ui/src/engine`.
 
 ## 4. Database

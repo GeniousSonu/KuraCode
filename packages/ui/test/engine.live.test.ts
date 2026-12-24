@@ -17,7 +17,7 @@ afterAll(() => {
   return stack?.close();
 });
 
-interface Device extends Engine { kv: KeyValue; offline: boolean; endSession(): void; signIn(email: string): void }
+interface Device extends Engine { kv: KeyValue; offline: boolean; gate?: () => Promise<void>; endSession(): void; signIn(email: string): void }
 /** A browser of its own: separate storage, separate session. */
 function device(email: string | null, { kv = memoryKv(), live = true } = {}): Device {
   let session = email ? stack.supabase.signIn(email) : null;
@@ -29,6 +29,7 @@ function device(email: string | null, { kv = memoryKv(), live = true } = {}): De
     },
     token: async () => {
       if (d.offline) throw new TypeError("Failed to fetch");
+      await d.gate?.();
       if (!session) throw new ApiError(401, "Signed out");
       return session.access_token;
     },
@@ -55,6 +56,14 @@ const until = async (check: () => boolean, what: string, ms = 6_000) => {
     await new Promise((r) => setTimeout(r, 20));
   }
 };
+/** Stops the next request of a device when all is ready to send, as a slow network does. `open` lets it go on. */
+function hold(d: Device): { reached: Promise<void>; open(): void } {
+  let open = () => {}, arrive = () => {};
+  const reached = new Promise<void>((r) => (arrive = r));
+  const opened = new Promise<void>((r) => (open = r));
+  d.gate = () => (arrive(), opened);
+  return { reached, open: () => { d.gate = undefined; open(); } };
+}
 const titles = (d: Engine) => d.getState().snippets.filter((s) => !s.deletedAt).map((s) => s.title).sort();
 const find = (d: Engine, title: string) => d.getState().snippets.find((s) => s.title === title)!;
 const isLive = (d: Engine) => d.getState().live.state === "live" && d.getState().live.pending === 0;
@@ -204,6 +213,40 @@ describe.concurrent("signing in and out", () => {
     expect(titles(await ready(device(them)))).toEqual([]);
     await d.signOut(false);
     expect(titles(d)).toEqual(["Mine"]);
+  });
+
+  it("keeps a sync that still runs for one person away from the next", async () => {
+    const [me, them] = [someone(), someone()];
+    const d = device(me);
+    await until(() => isLive(d), "it is live");
+    const request = hold(d);
+    await d.addSnippets([{ code: "1", title: "Mine" }]);
+    await request.reached;
+    d.signIn(them);
+    await until(() => d.getState().account?.email === them, "the next person is signed in");
+    request.open();
+    await until(() => isLive(d), "their library is live, without waiting for the next check");
+    expect(titles(d)).toEqual([]);
+    expect(titles(await ready(device(them)))).toEqual([]);
+    d.signIn(me);
+    await until(() => isLive(d) && titles(d).join() === "Mine", "the first person finds what was waiting");
+    expect(titles(await ready(device(me)))).toEqual(["Mine"]);
+  });
+
+  it("brings everything back when somebody signs out and in while a sync runs", async () => {
+    const me = someone();
+    const d = device(me);
+    await d.addSnippets([{ code: "1", title: "One" }, { code: "2", title: "Two" }]);
+    await until(() => isLive(d), "it is saved");
+    const request = hold(d);
+    void d.syncNow().catch(() => {});
+    await request.reached;
+    await d.signOut(false);
+    d.signIn(me);
+    await until(() => d.getState().account !== null, "they are back");
+    request.open();
+    await until(() => isLive(d), "it is live");
+    expect(titles(d)).toEqual(["One", "Two"]);
   });
 
   it("follows a sign-out in another tab instead of signing in again", async () => {

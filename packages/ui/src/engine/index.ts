@@ -90,6 +90,11 @@ export function createEngine({ kv, auth, apiBase, live, migrate, storageError }:
   let socketLive = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let due = Infinity;
+  /** Counts the libraries opened here: signing in, signing out and changing accounts each open another one. */
+  let library = 0;
+  /** The library the running sync started in. Once another one is open, that sync sends and stores nothing more. */
+  let syncOf = 0;
+  const overtaken = () => syncOf !== library;
 
   const who = () => owner?.id ?? LOCAL;
   const at = (kind: "s" | "w" | "t", id: string) => `kura/${who()}/${kind}/${id}`;
@@ -169,6 +174,7 @@ export function createEngine({ kv, auth, apiBase, live, migrate, storageError }:
 
   async function read(): Promise<Record<string, unknown>> {
     const all = await kv.all();
+    library++;
     owner = (all["kura/owner"] as Person | undefined) ?? null;
     snippets = new Map();
     workspaces = new Map([[personalId(), personalWorkspace(who())]]);
@@ -269,15 +275,20 @@ export function createEngine({ kv, auth, apiBase, live, migrate, storageError }:
   /** Every id the server sent since it started from the beginning, or null while it only sends changes. */
   let seen: Set<string> | null = null;
 
-  async function call(path: string, init: { method?: string; body?: unknown } = {}): Promise<any> {
+  async function call(path: string, init: { method?: string; body?: unknown } = {}, check?: () => Promise<void>): Promise<any> {
     if (!auth) throw new ApiError(401, "Sign in first.");
+    const send = async (refresh: boolean) => {
+      const token = await auth.token(refresh);
+      await check?.();
+      return apiFetch(apiBase, path, token, init);
+    };
     try {
-      return await apiFetch(apiBase, path, await auth.token(false), init);
+      return await send(false);
     } catch (err) {
       if (!signedOut(err)) throw err;
     }
     try {
-      return await apiFetch(apiBase, path, await auth.token(true), init);
+      return await send(true);
     } catch (err) {
       if (signedOut(err) && owner && !leaving) {
         expired = true;
@@ -328,7 +339,7 @@ export function createEngine({ kv, auth, apiBase, live, migrate, storageError }:
   };
 
   async function merge(changes: PulledChanges, next: SyncState): Promise<void> {
-    if (owner?.id !== next.userId) return; // signed out in the meantime
+    if (overtaken()) return;
     const put: Record<string, unknown> = {};
     const remove: string[] = [];
     const keepCopy = (s: StoredSnippet) => {
@@ -379,9 +390,13 @@ export function createEngine({ kv, auth, apiBase, live, migrate, storageError }:
       const start = stored?.userId === me.id ? { userId: me.id, cursor: stored.cursor, scope: stored.scope } : newSyncState(me.id);
       outdated = new Map();
       seen = start.cursor === 0 ? new Set() : null;
-      const result = await syncOnce(syncHost, start, clientId);
+      // What goes up was collected before the token arrived. By then the session may be somebody else's.
+      const check = async () => {
+        if (overtaken() || (await auth?.user())?.id !== me.id) throw new Error("Another account is open now.");
+      };
+      const result = await syncOnce({ ...syncHost, call: (path, init) => call(path, init, check) }, start, clientId);
       await locked(() => [...outdated.keys()].map((id) => at("s", id)), async () => {
-        if (owner?.id !== me.id) return;
+        if (overtaken()) return;
         const put: Record<string, unknown> = {};
         // The server had these already.
         for (const [id, s] of outdated) if (snippets.get(id)?.updatedAt === s.updatedAt) put[at("s", id)] = { ...s, dirty: false };
@@ -394,7 +409,7 @@ export function createEngine({ kv, auth, apiBase, live, migrate, storageError }:
         put[`kura/${me.id}/sync`] = { ...result.state, lastSyncedAt: Date.now(), entitlements: result.entitlements } satisfies SyncPosition;
         await write(put);
       });
-      if (owner?.id === me.id) connect(result.realtime);
+      if (!overtaken()) connect(result.realtime);
     });
 
   let running: Promise<void> | null = null;
@@ -403,12 +418,14 @@ export function createEngine({ kv, auth, apiBase, live, migrate, storageError }:
   function sync(): Promise<void> {
     if (!auth || !owner || expired || closed) return Promise.resolve();
     if (running) {
+      if (overtaken()) return running.then(sync, sync);
       again = true;
       return running;
     }
     clearTimeout(timer);
     due = Infinity;
     const me = owner;
+    syncOf = library;
     syncing = true;
     emit();
     running = (async () => {
@@ -416,10 +433,12 @@ export function createEngine({ kv, auth, apiBase, live, migrate, storageError }:
         do {
           again = false;
           await round(me);
-        } while (again && owner?.id === me.id);
+        } while (again && !overtaken());
+        if (overtaken()) return;
         failures = 0;
         trouble = null;
       } catch (err) {
+        if (overtaken()) return;
         failures++;
         if (err instanceof ApiError) trouble = { state: "error", message: err.status === 429 ? "KuraCode is busy. Your changes are safe here and go up in a few minutes." : `${err.message} Your changes are safe on this device.` };
         else if (storageTrouble) trouble = { state: "error", message: storageTrouble };
@@ -693,7 +712,7 @@ export function createEngine({ kv, auth, apiBase, live, migrate, storageError }:
     async syncNow() {
       await start;
       await follow();
-      await (running ?? sync());
+      await (running && !overtaken() ? running : sync());
     },
     signOut,
   };
