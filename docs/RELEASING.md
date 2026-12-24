@@ -10,7 +10,7 @@ This document defines the release engineering policy, automated workflows, and s
 2. **Zero Stale Artifacts:** Every release build begins by purging all prior build, packaging, and test caches (`scripts/clean.sh`). Cached output is never reused across releases.
 3. **Single-Source Version Synchronization:** `package.json` version strictly equals Chrome MV3 manifest, Firefox MV3 manifest, Web app package, `CHANGELOG.md` latest entry, and release archive filenames. Any mismatch fails CI immediately (`scripts/version-integrity.ts`).
 4. **Allow-List Archive Contents:** Extension bundles (`kuracode-chrome-*.zip`, `kuracode-edge-*.zip`, `kuracode-firefox-*.zip`) contain exclusively approved production assets. Test files, `.env` configs, node_modules, and documentation are strictly forbidden (`scripts/verify-release-contents.ts`).
-5. **No Production Store Release Without Approval:** Release builds to GitHub Releases are automated upon tagging; store deployments require explicit approval in GitHub Protected Environments (`chrome-web-store`, `edge-addons`, `firefox-amo`).
+5. **No Production Store Release Without Approval:** Release builds to GitHub Releases are automated upon tagging and require only `GITHUB_TOKEN` (auto-provided by Actions). Store submissions additionally require secrets in the GitHub Protected Environments (`chrome-web-store`, `edge-addons`, `firefox-amo`). **The repository currently has no Actions secrets configured.** Until those environment secrets are added, `publish.yml` exits with an informative error rather than silently skipping.
 
 ---
 
@@ -32,10 +32,10 @@ This document defines the release engineering policy, automated workflows, and s
   [Auto-Merge] ───► Merged into main (Squash)
        │
        ▼
-[Release-Please] ───► Maintains Release PR (Version bump + CHANGELOG)
-       │
+[pnpm bump <patch|minor|major>] ───► Updates all package.json versions + CHANGELOG.md
+       │  (run: pnpm bump patch; then commit and push)
        ▼
-[Merge Release PR] ──► Tags vX.Y.Z
+[git tag vX.Y.Z && git push origin vX.Y.Z] ───► Tags vX.Y.Z
        │
        ▼
 [release.yml] ───► Clean rebuild from scratch -> Run all gates -> Generate SHA256SUMS + SBOM
@@ -85,7 +85,7 @@ When a critical bug in production requires an immediate fix:
    pnpm ship "fix(security): resolve issue XYZ"
    ```
 4. **Merge to Main and Tag:**
-   Open PR against `main`. Once merged, release-please creates `v0.1.1` and triggers the clean release pipeline.
+   Open PR against `main`. Once merged, run `pnpm bump patch && git tag v0.1.1 && git push origin v0.1.1` to trigger the clean release pipeline. Release-please is not used; versioning is owner-controlled via `pnpm bump`.
 
 ---
 

@@ -1,53 +1,43 @@
-# KuraCode Testing Guide
+# Testing
 
-Verified commands (Node 22 LTS, pnpm 12.16.1, Linux).
-
-## Quick reference
+Node 22 and pnpm 12. The product site in `packages/home` needs Node 24.
 
 ```bash
-# Full gate: lint → typecheck → unit → build chrome+firefox → brand → web-ext → e2e
-pnpm verify            # or: bash scripts/verify.sh
-
-# Individual gates
-pnpm lint
-pnpm typecheck
-pnpm test                                       # unit (vitest)
-pnpm build:chrome                               # esbuild → .output/chrome-mv3
-pnpm build:firefox                              # esbuild → .output/firefox-mv3
-pnpm brand:check                                # asset dimension/SVG/build-ref checks
-pnpm --filter @kuracode/extension exec playwright test   # e2e (real Chromium)
-npx web-ext lint --source-dir packages/extension/.output/firefox-mv3
+pnpm verify        # everything below, in order; what CI and releases rely on
+pnpm verify:fast   # lint, types, unit tests, both builds. Runs before every push
 ```
 
-## Test layers
+| What | How | Proves |
+| :--- | :--- | :--- |
+| Lint and types | `pnpm lint`, `pnpm typecheck` | |
+| Shared logic | `pnpm --filter @kuracode/config test` | detection on 273 real samples, titles, highlighting, links, the protocol |
+| Engine | `pnpm --filter @kuracode/ui test` | storage, conflicts, sign-out, upgrades; two to four engines against the real API |
+| API | `pnpm --filter @kuracode/api test` | every route, roles, plans and tokens on a real Postgres engine |
+| Web app and extension | `pnpm --filter @kuracode/web test`, `pnpm --filter @kuracode/extension test` | addresses, policy, old libraries, sessions, cleaning |
+| Browser | `pnpm --filter @kuracode/extension e2e` | the built extension and web app in Chromium |
+| Firefox | `pnpm --filter @kuracode/extension e2e:firefox` | the Firefox build in Firefox: saving, the library, signing in, live sync. Needs geckodriver |
+| Migrations | `packages/api/test/production-migration.sh` (Docker) | a database like production's gets every migration, once |
+| Site | `pnpm test:home` | content rules, links, downloads |
 
-| Layer | Tool | Where | What it proves |
-|---|---|---|---|
-| Static | ESLint (flat config) | `eslint .` | no-undef, unused vars, TS recommended |
-| Static | `tsc --noEmit` | extension + web | type safety |
-| Unit | Vitest | `packages/extension/test/` | cleaner (9 cases), language corpus (85%+ target) |
-| Build | esbuild | `.output/{chrome-firefox-mv3}` | MV3 bundles, manifest, icons |
-| Brand | `scripts/check-brand.mjs` | `brand/generated/` | PNG dimensions, SVG well-formedness, refs exist |
-| Lint(FF) | web-ext lint | firefox output | manifest errors = 0 |
-| e2e | Playwright (headed Chromium, extension loaded) | `e2e/` | S1/S3/S4/S6/S11, smoke, brand icons 200 |
+## The browser tests
 
-## e2e details
+They live in `packages/extension/e2e` and load the real build from `.output/chrome-mv3`. Each test gets a profile of its own and runs without a window.
 
-Requires a display (or `xvfb-run`). Loads the **built** unpacked extension from
-`.output/chrome-mv3` in a persistent headed context. Fixture server on
-`:8931` serves real saved pages (`packages/test-fixtures/fixtures/`): Stack
-Overflow, GitHub, strict-CSP shadow-DOM.
+| File | Covers |
+| :--- | :--- |
+| `capture` | saving from pages, putting snippets back into pages |
+| `library` | the whole library without an account, the keyboard, accessibility in both themes |
+| `live` | several people and devices, the web app as Vercel serves it, the extension's sign-in, teams, links, signing out |
+| `upgrade` | the released 0.9.1 with a library in it, replaced by this build |
+| `hostui-*`, `inline-clickability` | the Save button never gets in the way of a page's own controls |
 
-```bash
-# build + run all e2e
-pnpm --filter @kuracode/extension exec playwright test
-```
+`live` builds both clients for this machine into `packages/extension/.e2e` and starts `packages/test-fixtures/live-stack.mjs`: the API on an in-process Postgres and a stand-in for the parts of Supabase it uses.
 
-## Known limitations (tracked)
+If Playwright's own Chromium isn't installed, point `KURA_E2E_CHROMIUM` at one. Branded Chrome no longer loads unpacked extensions from the command line.
 
-- S4 clipboard paste uses a deterministic `navigator.clipboard` stub (real OS
-  clipboard unreliable in headless CI); manual check at release.
-- S2 (right-click) is exercised via the background message bridge, not a real
-  synthesized context menu.
-- Only Chromium e2e target exists; Firefox target pending (needs `web-ext run`
-  harness).
+## What a test can't do
+
+- Sign in with a real GitHub or Google account.
+- Open the browser's own right-click menu, or type in its address bar.
+
+After a release, go through these by hand.

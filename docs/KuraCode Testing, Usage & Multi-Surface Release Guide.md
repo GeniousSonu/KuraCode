@@ -1,5 +1,7 @@
 # KuraCode: Testing, Usage & Multi-Surface Release Guide
 
+> **From November 2026, before the first release.** Kept for its reasoning. What the product does today is in [USER_GUIDE.md](USER_GUIDE.md) and [ARCHITECTURE.md](ARCHITECTURE.md).
+
 _One backend, one core, many faces: Chrome, Edge, Brave, Firefox, Safari, web app, VS Code, and more. Companion to the PRD and the Master Agent Prompt. Browser store rules and tool flags change, so verify exact current details in each vendor's docs at release time._
 
 ## 1. The big idea: one brain, many faces

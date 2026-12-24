@@ -20,9 +20,9 @@ We follow a strict **Trunk-Based Development** model:
 ## 3. Commit Message Conventions
 All commit messages must adhere to the [Conventional Commits](https://www.conventionalcommits.org/) specification:
 
-- `feat:` A new feature (triggers minor version bump in release-please)
-- `fix:` A bug fix (triggers patch version bump)
-- `perf:` Performance improvements (triggers patch bump)
+- `feat:` A new feature
+- `fix:` A bug fix
+- `perf:` Performance improvements
 - `docs:` Documentation changes only
 - `refactor:` Code restructuring without functional changes
 - `test:` Adding or updating tests
@@ -40,13 +40,13 @@ fix(library): refresh snippet array immediately upon item deletion
 ## 4. Local Development Setup
 
 Prerequisites:
-- **Node.js**: >= 20.x (Node 22 LTS recommended)
+- **Node.js**: 22 (24 for `packages/home`)
 - **pnpm**: 12.16.x or compatible
 
 ```bash
 # Clone the repository
-git clone https://github.com/kuracode/kuracode.git
-cd kuracode
+git clone https://github.com/GeniousSonu/KuraCode.git
+cd KuraCode
 
 # Install dependencies (frozen lockfile)
 pnpm install --frozen-lockfile

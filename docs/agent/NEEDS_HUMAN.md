@@ -1,6 +1,6 @@
 # Human Action Required (Owner Tasks — Recommended Setup Order)
 
-*Updated: November 2026*
+> The current list is [docs/OWNER_CHECKLIST.md](../OWNER_CHECKLIST.md). This page is from November 2026 and kept for its set-up steps.
 
 This document tracks items that require human owner intervention, official developer portal accounts, credit card payment, or private API credentials. The codebase is **credential-ready**; you can connect services one by one at your own pace without changing code.
 

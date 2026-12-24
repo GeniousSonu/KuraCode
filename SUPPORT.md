@@ -1,23 +1,23 @@
-# Support for KuraCode
+# Support
 
-Thank you for using KuraCode. If you encounter issues, have questions, or would like to request features, here is how to get help:
+## Look here first
 
----
+- [Guide](https://app.genioussonu.me/docs): saving, searching, sharing, sync, teams, shortcuts
+- [Permissions](https://app.genioussonu.me/permissions): what the extension may do, and why
+- [What's new](https://app.genioussonu.me/changelog): what changed in each version
 
-## 1. Documentation & Guides
-Before contacting support, check the official documentation:
-- [Overview & Documentation](https://app.genioussonu.me/docs): Quick start, keyboard shortcuts, and capture methods.
-- [Permissions Guide](https://app.genioussonu.me/permissions): Browser extension permissions and justifications.
-- [Changelog](https://app.genioussonu.me/changelog): Release history and updates.
+## Write to us
 
----
+[info@wefik.in](mailto:info@wefik.in), for problems, questions and ideas.
 
-## 2. Technical Support & Inquiries
-- **Bug Reports & Site Adapter Failures:** If a code block on a website fails to clean or capture properly, email support detailing your browser, OS, and URL.
-- **Feature Requests:** Suggest improvements or workflow integrations directly to our team.
-- **Direct Email:** Contact `info@wefik.in`. Include browser name, extension version, and steps to reproduce.
+For a problem, these help us most:
 
----
+1. What you did, what happened, and what you expected.
+2. The details from the extension's settings page: *Help*, then *Copy details*. They contain the version, your browser and some counts, never your code.
+3. The address of the page, if it happens on a certain site.
 
-## 3. Security Concerns
-Please refer to [SECURITY.md](SECURITY.md) to report vulnerabilities privately.
+Please don't send passwords, keys or private code.
+
+## Security problems
+
+Don't report those in public. See [Security](https://app.genioussonu.me/security).

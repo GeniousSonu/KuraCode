@@ -4,6 +4,42 @@ All notable changes to KuraCode will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+What people notice is in [docs/WHATS_NEW.md](docs/WHATS_NEW.md). Under the hood:
+
+### Added
+
+- `packages/ui`: one React interface and one library engine (storage, offline edits, sync, live updates,
+  sign-in changes, upgrades) for the web app, popup, side panel and full-page library.
+- Free and Pro on the server (`packages/api/src/entitlements.ts`), decided only there. `KURACODE_PRO_MODE`
+  is `early_access` (Pro for everyone who signs in) or `paid` (14-day trial, then `subscriptions`).
+- Live updates over Supabase Realtime Broadcast: content-free pings on a private topic per person.
+- Share links, invites, roles, account overview and erasure. Contract: `docs/LIVE.md`.
+- Migrations run during the production build of `packages/api` and are recorded in `schema_migrations`.
+  `/readyz` reports the schema version.
+- End-to-end tests against the real API with several people and devices, an update test from the released
+  0.9.1 package, the Firefox build in Firefox, and a language detection corpus.
+- Firefox asks for permission to upload when somebody signs in (`data_collection_permissions`).
+
+### Changed
+
+- The web app stores its library in IndexedDB and the extension keeps one record per key in
+  `chrome.storage.local`. Data from older versions moves over on the first start.
+- Captures go through the extension's background worker. The content script is a third smaller.
+- Refresh tokens rotate, and using an old one ends the session. Signed-out devices are refused at once.
+- The API runs in Singapore, next to its database.
+- Document pages are rendered from Markdown files in this repository, without JavaScript.
+
+### Removed
+
+- Google Identity Services, the old popup and dashboard, release-please, and unused modules.
+
+### Security
+
+- `anon` and `authenticated` have no rights on any table, and privileged functions can't be called by them.
+- The web app's content policy allows only its own scripts.
+
 ## [0.9.1] - 2026-12-15
 
 ### Fixed

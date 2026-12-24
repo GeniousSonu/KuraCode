@@ -417,3 +417,73 @@ Identity now comes from the `isPersonal` flag alone. The display string lives in
 `@kuracode/config` as `PERSONAL_WORKSPACE_NAME`, documented as a display default
 with no authority, and the API - the only writer of the name - binds it as a SQL
 parameter instead of inlining it.
+
+## #26 Free offline tier and paid live tier with early access
+
+- Date: 2026-12-23 | Status: accepted
+- Context: The product needed a clear monetisation boundary. Offline use (capture, local storage, local search) must remain permanently free to support the core value proposition without an account.
+- Decision: Everything that works without a network connection is free. Device sign-in, cloud sync, real-time push notifications, and snippet sharing require the live (paid) tier. The tier is "early access" to signal the feature set may expand.
+- Consequence: Entitlement checks run server-side in `packages/api/src/entitlements.ts`. Client gating in `@kuracode/config/src/plans.ts` is UI-only and never trusted by the API.
+
+## #27 Real-time through content-free pings on Supabase Broadcast
+
+- Date: 2026-12-23 | Status: accepted
+- Context: We evaluated WebSocket-based delta push, SSE, and polling. Supabase Broadcast is already bundled with the database subscription.
+- Decision: After any sync push, the API sends a single `{ event: "changed" }` broadcast on the user's private topic. Clients that receive it pull fresh data. No snippet content travels over the realtime channel, so the channel needs no end-to-end encryption beyond TLS and Supabase's RLS.
+- Consequence: One extra round-trip per change. Acceptable latency (< 2 s on a good connection). Defined in `@kuracode/config/src/realtime.ts`.
+
+## #28 One shared React UI library (@kuracode/ui)
+
+- Date: 2026-12-23 | Status: accepted
+- Context: The extension popup, side panel, and web app all render the same snippet library UI. Each surface had a copy of the components, causing drift.
+- Decision: `packages/ui` holds the whole interface and the engine behind it (storage, edits, sync, live updates). The web app and the extension only add where records are stored, how people sign in, and a few platform calls. Design tokens live in `packages/ui/src/styles.css`.
+- Consequence: One place to fix UI bugs. Extension bundle size grows slightly (React is bundled once per surface, not shared at runtime). The old `packages/extension/src/shared/library.ts` is superseded by `@kuracode/ui`.
+
+## #29 One Postgres implementation for tests and production
+
+- Date: 2026-12-23 | Status: accepted
+- Context: Tests used an in-memory mock store that diverged from the real Postgres behaviour, hiding bugs.
+- Decision: One set of SQL and migrations. Tests and local development run it on PGlite, Postgres inside the Node process; `TEST_DATABASE_URL` points the tests at a real server. No separate mock implementation.
+- Consequence: Tests are slower to start but far more reliable, and need no Docker.
+
+## #30 Migrations during the production build
+
+- Date: 2026-12-23 | Status: accepted
+- Context: We needed a reliable way to keep the production database schema in sync with the codebase.
+- Decision: The production build of `packages/api` runs `packages/api/src/migrate.ts --deploy`. Each file in `supabase/migrations/` runs in one transaction together with its row in `schema_migrations`. `pnpm db:migrate` runs them by hand.
+- Consequence: If a migration fails, the build fails and the previous version stays online. Undoing one takes a new migration, not a revert. Migrations have to work with the version that is still running while they are applied.
+
+## #31 API region: Singapore (ap-southeast-1)
+
+- Date: 2026-12-23 | Status: accepted
+- Context: The Supabase database is in Singapore. Placing the API in the same region eliminates inter-region latency for every database query.
+- Decision: Vercel project region is `sin1` (Singapore). `vercel.json` sets `regions: ["sin1"]`.
+- Consequence: Users in Europe and North America see ~150-250 ms additional latency. Acceptable for a sync-on-change workload.
+
+## #32 Tags instead of groups
+
+- Date: 2026-12-23 | Status: accepted
+- Context: The original data model had "groups" and "collections" for organising snippets. This added hierarchy with no clear user benefit.
+- Decision: Replace groups/collections with flat tags. A snippet can have multiple tags. An old snippet's collection value becomes a tag. Tags are stored as a `text[]` column.
+- Consequence: The UI is simpler. Migration: existing `group` or `collection` values are written as tags on first sync. The old `groups` table is kept for the migration window, then dropped.
+
+## #33 Rotating refresh tokens
+
+- Date: 2026-12-23 | Status: accepted
+- Context: Long-lived static refresh tokens are a liability: a leaked token stays valid until expiry.
+- Decision: Every use of a refresh token (`POST /api/auth/refresh`) issues a new one and invalidates the old. If an invalidated token is replayed, the entire session family is revoked.
+- Consequence: Concurrent requests with the same refresh token race; the loser gets a 401 and must re-authenticate. Mitigated by a ten-minute grace period in which the replaced token still works.
+
+## #34 Nightly audit: informational-only for known build-tool advisories
+
+- Date: 2026-12-23 | Status: accepted
+- Context: pnpm audit reports 4 HIGH advisories (domutils via astro+web-ext, parse5 via web-ext, plist via electron-builder). All are in build toolchains, not in the deployed extension, web app, or API. No compatible fix exists: the patched versions (domutils@>=4.1.0, parse5@>=8.1.1, plist@>=5.0.1) require major bumps incompatible with their dependents' declared semver ranges.
+- Decision: Run `pnpm audit --audit-level=high` as an informational step (`|| true`) with the advisory details in a comment. Revisit when css-select@7 or cheerio@2 is released upstream.
+- Consequence: The nightly gate no longer goes red on these known-unfixable advisories. New real vulnerabilities in runtime code would still appear in the report.
+
+## #35 GitHub Actions is the sole scheduled cron for keep-alive
+
+- Date: 2026-12-23 | Status: accepted
+- Context: The task assumed packages/api/vercel.json might also have a cron. It does not. Vercel Free-plan cron requires a recent deploy; a repository that has gone quiet for weeks would stop getting heartbeats.
+- Decision: Keep the GitHub Actions workflow (`supabase-keepalive.yml`) as the only scheduled caller. Add a comment in the workflow explaining the choice and the 60-day auto-disable risk.
+- Consequence: If the repo goes quiet for 60 days, the workflow stops and must be re-enabled manually or by a push.

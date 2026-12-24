@@ -1,75 +1,75 @@
-# Privacy Policy for KuraCode
+# Privacy
 
-**Last Updated:** November 9, 2026  
-**Effective Date:** November 5, 2026
+Last updated: December 23, 2026
 
-KuraCode is committed to protecting your privacy. This privacy policy applies to the KuraCode browser extension (Chrome Web Store, Firefox Add-ons, Microsoft Edge Add-ons) and associated web dashboard.
+KuraCode is made and run by Wefik (SK SAHINUR ISLAM, Kolkata, India). Write to [info@wefik.in](mailto:info@wefik.in) about anything on this page.
 
----
+## The short version
 
-## 1. Core Privacy Principle: Local-First & Explicit Actions Only
+- Without an account, nothing you save leaves your browser.
+- With an account, your library is stored on our servers so your browsers can stay in sync. You can export or erase it yourself at any time.
+- Snippets that look like they hold a password or key are never uploaded.
+- There are no ads and no trackers in the extension or the web app. Your data is never sold.
 
-KuraCode is designed as a **local-first, privacy-by-default** tool:
-- All code snippets, notes, tags, titles, and capture metadata are stored inside your browser's local sandbox storage (`chrome.storage.local`) and synced to your private workspace when connected.
-- **Zero Automatic Clipboard Recording:** KuraCode does not monitor, listen to, or record your system clipboard in the background. Nothing is recorded unless you explicitly choose to save it (via shortcut, context menu, inline button, '+ Save clipboard' gesture, or paste-to-save).
-- **No Third-Party Tracking:** There are no third-party tracking scripts, advertising pixels, or invasive telemetry.
+## On your device
 
----
+The extension keeps your snippets, workspaces and settings in the browser's extension storage (`chrome.storage.local`). The web app keeps them in your browser's site storage (IndexedDB and local storage). Nobody but you can read them there.
 
-## 2. Information We Handle
+For every snippet KuraCode stores the code, its title, language, tags and note, when you saved and changed it, and where it came from: the site, the page's address and title, and the nearest heading. The extension's settings can leave out the page's address and title.
 
-### A. Data Stored Locally and Synced
-When you explicitly choose to save a snippet, KuraCode saves:
-- Cleaned code content and raw selected text
-- Page title and domain URL of the source page (for citation and provenance)
-- Nearest heading context (to organize snippet origin)
-- Timestamps, user-defined tags, collections, and workspace associations
+KuraCode reads a page only to find code blocks and to save what you ask it to. It never records your browsing, and it reads your clipboard only when you press Paste.
 
-### B. Data We Do NOT Collect
-- We do **not** collect passwords, biometric data, or payment information.
-- We do **not** listen to background clipboard events.
-- We do **not** transmit browsing history or unrequested telemetry to any external server.
-- We do **not** sell, rent, monetize, or trade user data under any circumstances.
+## When you sign in
 
----
+Signing in is optional. You sign in at GitHub or Google. They tell us your account's id, email address and name, never your password.
 
-## 3. Browser Permissions and Justifications
+We then store:
 
-KuraCode requests only the minimal permissions required for functionality:
+- **Your library**: the snippets described above with your workspaces, including the trash.
+- **Your account**: id, email address, name, and which plan you are on.
+- **Browsers where the extension is signed in**: a name such as "Google Chrome", and when each was last used. Entries that haven't been used for 60 days are removed.
 
-| Permission | Purpose / Justification |
-| :--- | :--- |
-| `activeTab` | Read code blocks and selection on the currently active tab only when you interact (click button, hotkey, or context menu). |
-| `alarms` | Wake the background worker once a minute to sync your library while you are signed in. It does nothing when you are signed out. |
-| `contextMenus` | Provide a "Save selection to KuraCode" entry in the browser's right-click context menu. |
-| `clipboardWrite` | Allow you to copy cleaned snippets back to your system clipboard from the extension UI. |
-| `storage` & `unlimitedStorage` | Store your snippets and tags locally without arbitrary browser quota limits. |
-| `sidePanel` (Chrome and Edge) | Show your KuraCode library in the browser's side panel when you choose to open it there. It reads nothing from the pages you visit. |
-| `host_permissions: ["<all_urls>"]` | Allow the content script to display the optional inline "Save" button on code blocks across developer documentation sites and technical web pages. |
+Some things only exist if you use them:
 
----
+- **Short links**: a copy of the snippet as it was when you shared it, when the link ends, and how often it was opened. We don't record who opened it. Anyone who has the link can read the snippet.
+- **Team workspaces**: everybody in a workspace sees its snippets and the names and email addresses of the other people in it.
 
-## 4. Third-Party Services & Remote Code
-- **No Remote Code:** KuraCode does not load remote scripts, CDNs, or dynamic code (`eval`). All logic is bundled locally in the extension package in compliance with Chrome Web Store, Mozilla AMO, and Microsoft Edge Add-on developer policies.
+Links that carry the code inside them, the ones with a `#`, are not stored and not sent to us.
 
----
+**Snippets that look like credentials stay on your device.** Before anything is uploaded, KuraCode looks for the patterns of well-known keys, tokens and passwords. This is a safety net and can miss something, so don't rely on it alone.
 
-## 5. Security, Secret Protection & Duplicate Detection
-KuraCode includes local heuristics to prevent capturing accidental credentials. We advise users never to store API keys, private passwords, or confidential credentials. Identical snippets within the same workspace are detected via deterministic local content hashing to prevent duplicate accumulation.
+To tell your other browsers that something changed, the server sends a signal through Supabase Realtime. The signal has no content: no code, no titles.
 
----
+## Who processes it
 
-## 6. User Rights, Trash & Data Retention
-Because your data is under your control:
-- **Soft Deletion & Trash:** Deleted snippets are moved to Trash and permanently purged after 30 days by default (configurable in Settings to 7, 30, or 90 days). You can restore snippets from Trash or delete them permanently at any time.
-- **Immediate Permanent Deletion:** You can empty Trash or permanently delete any item with one click.
-- **Account & Data Export:** You can export all your snippets in standard JSON or markdown format at any time.
-- **Complete Removal:** Uninstalling the browser extension immediately removes all locally cached snippet data from your browser profile.
+| Service | What for | What it handles |
+| :--- | :--- | :--- |
+| Supabase | database, sign-in, live signals | everything listed under "When you sign in"; the database is in Singapore |
+| Vercel | runs the web app and the API | requests, including your IP address, in short-lived server logs |
+| Upstash | stops abuse by counting requests | a scrambled form (hash) of your IP address, for a few minutes |
+| Sentry | reports of server errors, if switched on | technical details of the error, not your snippets |
+| GitHub or Google | sign-in, whichever you pick | that you signed in to KuraCode |
 
----
+Nobody else gets your data, unless a law forces us to hand it over.
 
-## 7. Contact & Inquiries
-For questions regarding this privacy policy or KuraCode practices:
-- **Product Hub & Web App:** [https://app.genioussonu.me](https://app.genioussonu.me)
-- **Support & Security:** `info@wefik.in`
-- **Maintainer:** SK SAHINUR ISLAM
+KuraCode sets no cookies. The homepage may use Google Analytics, and only after you agree to it there. It is not in use at the moment.
+
+## How long we keep it
+
+- Your library and account: until you erase them.
+- Trash: 30 days, or 7 or 90 if you choose so.
+- Short links stop working when they end or you switch them off. The stored copy is erased 30 days later.
+- Invite links work for 7 days and are erased 30 days later.
+- When a paid plan ends, nothing is deleted. You can still download everything.
+
+## Your choices
+
+- **Get a copy**: *Export*, or *Download everything* under *Account and sync*. It works without asking us.
+- **Correct it**: edit it.
+- **Erase it**: *Account and sync*, then *Delete account*. This immediately erases your account and everything stored in it, including short links and the workspaces you own. Snippets on your device stay until you delete them there. The extension's settings page can erase everything in that browser.
+
+If you can't do one of these yourself, write to us and we will do it for you. Depending on where you live, you can also complain to your data protection authority.
+
+## Changes
+
+If this page changes in a way that matters, the web app and [What's new](/changelog) will say so before it applies. Ask us if you want to see an earlier version.

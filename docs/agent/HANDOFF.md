@@ -1,24 +1,11 @@
-# Handoff (2026-12-14T17:15:00Z — RELEASE v0.9.0)
+# Handoff
 
-## 1. Machine Synchronization & Database Status
-- **Product**: **KuraCode** (Canonical version **v0.9.0**)
-- **State**: Windows 11 repository (`G:\Code-Works\KuraCode`) reconciled with `origin/main` (`4b68202` Sync v2 & security fixes, `66ae7fa` CI repairs, `bea3d60`/`4950169` Supabase keep-alive, PR #52 dependency updates).
-- **Database Status**:
-  - Direct connection to Supabase PostgreSQL pooler verified (`aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres`).
-  - Applied `20261214000001_sync_v2.sql` (`kuracode_sync_rev`, `client_updated_at`, `rev`, `purged_at`, `device_auth_sessions` with RLS) and `20261214000002_keepalive_heartbeat.sql` (`keepalive_heartbeat` with RLS).
-  - Updated `docs/setup/supabase-run-this.sql` and `scripts/run-migrations.ts` so `is_workspace_member`/`can_edit_workspace`/`is_workspace_admin` stay `SECURITY DEFINER` and regional pooler hosts connect over IPv4.
-  - `pnpm supabase:keepalive` & `pnpm supabase:keepalive:check` verified cleanly (`beat #1` written).
+For whoever continues here. The state of things is in [STATE.md](STATE.md); this is what the code doesn't tell you.
 
-## 2. Core Fixes & Release Updates Completed
-1. **Toolchain & Typecheck Alignment (TS 7.0.2 & React 19)**:
-   - Added `"types": ["node"]` to `packages/config`, `packages/adapters`, and `packages/api` tsconfigs.
-   - Updated `useRef<ReturnType<typeof setTimeout> | undefined>(undefined)` in `packages/web/src/App.tsx`.
-   - Typed `chrome.storage.local.get(...)` cast in `packages/extension/e2e/two-user-walkthrough.spec.ts`.
-   - Added server DB env keys to `ServerConfigSchema` (`packages/config/src/schema.ts`), clearing all `check-doc-drift.ts` warnings.
-2. **Pre-Bundled API & Release Alignment (v0.9.0)**:
-   - Rebuilt `packages/api/api/index.js` cleanly with esbuild.
-   - Bumped monorepo version to `0.9.0`, promoted `CHANGELOG.md` `[Unreleased]` to `[0.9.0]`, refreshed `ContentPages.tsx`, `prerender-pages.ts`, `store/*`, `STORE_POLICY_AUDIT.md`, `SOURCE_BUILD_INSTRUCTIONS.md`, `security.txt`, and `sitemap.xml`.
-
-## 3. Open Owner Action Items (Live Production Env)
-- `https://api.genioussonu.me/readyz` currently returns HTTP 503 (`"database":{"status":"unhealthy","error":"not_configured"}`).
-- Follow `docs/OWNER_CHECKLIST.md` §0.8 to ensure `JWT_SECRET`, `DATABASE_URL`/`SUPABASE_DB_PASSWORD`, and `SUPABASE_URL`/`SUPABASE_ANON_KEY` are configured in Vercel `kuracode-api` Production settings and redeploy, then upload the `v0.9.0` store packages.
+- **Releasing** is a decision of the owner: `pnpm bump`, commit, tag `vX.Y.Z`, push the tag. `release.yml` does the rest. Move the "Unreleased" part of `CHANGELOG.md` along, and check `docs/WHATS_NEW.md`, which the sites publish.
+- **After a deployment** look at `https://api.genioussonu.me/readyz`: `schema.status` has to be `current`. The Vercel CLI on the development machine belongs to another team, so this is the way to see it.
+- **What ships must not link to the repository.** `scripts/verify-shipped-clean.ts` enforces it. Downloads go through `/downloads/…`, which `packages/web/vercel.json` redirects to the release files.
+- **The documents are pages.** `/docs`, `/privacy`, `/terms`, `/pricing`, `/permissions`, `/security`, `/support` and `/changelog` are rendered from the Markdown files in this repository, for the web app and for the product site. Change the file, not a copy.
+- **0.9.1 clients keep talking to this API.** They send no `scope` and leave out newer fields, ignore `stale` and `rejected`, and expect the token answers they know. A field they don't send must keep its stored value.
+- **Two things are the way they are because a test can't reach them**: signing in with a real provider (tests use a stand-in for Supabase), and the browser's own menus and address bar.
+- **Machines**: the browser tests start several Chromium windows. With little memory, use `--workers=1`.

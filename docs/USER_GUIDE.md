@@ -1,120 +1,116 @@
-# KuraCode User Guide & Collaboration Manual
+# Using KuraCode
 
-Welcome to **KuraCode** — the developer-first snippet capture, memory, and team knowledge platform.
+KuraCode keeps the code you will need again. It has two parts that share one library design: a browser extension that saves code from any page, and a web app at [app.genioussonu.me](https://app.genioussonu.me). Both work on their own, offline, without an account.
 
-Official Website: [https://www.genioussonu.me/extensions/kuracode](https://www.genioussonu.me/extensions/kuracode)
+## Start
 
----
+1. [Get the extension](/download) for Chrome, Edge, Brave, Opera, Arc or Firefox, or open the web app and install it from your browser's address bar.
+2. Open a page with code on it. Point at a code block and press **Save**.
+3. Open KuraCode from the toolbar. Your snippet is there, with a title, its language and a link back to the page.
 
-## 1. Capturing Code Snippets
+## Save code
 
-KuraCode offers 4 flexible, high-fidelity capture methods designed to fit your coding workflow:
+- **The Save button** appears when you point at a code block. It never covers a page's own copy button.
+- **The shortcut** saves whatever you selected: `Ctrl+Shift+S`, or `⌘⇧S` on a Mac.
+- **The right-click menu** has *Save selection to KuraCode*.
+- **New** in the library takes anything you type or paste. The language and the title fill themselves in, and you can change both.
 
-### 1.1 One-Click Inline "Save" Button
-When browsing technical documentation, Stack Overflow, GitHub, or blogs, KuraCode automatically renders a non-intrusive floating **Save** button in the top-right corner of detected `<pre>` and `<code>` blocks:
-- **Zero layout shift:** Injected inside an isolated Closed Shadow DOM.
-- **Smart Cleanup:** Automatically strips terminal prompts (`$`, `>`, `PS>`) and line number gutters without eating code indentation.
-- **Provenance Intact:** Automatically records the page title, URL, source domain, nearest heading, and timestamp.
+KuraCode cleans what it saves from pages. Line numbers and shell prompts such as `$` go; indentation stays exactly as it was. It also notes the site, the page's address and title, and the heading the code was under. The link in a snippet takes you back to that spot on the page.
 
-### 1.2 Global Keyboard Shortcut
-Highlight any code snippet on any webpage and press:
-- **macOS:** `⌘ + Shift + S` (Command + Shift + S)
-- **Windows / Linux:** `Ctrl + Shift + S`
+If you already have the same code in the same workspace, KuraCode doesn't save it twice. You can change that in Settings.
 
-A feedback notification confirms the snippet has been saved to your active workspace with syntax auto-detection.
+To hide the button on one site, open the popup there, go to Settings and switch off *Save button on this site*. The extension's own settings page lists every site you turned off, and can leave page addresses out of new snippets.
 
-### 1.3 Quick Save from Clipboard
-Copied code from your IDE, terminal, or chat? Open the KuraCode popup or side panel and click **`+ Save Clip`** in the toolbar, or press `Ctrl + Shift + V` (`⌘ + Shift + V` on macOS). KuraCode reads the clipboard strictly upon your gesture, detects the language, generates a readable semantic title, and stores it in **Unsorted** in your active workspace.
-> *Note:* KuraCode saves only what you choose to save. There is zero automatic background clipboard history.
+## Find it again
 
-### 1.4 Paste to Save Box
-In any empty state, a convenient "Paste to save" box allows pasting code directly without navigating away.
+Type in the search box. Every word has to match somewhere: title, code, tags, note or source. You can narrow it down:
 
-### 1.5 Duplicate Protection
-When saving code that already exists in your active workspace, KuraCode warns you with an **Already saved** prompt:
-- **Open:** Navigates directly to the existing snippet.
-- **Save anyway:** Saves an additional copy.
-- **Cancel:** Aborts the operation without duplicate clutter.
-You can configure duplicate preferences in Settings (Ask, Always allow, or Skip).
+| Type | To see |
+| :--- | :--- |
+| `debounce ui` | snippets with both words |
+| `"exact words"` | that phrase |
+| `tag:deploy` | one tag |
+| `lang:sql` | one language |
+| `from:github` | one site |
 
-### 1.6 Trash & Soft Deletion
-Deleting a snippet moves it to **Trash** with an 8-second instant Undo toast. Items in Trash remain recoverable for 30 days (configurable to 7, 30, or 90 days in Settings) before automatic purge.
+Pinned snippets stay at the top of every list. `Ctrl+K` (or `⌘K`) finds a snippet or a command from anywhere in the library.
 
----
+From version 0.10 the extension has three shortcuts to your snippets:
 
-## 2. Workspaces & Team Collaboration
+- Press `Alt+Shift+K`, or `⌃⇧K` on a Mac, to open KuraCode.
+- Type `kura`, a space and a few words in the browser's address bar.
+- Right-click in any text field and choose *Insert a pinned snippet*.
 
-KuraCode features complete multi-tenant tenant isolation:
+## Organize
 
-```
-+-----------------------------------------------------------+
-|                      KuraCode Store                       |
-|                                                           |
-|   +-------------------+           +-------------------+   |
-|   |  Personal Space   |           |  Frontend Core    |   |
-|   | (workspace: null) |           | (workspace: ws_1) |   |
-|   |  Private Snippets |           |  Shared Team Code |   |
-|   +-------------------+           +-------------------+   |
-+-----------------------------------------------------------+
-```
+- **Tags** are the quickest way. A snippet can have several.
+- **Workspaces** keep things apart, for example one per client. Your Personal Space is always there. A deleted workspace can be restored from the workspace menu.
+- **Notes** remind you why you kept something.
+- **Trash** holds deleted snippets for 30 days. Settings has 7 and 90 days too. Deleting forever can't be undone.
 
-### 2.1 Personal Space vs. Team Workspaces
-- **Personal Space:** Your isolated, local-first scratchpad. No one else has access.
-- **Workspaces:** Dedicated spaces for projects, teams, or engineering guilds with role-based access control (Owner, Admin, Editor, Viewer).
+## Share
 
-### 2.2 Switching Workspaces
-Click the workspace button in the header (defaults to `Personal ▾`). A dropdown reveals your joined workspaces and quick actions:
-- Select any workspace to instantly switch.
-- In-flight queries are safely canceled and the view re-populates with scoped snippets.
-- Zero cross-workspace data leaks: searches, snippet lists, tags, and counts strictly reflect the active workspace.
+**A link that carries the code** is free and needs no account. The snippet is packed into the part of the link after `#`, which browsers never send to a server. It works for snippets up to about 8,000 characters once packed, and it never expires.
 
----
+**A short link** is part of Pro. KuraCode stores a copy of the snippet, the link works for 1, 7 or 30 days or until you switch it off, and you can see how often it was opened. Editing the snippet later doesn't change what you shared.
 
-## 3. Joining Workspaces & Claiming Codes
+**A picture** of the snippet, in the colors of your theme, is ready to copy or download in the same place. It is made on your device.
 
-KuraCode provides a unified **"Enter a code or link"** dialog accessible anywhere:
-- Click the **`+`** button in the header.
-- Or click **`Join with code or link...`** in the workspace switcher dropdown.
-- Or click **`Enter Invite Code or Link`** from an empty workspace view.
+## Sync
 
-### 3.1 Accepted Inputs
-1. **6-Digit Workspace Invite Codes:** e.g., `KURA-9281`
-2. **4-Digit Quick Share Codes:** e.g., `4821`
-3. **Full Deep Links:** e.g., `https://kuracode.app/join/KURA-9281`
+Sign in with GitHub or Google and your library is live on every browser you sign in to. A change shows up on the others within a second or two. This is part of [Pro](/pricing), which is free during early access.
 
-### 3.2 Instant Visual Preview & Protection
-- Click **Paste** to read from clipboard with explicit user gesture.
-- KuraCode validates the code in real-time and displays a rich preview card:
-  - Workspace Name & Inviter Identity
-  - Assigned Role (Editor, Viewer)
-  - Expiry countdown (e.g., `Expires in 23h`)
-- **Brute-Force Lockout:** After 5 incorrect attempts, code entry is automatically locked out for 30 seconds to prevent enumeration attacks.
+- **Offline** everything keeps working. Changes wait on the device and go up when you are back.
+- **Two edits to the same snippet**: the newer one wins, and if the code differs the other one is kept next to it, marked *(my version)*.
+- **Snippets that look like they hold a password or key are never uploaded.** They are marked *Kept on this device*. The check looks for well-known patterns, so treat it as a safety net and not as a guarantee.
+- One snippet can be up to 256 KB. An account holds up to 10,000 snippets and 50 MB.
 
----
+In the extension, *Sign in* opens the web app, where you approve a code that the extension shows you.
 
-## 4. Code Viewer & Reading Experience
+**Signing out** asks whether to keep a copy in that browser. Whatever was never uploaded stays there either way. *Account and sync* lists every browser where the extension is signed in, and you can sign out any of them from there.
 
-KuraCode eliminates cramped, truncated code previews:
+## Work as a team
 
-### 4.1 Responsive Word Wrap Toggle
-Click the **Wrap** button in the card toolbar or popup header:
-- **Wrap Enabled (Default):** Long code lines wrap cleanly without horizontal scrolling (`pre-wrap` with `overflow-wrap: anywhere`).
-- **Wrap Disabled:** Preserves traditional single-line flow with smooth horizontal scrolling.
-- Preference is remembered per surface.
+Teams are part of Pro. Create a workspace, open its menu and choose *Invite people*. An invite link works for 7 days and up to 25 people.
 
-### 4.2 Non-Selectable Line Numbers
-Toggle line numbers on or off. Line numbers are styled in a dedicated gutter with `user-select: none`. When you click **Copy**, only the byte-exact code is copied — line numbers are never copied into your clipboard.
+| Role | Can do |
+| :--- | :--- |
+| Owner | everything, including deleting the workspace |
+| Admin | invite and remove people, change roles, rename |
+| Editor | add and change snippets |
+| Viewer | read and copy |
 
-### 4.3 3-4 Line Fade & Full Viewer
-Snippets default to a compact 3-to-4 line preview with a soft bottom fade. Click **Show more** to expand the card or inspect the complete snippet.
+Everybody in a workspace sees the names and email addresses of the others. Moving a snippet into or out of a shared workspace makes a copy, so nobody loses theirs by surprise. When someone leaves, what they added stays with the team.
 
----
+## Import and export
 
-## 5. Keyboard Cheat Sheet
+Drop files anywhere on the library, or use *Import*. It reads KuraCode exports, VS Code snippet files, Markdown with code blocks, and code files.
 
-Press **`?`** anywhere in the extension popup or side panel to view the keyboard cheat sheet:
-- `⌘ + Shift + S` / `Ctrl + Shift + S`: Capture selected code from webpage
-- `Esc`: Clear active search query
-- `Alt + S` / `⌘ + ,`: Open Settings & Preferences
-- `?`: Open Keyboard Cheat Sheet
+*Export* gives you JSON, which holds everything and can be imported again, or one Markdown document for reading. Exporting is always free, also after Pro ends.
 
+## Keyboard
+
+| Key | Does |
+| :--- | :--- |
+| `/` | search |
+| `Ctrl+K` | find a snippet or command |
+| `N` | new snippet |
+| `↑` `↓` | move through the list |
+| `Enter` | open |
+| `C` | copy |
+| `E` | edit the code |
+| `S` | share |
+| `P` | pin or unpin |
+| `X` | select several |
+| `Delete` | move to trash |
+| `Ctrl+Enter` | save while editing |
+| `?` | show this list |
+
+On a Mac, use `⌘` instead of `Ctrl`.
+
+## Something is wrong
+
+- **No Save button?** Reload pages that were open before you installed or updated the extension. Browsers don't let extensions run on their own pages and stores. Check that the site isn't switched off in Settings.
+- **The shortcut does nothing?** Another extension may use the same keys. You can change them in your browser's extension shortcut settings.
+- **Not syncing?** Open *Account and sync*. It says what is going on and has a *Sync now* button.
+- **Anything else:** see [Support](/support).

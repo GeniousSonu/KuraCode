@@ -1,5 +1,7 @@
 # Product Requirements Document: Code Snippet Capture & Collaboration Extension
 
+> **From November 2026, before the first release.** Kept for its reasoning. What the product does today is in [USER_GUIDE.md](USER_GUIDE.md) and [ARCHITECTURE.md](ARCHITECTURE.md).
+
 _Product name: **KuraCode**. Version 0.1, Product definition phase. Audience: engineers, designers, AI agents, and stakeholders. Next step after approval: technical deep dive (architecture, data model, APIs)._
 
 ## 0. How to read this document
