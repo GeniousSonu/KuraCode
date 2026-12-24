@@ -1,0 +1,136 @@
+---
+/**
+ * Renders a repository Markdown document as styled prose with an optional "On this page" TOC.
+ * Uses renderMarkdown from @kuracode/config/markdown — same renderer everywhere.
+ * Who uses it: docs.astro, privacy.astro, terms.astro, security.astro, support.astro,
+ *              permissions.astro. Source: packages/config/src/markdown.ts.
+ * Data read: the `source` prop (markdown string loaded at build time by the calling page).
+ */
+import { renderMarkdown, idOf } from "@kuracode/config/markdown";
+
+interface Props {
+  source: string;
+  /** Override TOC visibility. Auto-shows when >= 4 h2 headings. */
+  toc?: boolean;
+}
+
+const { source, toc: forceToc } = Astro.props;
+// Strip the leading h1 — the Page layout renders its own <h1> heading above this component.
+const sourceBody = source.replace(/^# [^\n]+\n+/, "");
+const html = renderMarkdown(sourceBody);
+
+// Extract h2 headings for the "On this page" TOC
+const h2s: { id: string; text: string }[] = [];
+for (const m of sourceBody.matchAll(/^## (.+)$/mg)) {
+  // Strip markdown formatting from the heading text for display
+  const raw = m[1].replace(/\*\*([^*]+)\*\*/g, "$1").replace(/`([^`]+)`/g, "$1").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1");
+  h2s.push({ id: idOf(m[1]), text: raw });
+}
+
+const showToc = forceToc ?? h2s.length >= 4;
+---
+
+{showToc && h2s.length > 0 && (
+  <nav class="toc" aria-label="On this page">
+    <h2 class="toc-label">On this page</h2>
+    <ol>
+      {h2s.map(h => <li><a href={`#${h.id}`}>{h.text}</a></li>)}
+    </ol>
+  </nav>
+)}
+
+<div class="prose doc-prose" set:html={html} />
+
+<style>
+  /* TOC */
+  .toc {
+    background: var(--surface-1, hsl(220 14% 10%));
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 2.5rem;
+    max-width: 480px;
+  }
+  .toc-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-3);
+    margin: 0 0 0.75rem;
+  }
+  .toc ol {
+    margin: 0;
+    padding-left: 1.25rem;
+    list-style: decimal;
+  }
+  .toc li {
+    margin-bottom: 0.3rem;
+    font-size: 0.9rem;
+  }
+  .toc a {
+    color: var(--text-2);
+    text-decoration: none;
+  }
+  .toc a:hover { color: var(--brand); }
+
+  /* Code blocks from renderMarkdown */
+  .doc-prose :global(.doc-code) {
+    padding: 1rem 1.2rem;
+    border-radius: var(--radius, 8px);
+    background: var(--code-bg, hsl(220 16% 8%));
+    border: 1px solid var(--line);
+    overflow-x: auto;
+    line-height: 1.55;
+    font-size: 0.88rem;
+    margin: 1em 0;
+  }
+  .doc-prose :global(.doc-code code) {
+    background: none;
+    padding: 0;
+    font-family: var(--font-mono);
+  }
+
+  /* Tables from renderMarkdown */
+  .doc-prose :global(.doc-table) {
+    overflow-x: auto;
+    margin: 1em 0;
+  }
+  .doc-prose :global(table) {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.95rem;
+  }
+  .doc-prose :global(th),
+  .doc-prose :global(td) {
+    text-align: left;
+    padding: 0.7rem 0.8rem;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  .doc-prose :global(thead th) {
+    color: var(--text);
+    font-weight: 600;
+    background: var(--surface-1, hsl(220 14% 10%));
+  }
+
+  /* Syntax token colours */
+  .doc-prose :global(.t-comment) { color: hsl(215 15% 52%); font-style: italic; }
+  .doc-prose :global(.t-string)  { color: hsl(142 50% 62%); }
+  .doc-prose :global(.t-number)  { color: hsl( 36 90% 68%); }
+  .doc-prose :global(.t-keyword) { color: hsl(275 70% 72%); }
+  .doc-prose :global(.t-type)    { color: hsl(197 85% 65%); }
+  .doc-prose :global(.t-fn)      { color: hsl( 55 90% 70%); }
+  .doc-prose :global(.t-prop)    { color: hsl(205 80% 72%); }
+  .doc-prose :global(.t-meta)    { color: hsl(  0 70% 70%); }
+  .doc-prose :global(.t-punct)   { color: var(--text-3); }
+
+  /* Extra spacing for h2 scroll targets in prose */
+  .doc-prose :global(h2) {
+    scroll-margin-top: calc(var(--header-h, 64px) + 24px);
+  }
+  .doc-prose :global(h3),
+  .doc-prose :global(h4) {
+    scroll-margin-top: calc(var(--header-h, 64px) + 24px);
+  }
+</style>

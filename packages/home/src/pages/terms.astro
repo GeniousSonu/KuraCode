@@ -1,37 +1,17 @@
 ---
 import Page from "../layouts/Page.astro";
-import { COPYRIGHT, CONTACT_EMAIL } from "../lib/site.ts";
+import ProseDoc from "../components/ProseDoc.astro";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+const source = readFileSync(resolve(process.cwd(), "../../TERMS.md"), "utf8");
 ---
 <Page
   title="Terms of service"
   description="KuraCode is free to use for personal and commercial work. You own your snippets. Read the full usage terms, warranty disclaimer, and acceptable use rules."
   path="/terms"
   heading="Terms of service"
-  updated="December 16, 2026"
+  updated="December 23, 2026"
 >
-  <div class="prose">
-    <h2 id="usage">Usage</h2>
-    <p>KuraCode is free to use for personal and commercial work. You may install the browser extension, use the web workspace, and save snippets without charge.</p>
-
-    <h2 id="your-content">Your content</h2>
-    <p>You retain full ownership of all code snippets, notes, tags, and metadata you create or import into KuraCode. We do not claim any intellectual property rights over your content.</p>
-
-    <h2 id="acceptable-use">Acceptable use</h2>
-    <p>You agree not to use KuraCode to store or distribute malware, stolen credentials, or content that violates applicable law. We reserve the right to suspend access to accounts found to be in violation.</p>
-
-    <h2 id="disclaimer">Disclaimer of warranty</h2>
-    <p>KuraCode is provided "as is", without warranty of any kind, express or implied, including but not limited to warranties of merchantability, fitness for a particular purpose, or non-infringement. Use at your own risk.</p>
-
-    <h2 id="liability">Limitation of liability</h2>
-    <p>To the maximum extent permitted by law, Wefik shall not be liable for any indirect, incidental, special, or consequential damages arising from your use of KuraCode, even if advised of the possibility of such damages.</p>
-
-    <h2 id="copyright">Copyright</h2>
-    <p>The KuraCode name, logo, and site content: {COPYRIGHT}</p>
-
-    <h2 id="changes">Changes to these terms</h2>
-    <p>We may update these terms. Continued use after changes are posted constitutes acceptance of the updated terms.</p>
-
-    <h2 id="contact">Contact</h2>
-    <p>Questions about these terms? Contact us at <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.</p>
-  </div>
+  <ProseDoc source={source} />
 </Page>

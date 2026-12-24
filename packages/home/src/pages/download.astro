@@ -5,24 +5,30 @@ import { DOWNLOADS, PRODUCT_VERSION, CONTACT_EMAIL } from "../lib/site.ts";
 import { readFileSync, statSync, existsSync } from "node:fs";
 import { join } from "node:path";
 
-// Read SHA-256 checksums at build time
+// Read SHA-256 checksums at build time — file only exists after `pnpm package`
 const SUMS_PATH = new URL("../../../../web/public/downloads/SHA256SUMS.txt", import.meta.url).pathname;
-const sumLines = readFileSync(SUMS_PATH, "utf8").trim().split("\n");
 const checksums: Record<string, string> = {};
-for (const line of sumLines) {
-  const parts = line.trim().split(/\s+/);
-  if (parts.length === 2) checksums[parts[1]] = parts[0];
+try {
+  const sumLines = readFileSync(SUMS_PATH, "utf8").trim().split("\n");
+  for (const line of sumLines) {
+    const parts = line.trim().split(/\s+/);
+    if (parts.length === 2) checksums[parts[1]] = parts[0];
+  }
+} catch {
+  // checksums.json from packages/web/src is the canonical source; this file is optional
 }
 
-// Read file sizes at build time
+// Read file sizes at build time — only available after `pnpm package`
 const DL_DIR = new URL("../../public/downloads/", import.meta.url).pathname;
 function fileSize(file: string): string | null {
-  const p = join(DL_DIR, file);
-  if (!existsSync(p)) return null;
-  const bytes = statSync(p).size;
-  return bytes < 1024 * 1024
-    ? `${(bytes / 1024).toFixed(0)} KB`
-    : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+  try {
+    const p = join(DL_DIR, file);
+    if (!existsSync(p)) return null;
+    const bytes = statSync(p).size;
+    return bytes < 1024 * 1024
+      ? `${(bytes / 1024).toFixed(0)} KB`
+      : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+  } catch { return null; }
 }
 
 const browsers = DOWNLOADS.map((d) => ({
@@ -37,7 +43,7 @@ const browsers = DOWNLOADS.map((d) => ({
   description="Download KuraCode for Chrome, Edge, or Firefox. Get the zip, load it unpacked, and save code from any web page."
   path="/download"
   heading="Download KuraCode"
-  lead="Install the extension in developer mode — no store account needed."
+  lead="Two minutes in developer mode. No store account needed."
   crumb="Download"
 >
 

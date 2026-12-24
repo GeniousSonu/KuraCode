@@ -1,67 +1,17 @@
 ---
 import Page from "../layouts/Page.astro";
+import ProseDoc from "../components/ProseDoc.astro";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+const source = readFileSync(resolve(process.cwd(), "../../docs/PERMISSIONS.md"), "utf8");
 ---
 <Page
   title="Permissions explained"
-  description="Every browser permission the KuraCode extension requests, what it is used for, and what it is explicitly not used for. No surprises."
+  description="Every browser permission the KuraCode extension requests, what it is used for, and what it is explicitly not used for."
   path="/permissions"
   heading="Permissions explained"
-  updated="December 16, 2026"
+  updated="December 23, 2026"
 >
-  <div class="prose">
-    <p>The KuraCode extension requests the following permissions. This page explains the exact purpose of each one and what it does not do.</p>
-
-    <div class="table-scroll" tabindex="0" role="region" aria-label="Permissions table">
-      <table>
-        <caption>Extension permissions as declared in the manifest (v{/* version note omitted — table is current */}0.9.1)</caption>
-        <thead>
-          <tr>
-            <th scope="col">Permission</th>
-            <th scope="col">Used for</th>
-            <th scope="col">Not used for</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><code>activeTab</code></td>
-            <td>Reading the code selection, page title, source URL, and nearest heading on the current tab — only when you trigger a save action (keyboard shortcut, context menu, or inline button click).</td>
-            <td>Reading tab content in the background or at any other time.</td>
-          </tr>
-          <tr>
-            <td><code>alarms</code></td>
-            <td>Scheduling a periodic background sync tick while you are signed in, so your snippets stay up to date without you having to open the popup.</td>
-            <td>Any activity when you are signed out. The alarm fires but takes no action if no account session is present.</td>
-          </tr>
-          <tr>
-            <td><code>contextMenus</code></td>
-            <td>Adding a "Save selection to KuraCode" item to the browser's right-click context menu when text is selected on a page.</td>
-            <td>Reading page content outside the context menu action itself.</td>
-          </tr>
-          <tr>
-            <td><code>clipboardWrite</code></td>
-            <td>Copying a snippet back to your clipboard when you click the Copy button inside the extension popup or workspace.</td>
-            <td>Reading your clipboard. The extension never reads clipboard contents in the background or at any time you did not initiate a copy action.</td>
-          </tr>
-          <tr>
-            <td><code>storage</code></td>
-            <td>Storing your snippets, tags, workspace settings, and preferences in <code>chrome.storage.local</code> on your device.</td>
-            <td>Sending local storage contents to any external server without your action. Data leaves the device only when you are signed in and explicitly save a snippet.</td>
-          </tr>
-          <tr>
-            <td><code>unlimitedStorage</code></td>
-            <td>Removing the browser's default 10 MB quota cap on <code>chrome.storage.local</code> so large snippet libraries do not hit a storage limit.</td>
-            <td>Storing any data beyond your own snippets and settings.</td>
-          </tr>
-          <tr>
-            <td>Content script on <code>&lt;all_urls&gt;</code> (host permissions)</td>
-            <td>Injecting a small Save button near code blocks on developer documentation and technical pages so you can save with one click. The script reads a code block only when you click Save.</td>
-            <td>Collecting data about pages you visit, tracking navigation, or transmitting page content anywhere unless you initiate a save.</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <h2 id="no-remote-code">No remote code</h2>
-    <p>All extension logic is bundled at build time. The extension does not load scripts from remote servers, CDNs, or any external URL at runtime. This applies to the content script, background service worker, and popup.</p>
-  </div>
+  <ProseDoc source={source} toc={false} />
 </Page>

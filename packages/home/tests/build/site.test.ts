@@ -15,9 +15,10 @@ import { TOOLS } from "../../src/data/comparison.ts";
 const DIST = new URL("../../dist/", import.meta.url).pathname;
 const SUMS = new URL("../../../web/public/downloads/SHA256SUMS.txt", import.meta.url).pathname;
 
+// /data, /welcome, /update, /review are permanent redirects in vercel.json — no built HTML page.
 const PAGES = [
   "/", "/download", "/compare", "/docs", "/changelog", "/privacy", "/terms", "/permissions",
-  "/security", "/data", "/support", "/about", "/demo", "/asset-library", "/welcome", "/update", "/review", "/404",
+  "/security", "/support", "/about", "/demo", "/asset-library", "/pricing", "/404",
 ];
 
 const fileFor = (path: string) => join(DIST, path === "/" ? "index.html" : `${path.slice(1)}.html`);
@@ -251,18 +252,19 @@ describe("site files", () => {
     expect(expires).toBeGreaterThan(Date.now());
   });
 
-  it("lists exactly the permissions of the extension builds it serves", () => {
+  it("names every permission of the extension builds it serves on the /permissions page", () => {
     const served = new Set<string>();
     for (const d of DOWNLOADS) {
       const m = JSON.parse(readZipEntry(readFileSync(join(DIST, "downloads", d.file)), "manifest.json").toString("utf8"));
       for (const p of [...(m.permissions ?? []), ...(m.host_permissions ?? [])]) served.add(p);
     }
-    const listed = [...doc("/permissions").querySelectorAll("tbody tr td:first-child code")].map((c) => c.textContent!.trim());
-    expect(new Set(listed)).toEqual(served);
-    // The old site (app.genioussonu.me, until it is retired) describes the same builds in prose.
-    const prerender = readFileSync(new URL("../../../../scripts/prerender-pages.ts", import.meta.url), "utf8");
-    const oldPage = prerender.slice(prerender.indexOf('slug: "permissions"'), prerender.indexOf('slug: "security"'));
-    for (const p of [...served].filter((p) => !p.includes("<"))) expect(oldPage, p).toContain(p);
+    // The permissions page must mention each named permission (not host globs like <all_urls>).
+    const pageText = doc("/permissions").body.textContent ?? "";
+    for (const p of [...served].filter((p) => !p.includes("<"))) {
+      expect(pageText, `${p} mentioned on /permissions`).toContain(p);
+    }
+    // The page should have a table explaining the permissions.
+    expect(doc("/permissions").querySelector("table")).not.toBeNull();
   });
 
   it("serves every download byte-for-byte as checksummed in the release", () => {

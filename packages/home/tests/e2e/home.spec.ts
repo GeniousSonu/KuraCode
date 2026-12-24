@@ -7,7 +7,7 @@ const VIEWPORTS = [
   { name: "tablet", width: 768, height: 1024 },
   { name: "desktop", width: 1440, height: 900 },
 ];
-const PAGES = ["/", "/download", "/compare", "/docs", "/changelog", "/privacy", "/terms", "/permissions", "/security", "/data", "/support", "/about", "/demo", "/asset-library"];
+const PAGES = ["/", "/download", "/compare", "/docs", "/changelog", "/privacy", "/terms", "/permissions", "/security", "/pricing", "/support", "/about", "/demo", "/asset-library"];
 
 async function noHorizontalOverflow(page: Page) {
   const { scroll, client } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth }));
@@ -95,7 +95,7 @@ for (const path of PAGES) {
   });
 }
 
-for (const path of ["/", "/download", "/compare", "/privacy", "/docs", "/asset-library"]) {
+for (const path of ["/", "/download", "/pricing", "/compare", "/privacy", "/docs", "/asset-library"]) {
   test(`${path} has no serious accessibility problems`, async ({ browser }) => {
     const context = await browser.newContext({ reducedMotion: "reduce" });
     const page = await context.newPage();

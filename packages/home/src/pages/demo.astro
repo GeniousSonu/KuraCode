@@ -33,7 +33,7 @@ pnpm build && pnpm verify`;
 
 <Page
   title="Try KuraCode on sample code blocks"
-  description="Practice capturing code with KuraCode. Real code blocks in JavaScript, Python, SQL and Bash — hover, select, or right-click to save."
+  description="Practice capturing code with KuraCode. Real code blocks in JavaScript, Python, SQL and Bash: point at them, select or right-click to save."
   path="/demo"
   heading="Snippet capture playground"
   lead="These code blocks are instrumented by the extension. Try each capture method and see how KuraCode strips line numbers and shell prompts before saving."
@@ -44,12 +44,12 @@ pnpm build && pnpm verify`;
       Three ways to capture a snippet:
     </p>
     <ol>
-      <li><strong>Hover</strong> over a code block — a "Save" button appears at the top-right corner.</li>
+      <li><strong>Point</strong> at a code block and press the Save button that appears.</li>
       <li><strong>Select text</strong> inside any code block, then press <kbd>Ctrl+Shift+S</kbd> (Windows / Linux) or <kbd>Cmd+Shift+S</kbd> (macOS).</li>
       <li><strong>Right-click</strong> a selection inside a code block and choose "Save selection to KuraCode".</li>
     </ol>
     <p class="muted">
-      The extension cleans the captured text before saving — line-number gutters and shell <code>$</code> prompts are removed automatically.
+      The extension cleans the captured text before saving: line-number gutters and shell <code>$</code> prompts are removed automatically.
     </p>
   </div>
 
@@ -57,7 +57,7 @@ pnpm build && pnpm verify`;
 
     <section class="block-section" aria-labelledby="label-js">
       <header class="block-head">
-        <span id="label-js" class="block-label">JavaScript — clean block</span>
+        <span id="label-js" class="block-label">JavaScript, a clean block</span>
         <span class="block-lang">javascript</span>
       </header>
       <p class="block-desc">A plain function with no noise. KuraCode saves it as-is.</p>
@@ -66,7 +66,7 @@ pnpm build && pnpm verify`;
 
     <section class="block-section" aria-labelledby="label-py">
       <header class="block-head">
-        <span id="label-py" class="block-label">Python — line-number gutters</span>
+        <span id="label-py" class="block-label">Python with line numbers</span>
         <span class="block-lang">python</span>
       </header>
       <p class="block-desc">The leading line-number gutter is stripped before the snippet is saved.</p>
@@ -75,7 +75,7 @@ pnpm build && pnpm verify`;
 
     <section class="block-section" aria-labelledby="label-sql">
       <header class="block-head">
-        <span id="label-sql" class="block-label">SQL — shell prompt prefix</span>
+        <span id="label-sql" class="block-label">SQL with prompts</span>
         <span class="block-lang">sql</span>
       </header>
       <p class="block-desc">Lines prefixed with <code>$</code> are cleaned so only the SQL remains.</p>
@@ -84,10 +84,10 @@ pnpm build && pnpm verify`;
 
     <section class="block-section" aria-labelledby="label-bash">
       <header class="block-head">
-        <span id="label-bash" class="block-label">Bash — shebang script</span>
+        <span id="label-bash" class="block-label">Bash script</span>
         <span class="block-lang">bash</span>
       </header>
-      <p class="block-desc">A script with a shebang line. Shell comments are preserved — they carry intent, not noise.</p>
+      <p class="block-desc">A script with a shebang line. Comments stay.</p>
       <pre tabindex="0"><code set:text={bashCode}></code></pre>
     </section>
 

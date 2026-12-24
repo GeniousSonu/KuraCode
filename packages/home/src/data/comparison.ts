@@ -39,7 +39,7 @@ export const TOOLS: Tool[] = [
       local: { v: "yes", note: "Browser storage on your device" },
       sync: { v: "yes", note: "Optional, after you sign in" },
       secrets: { v: "yes", note: "Flagged snippets never sync" },
-      price: { v: "yes", note: "Free" },
+      price: { v: "yes", note: "Free tier + Pro (free during early access)" },
     },
     sources: [],
   },

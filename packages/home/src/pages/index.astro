@@ -3,10 +3,12 @@ import Base from "../layouts/Base.astro";
 import Hero from "../components/home/Hero.astro";
 import HowItWorks from "../components/home/HowItWorks.astro";
 import Features from "../components/home/Features.astro";
+import ProductShot from "../components/home/ProductShot.astro";
+import Everywhere from "../components/home/Everywhere.astro";
 import PrivacySection from "../components/home/PrivacySection.astro";
 import CompareTeaser from "../components/home/CompareTeaser.astro";
-import UseCases from "../components/home/UseCases.astro";
 import Shortcuts from "../components/home/Shortcuts.astro";
+import Pricing from "../components/home/Pricing.astro";
 import Faq from "../components/home/Faq.astro";
 import FinalCta from "../components/home/FinalCta.astro";
 import { FAQ } from "../data/faq.ts";
@@ -19,11 +21,13 @@ import { faqJsonLd, softwareJsonLd } from "../lib/seo.ts";
   jsonLd={[softwareJsonLd(), faqJsonLd(FAQ)]}
 >
   <Hero />
+  <ProductShot />
   <HowItWorks />
+  <Everywhere />
   <Features />
   <PrivacySection />
-  <UseCases />
   <Shortcuts />
+  <Pricing />
   <CompareTeaser />
   <Faq />
   <FinalCta />

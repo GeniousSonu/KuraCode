@@ -1,121 +1,17 @@
 ---
 import Page from "../layouts/Page.astro";
-import { CONTACT_EMAIL } from "../lib/site.ts";
-import { faqJsonLd } from "../lib/seo.ts";
+import ProseDoc from "../components/ProseDoc.astro";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 
-const faqs = [
-  {
-    q: "Do I need an account to use KuraCode?",
-    a: "No. Capture, search, groups, trash, and export all work without an account. Signing in with Google or GitHub adds optional sync across your browsers.",
-  },
-  {
-    q: "Where does my data live?",
-    a: "In your browser's extension storage, on your device. If you sign in, snippets also sync to KuraCode's cloud. Snippets that look like credentials are marked local-only and never sent to the cloud.",
-  },
-  {
-    q: "How do I export my snippets?",
-    a: "Open Workspace Settings (the icon next to the workspace selector in the popup), then choose Export Markdown or Export JSON. The export covers the active workspace.",
-  },
-  {
-    q: "Why are line numbers removed from saved code?",
-    a: "Line numbers are added by web pages for display. They break the code when you paste it into an editor or run it. KuraCode removes them automatically, while keeping the original indentation.",
-  },
-  {
-    q: "Are the browser store listings published?",
-    a: "Not yet. The Chrome Web Store, Edge Add-ons, and Firefox AMO listings are not published. You can install the extension directly from the download page.",
-  },
-  {
-    q: "What if I accidentally save an API key?",
-    a: "KuraCode checks each snippet for patterns that look like API keys, tokens, or passwords. A matching snippet is marked local-only and never synced. The check is pattern-based, so treat it as a safety net, not a guarantee.",
-  },
-  {
-    q: "How do I report a bug?",
-    a: `Email ${CONTACT_EMAIL} with: your browser name and version, the KuraCode version (shown in the extension popup), the steps that reproduce the problem, and — if you are signed in — the diagnostics from the extension Options page (click Copy Sync Diagnostics and paste the result).`,
-  },
-];
+const source = readFileSync(resolve(process.cwd(), "../../SUPPORT.md"), "utf8");
 ---
 <Page
-  title="KuraCode support and FAQ"
-  description="Get help with KuraCode: common questions about data storage, export, the browser extension, sign-in, and how to report a bug with diagnostics."
+  title="KuraCode support"
+  description="Get help with KuraCode: common questions about data storage, export, the browser extension, sign-in, and how to report a bug."
   path="/support"
   heading="Support"
   lead="Common questions and how to reach us."
-  jsonLd={[faqJsonLd(faqs)]}
 >
-  <section class="faq-list">
-    {faqs.map(({ q, a }) => (
-      <details class="faq-item">
-        <summary class="faq-question">{q}</summary>
-        <p class="faq-answer">{a}</p>
-      </details>
-    ))}
-  </section>
-
-  <section class="contact-section">
-    <h2>Contact</h2>
-    <p>Couldn't find the answer here? Email us at <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.</p>
-    <p>When reporting a bug, include:</p>
-    <ul>
-      <li>Browser name and version</li>
-      <li>KuraCode version (shown in the extension popup)</li>
-      <li>Steps to reproduce the problem</li>
-      <li>If you are signed in: the output of <strong>Copy Sync Diagnostics</strong> from the extension Options page</li>
-    </ul>
-  </section>
+  <ProseDoc source={source} toc={false} />
 </Page>
-
-<style>
-  .faq-list {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    margin-bottom: 3rem;
-  }
-  .faq-item {
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    overflow: hidden;
-  }
-  .faq-question {
-    display: block;
-    padding: 1rem 1.25rem;
-    font-weight: 600;
-    cursor: pointer;
-    list-style: none;
-    position: relative;
-    padding-right: 2.5rem;
-  }
-  .faq-question::after {
-    content: "+";
-    position: absolute;
-    right: 1.25rem;
-    top: 50%;
-    transform: translateY(-50%);
-    font-size: 1.25rem;
-    color: var(--text-3);
-    line-height: 1;
-  }
-  .faq-item[open] .faq-question::after {
-    content: "−";
-  }
-  .faq-question::-webkit-details-marker {
-    display: none;
-  }
-  .faq-answer {
-    padding: 0 1.25rem 1rem;
-    margin: 0;
-    color: var(--text-2);
-    line-height: 1.65;
-  }
-  .contact-section h2 {
-    font-size: var(--step-2);
-    margin-bottom: 1rem;
-  }
-  .contact-section ul {
-    padding-left: 1.5rem;
-    margin-top: 0.5rem;
-  }
-  .contact-section li {
-    margin-bottom: 0.4rem;
-  }
-</style>

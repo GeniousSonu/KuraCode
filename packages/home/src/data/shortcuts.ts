@@ -3,6 +3,7 @@ export interface Shortcut { where: "page" | "library"; action: string; win: stri
 
 export const SHORTCUTS: Shortcut[] = [
   { where: "page", action: "Save the selected code", win: "Ctrl+Shift+S", mac: "Cmd+Shift+S" },
+  { where: "page", action: "Open KuraCode", win: "Alt+Shift+K", mac: "Ctrl+Shift+K" },
   { where: "library", action: "Search your library", win: "/", mac: "/" },
   { where: "library", action: "Move between snippets", win: "↑ ↓", mac: "↑ ↓" },
   { where: "library", action: "Open a snippet", win: "Enter", mac: "Enter" },

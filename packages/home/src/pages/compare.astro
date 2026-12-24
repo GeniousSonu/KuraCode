@@ -37,6 +37,7 @@ const competitors = TOOLS.slice(1);
   wide
 >
   <section class="cmp-section">
+    <p class="swipe">Swipe to see the other tools.</p>
     <div class="table-scroll" tabindex="0" role="region" aria-label="Comparison table">
       <table data-comparison>
         <caption>Compared as of {COMPARISON_AS_OF}</caption>
@@ -73,7 +74,7 @@ const competitors = TOOLS.slice(1);
       <h2 id="how-we-checked">How we checked</h2>
       <p>
         Each row is based on each vendor's public documentation and pricing pages, checked in December 2026.
-        "Not documented" means the vendor's public docs do not confirm the feature — it is not a claim that
+        "Not documented" means the vendor's public docs do not confirm the feature. It is not a claim that
         the feature is absent. If you notice an error, write to <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
       </p>
     </div>
@@ -109,7 +110,7 @@ const competitors = TOOLS.slice(1);
     <h2 id="kuracode-different">Where KuraCode is different</h2>
     <ul>
       <li>
-        <strong>Saves from any page via a browser extension.</strong> KuraCode captures code from any web page — documentation, tutorials, Stack Overflow — directly in Chrome, Edge, and Firefox, with the source URL and nearest heading kept alongside the snippet.
+        <strong>Saves from any page via a browser extension.</strong> KuraCode saves code from documentation, tutorials, Stack Overflow or any other page, in Chrome, Edge and Firefox, and keeps the address and the nearest heading with it.
       </li>
       <li>
         <strong>Local-first with optional sync.</strong> Snippets are stored in browser storage on your device without an account. Sync is opt-in and only activates after you sign in.
@@ -118,7 +119,7 @@ const competitors = TOOLS.slice(1);
         <strong>Credential-like snippets stay off the cloud.</strong> KuraCode runs a heuristic check on each snippet before sync. Anything that looks like it may contain credentials is kept local only and never uploaded.
       </li>
       <li>
-        <strong>Free.</strong> There is no paid plan. KuraCode is free for all users.
+        <strong>Free on your device, without a limit.</strong> Pro adds live sync and teams, and is free during early access.
       </li>
     </ul>
   </section>
@@ -129,6 +130,8 @@ const competitors = TOOLS.slice(1);
   .cmp-section h2 { font-size: var(--step-2); margin-bottom: 1.2rem; scroll-margin-top: calc(var(--header-h) + 24px); }
 
   /* Comparison table */
+  .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .swipe { display: none; margin-bottom: 0.6rem; color: var(--text-3); font-size: 0.85rem; }
   table[data-comparison] {
     width: 100%;
     border-collapse: collapse;
@@ -171,6 +174,7 @@ const competitors = TOOLS.slice(1);
     vertical-align: top;
   }
   tbody th {
+    text-align: left;
     font-weight: 400;
     color: var(--text-2);
     background: var(--bg);
@@ -180,7 +184,7 @@ const competitors = TOOLS.slice(1);
   }
 
   .cell { text-align: center; }
-  .cell-kura { background: rgba(0, 185, 108, 0.04); }
+  .cell-kura { background: color-mix(in srgb, var(--brand) 5%, var(--bg)); }
   .verdict-label {
     display: inline-block;
     font-size: 0.82rem;
@@ -230,11 +234,15 @@ const competitors = TOOLS.slice(1);
 
   .how-checked { margin-top: 1.5rem; }
 
-  @media (max-width: 600px) {
-    .tool-col { min-width: 120px; }
-    .row-label-col { min-width: 160px; max-width: 180px; }
-    thead th, tbody th, tbody td { padding: 0.5rem 0.6rem; }
-    .cell-note { display: none; }
+  /* The question and KuraCode's answer stay in view while the others pass by. */
+  @media (max-width: 700px) {
+    .swipe { display: block; }
+    .tool-col { min-width: 124px; }
+    .row-label-col { min-width: 132px; max-width: 132px; }
+    .tool-kura { min-width: 96px; background: var(--bg); }
+    .tool-kura, .cell-kura { position: sticky; left: 132px; z-index: 1; }
+    thead th, tbody th, tbody td { padding: 0.55rem 0.5rem; }
+    .cell-note:not(.price-note) { display: none; }
   }
   .price-note { color: var(--text); font-size: 0.85rem; }
   .cell-kura .price-note { color: var(--brand-light); font-weight: 600; }

@@ -1,0 +1,23 @@
+---
+import Page from "../layouts/Page.astro";
+import Plans from "../components/Plans.astro";
+import ProseDoc from "../components/ProseDoc.astro";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+const source = readFileSync(resolve(process.cwd(), "../../docs/PRICING.md"), "utf8");
+---
+<Page
+  title="Pricing · KuraCode"
+  description="KuraCode Free is free forever. KuraCode Pro adds live sync, cloud backup, short links and team workspaces. Pro is free during early access."
+  path="/pricing"
+  heading="Free and Pro"
+  crumb="Pricing"
+>
+  <Plans heading="h2" />
+  <div class="details"><ProseDoc source={source} toc={false} /></div>
+</Page>
+
+<style>
+  .details { margin-top: 3.5rem; }
+</style>

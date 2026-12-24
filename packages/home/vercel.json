@@ -8,7 +8,11 @@
   "trailingSlash": false,
   "redirects": [
     { "source": "/extensions/kuracode", "destination": "/", "permanent": true },
-    { "source": "/install", "destination": "/download", "permanent": true }
+    { "source": "/install", "destination": "/download", "permanent": true },
+    { "source": "/data", "destination": "/privacy", "permanent": true },
+    { "source": "/update", "destination": "/changelog", "permanent": true },
+    { "source": "/welcome", "destination": "/docs", "permanent": true },
+    { "source": "/review", "destination": "/docs", "permanent": true }
   ],
   "headers": [
     {

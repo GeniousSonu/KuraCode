@@ -21,10 +21,11 @@ describe("site facts", () => {
     expect(PRODUCT_VERSION).toBe(rootPkg.version);
   });
 
-  it("offers a versioned zip per browser, served from this site", () => {
+  it("offers a versioned zip per browser, served by this site at /downloads/", () => {
     expect(DOWNLOADS.map((d) => d.browser)).toEqual(["chrome", "edge", "firefox"]);
     for (const d of DOWNLOADS) {
       expect(d.file).toBe(`kuracode-${d.browser}-${PRODUCT_VERSION}.zip`);
+      // zips are verified and served from /downloads/ — scripts/fetch-downloads.mjs puts them there
       expect(d.href).toBe(`/downloads/${d.file}`);
     }
   });
@@ -34,7 +35,7 @@ describe("site facts", () => {
     expect(WEFIK.storeUrl).toBe("https://wefik.world");
   });
 
-  it("keeps post-install and reviewer pages out of search results", () => {
-    expect(NOINDEX_PATHS).toEqual(expect.arrayContaining(["/welcome", "/update", "/review", "/404"]));
+  it("only marks the 404 page as noindex (old extension paths are now redirects in vercel.json)", () => {
+    expect(NOINDEX_PATHS).toEqual(["/404"]);
   });
 });

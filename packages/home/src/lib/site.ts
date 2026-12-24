@@ -33,10 +33,11 @@ export const BROWSERS = {
 
 export type Browser = keyof typeof BROWSERS;
 
+/** Extension zips are verified and served by this site at /downloads/. scripts/fetch-downloads.mjs puts them there at build time. */
 export const DOWNLOADS = (Object.keys(BROWSERS) as Browser[]).map((browser) => {
   const file = `kuracode-${browser}-${PRODUCT_VERSION}.zip`;
   return { browser, ...BROWSERS[browser], file, href: `/downloads/${file}` };
 });
 
-/** Pages that exist for the extension or store reviewers, not for search results. */
-export const NOINDEX_PATHS = ["/welcome", "/update", "/review", "/404"];
+/** Pages that only the 404 handler uses; kept out of search results and the sitemap. */
+export const NOINDEX_PATHS = ["/404"];

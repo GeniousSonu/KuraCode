@@ -2,39 +2,31 @@
 export const FAQ: { q: string; a: string }[] = [
   {
     q: "Is KuraCode free?",
-    a: "Yes. KuraCode is free to use for personal and commercial work. There is no paid plan.",
+    a: "Yes. Everything that works on your device is free, unlimited and needs no account: saving, search, tags, workspaces, export, and links that carry the code in them. Pro adds live sync across devices, cloud backup, short links, and team workspaces. Pro is free for everyone during early access.",
   },
   {
     q: "Do I need an account?",
-    a: "No. Capture, search, groups, trash and export all work without an account. Signing in with Google or GitHub only adds sync between your browsers.",
+    a: "No. All local features work without an account. Sign in with Google or GitHub only when you want your snippets on more than one device or browser.",
   },
   {
     q: "Where are my snippets stored?",
-    a: "In your browser's extension storage, on your device. If you sign in, KuraCode also syncs them to its cloud so your other browsers get them. Snippets that look like credentials stay on the device and are never synced.",
+    a: "In your browser's local storage, on your device. When you sign in, KuraCode also syncs them to its cloud so your other browsers stay in step. Snippets that look like credentials stay on the device and are never synced.",
   },
   {
-    q: "Does KuraCode read my clipboard?",
-    a: "No, not in the background. It saves only when you press Save, use the shortcut, or pick it from the right-click menu. It reads the clipboard only when you click \"Paste from clipboard\" in the popup, and writes to it when you click Copy.",
+    q: "What happens to my snippets if I stop using Pro?",
+    a: "Nothing is deleted. Local snippets are never touched. Cloud snippets stay accessible: you can pull and export them. New uploads stop until you are on Pro again.",
   },
   {
-    q: "Which browsers does it support?",
-    a: "Chrome 114 or newer, Microsoft Edge 114 or newer, and Firefox 115 or newer.",
-  },
-  {
-    q: "Is it in the Chrome Web Store?",
-    a: "Not yet. The store listings are not published. You can install the same release from the download page, with step-by-step instructions for each browser.",
+    q: "Can my team use KuraCode?",
+    a: "Yes. Create a team workspace and invite people by role. Team workspaces and live updates are part of Pro.",
   },
   {
     q: "What happens if I save an API key by accident?",
-    a: "KuraCode checks each snippet for patterns that look like keys and tokens. A snippet that matches is marked local-only: it stays on this device and is never sent to the cloud. The check is pattern-based, so treat it as a safety net, not a guarantee.",
+    a: "KuraCode checks each snippet for patterns that look like keys and tokens. A match marks it local-only: it stays on this device and is never synced. Treat it as a safety net, not a guarantee.",
   },
   {
-    q: "Will the Save button get in the way on sites I use?",
-    a: "It sits beside a page's own copy button or in a corner of the code block, and it is not added where it would cover a page's controls. You can set it to show on hover, always, or never, and switch it off for a single site.",
-  },
-  {
-    q: "Can I export my snippets?",
-    a: "Yes. Export any workspace to JSON or Markdown at any time.",
+    q: "Which browsers does it support?",
+    a: "Chrome 114 or newer, Edge 114 or newer, and Firefox 115 or newer.",
   },
   {
     q: "Who makes KuraCode?",

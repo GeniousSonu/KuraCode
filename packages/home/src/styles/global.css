@@ -51,7 +51,7 @@
   --radius-lg: 16px;
   --container: 1200px;
   --gutter: clamp(1rem, 0.5rem + 2.5vw, 2rem);
-  --section: clamp(4.5rem, 3rem + 7vw, 9rem);
+  --section: clamp(3rem, 1.5rem + 3.5vw, 5rem);
   --header-h: 64px;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -102,7 +102,7 @@ kbd {
 .eyebrow::before { content: ""; width: 18px; height: 1px; background: currentColor; }
 .lead { font-size: var(--step-1); color: var(--text-2); max-width: 62ch; }
 .muted { color: var(--text-2); }
-.section-head { display: grid; gap: 1.1rem; max-width: 760px; margin-bottom: clamp(2.5rem, 2rem + 2vw, 4rem); }
+.section-head { display: grid; gap: 0.85rem; max-width: 760px; margin-bottom: clamp(1.25rem, 0.75rem + 1.5vw, 2.25rem); }
 .section-head.center { margin-inline: auto; text-align: center; justify-items: center; }
 
 .btn {

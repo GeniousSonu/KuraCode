@@ -1,16 +1,17 @@
 ---
 import Icon from "../Icon.astro";
 import LogoMark from "../LogoMark.astro";
+import { WEB_APP_URL } from "../../lib/site.ts";
 ---
 <section class="section final">
   <div class="container">
     <div class="panel" data-reveal>
       <LogoMark size={64} class="mark" />
       <h2>Start keeping the code you find.</h2>
-      <p class="lead">Free, with no account needed. Install KuraCode in Chrome, Edge or Firefox.</p>
+      <p class="lead">Free, without an account. In Chrome, Edge and Firefox, or right in this tab.</p>
       <div class="ctas">
         <a class="btn btn-primary" href="/download"><Icon name="download" /><span data-browser-label>Download for Chrome</span></a>
-        <a class="btn btn-ghost" href="/docs">Read the docs</a>
+        <a class="btn btn-ghost" href={WEB_APP_URL}>Open the web app</a>
       </div>
       <p class="small">Chrome 114+ · Edge 114+ · Firefox 115+</p>
     </div>

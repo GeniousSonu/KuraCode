@@ -1,170 +1,42 @@
 ---
 import Page from "../layouts/Page.astro";
+import { renderMarkdown } from "@kuracode/config/markdown";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-/** Allowed external URL patterns for the changelog (none — strip all external hrefs) */
-const ALLOWED_HOSTS = /^(https:\/\/(www\.)?(wefik\.in|wefik\.world)|mailto:)/;
-
-/** Convert a subset of Markdown to safe HTML. Strips external hrefs. */
-function mdToHtml(md: string): string {
-  // 1. Remove # Changelog h1 (the very first heading in the file)
-  //    It may appear as "# Changelog" or "# CHANGELOG"
-  let text = md.replace(/^#\s+Changelog[^\n]*/im, "").trim();
-
-  // 2. Split into blocks by double newline
-  const rawBlocks = text.split(/\n{2,}/);
-  const out: string[] = [];
-
-  for (const raw of rawBlocks) {
-    const block = raw.trim();
-    if (!block) continue;
-
-    // Filter: skip any line that contains banned phrases
-    const BANNED = [
-      /\blorem\b/i, /\bipsum\b/i, /\bcoming\s+soon\b/i, /\bstay\s+tuned\b/i,
-      /\bto\s+be\s+confirmed\b/i, /\bTBD\b/, /\bTBC\b/, /\bwill\s+be\s+added\b/i,
-      /\bsupercharge\b/i, /\bgame-changing\b/i, /\bcutting-edge\b/i,
-      /\bwithin\s+\d+\s+hours\b/i, /\bopen[\s-]source\b/i, /github\.com\/GeniousSonu/i,
-    ];
-    const lines = block.split("\n");
-    const filteredLines = lines.filter(l => !BANNED.some(re => re.test(l)));
-    if (!filteredLines.length) continue;
-    const filtered = filteredLines.join("\n");
-
-    // h2 heading: ## [x.y.z] - date
-    if (/^#{2}\s/.test(filtered)) {
-      const content = filtered.replace(/^#{2}\s+/, "").trim();
-      const id = content.toLowerCase().replace(/[^\w.]+/g, "-").replace(/^-|-$/g, "");
-      out.push(`<h2 id="${escHtml(id)}">${inlineHtml(content)}</h2>`);
-      continue;
-    }
-
-    // h3 heading: ### ...
-    if (/^#{3}\s/.test(filtered)) {
-      const content = filtered.replace(/^#{3}\s+/, "").trim();
-      out.push(`<h3>${inlineHtml(content)}</h3>`);
-      continue;
-    }
-
-    // Unordered list block (all lines start with - or  -)
-    if (/^\s*-\s/.test(filtered)) {
-      out.push(renderList(filtered));
-      continue;
-    }
-
-    // Ordered list (lines start with digits)
-    if (/^\d+\.\s/.test(filtered)) {
-      out.push(renderOl(filtered));
-      continue;
-    }
-
-    // Paragraph
-    const paras = filtered.split("\n").join(" ").trim();
-    if (paras) out.push(`<p>${inlineHtml(paras)}</p>`);
-  }
-
-  return out.join("\n");
-}
-
-function escHtml(s: string): string {
-  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-}
-
-function inlineHtml(s: string): string {
-  // Escape HTML first
-  let r = escHtml(s);
-  // **bold**
-  r = r.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
-  // `code`
-  r = r.replace(/`([^`]+)`/g, "<code>$1</code>");
-  // [text](url) — keep only allowed hrefs; otherwise render as plain text
-  r = r.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, text, url) => {
-    if (ALLOWED_HOSTS.test(url)) {
-      return `<a href="${escHtml(url)}">${text}</a>`;
-    }
-    return text; // strip external href, keep link text
-  });
-  return r;
-}
-
-function renderList(block: string): string {
-  const lines = block.split("\n");
-  const items: string[] = [];
-  let current = "";
-  for (const line of lines) {
-    if (/^\s*-\s/.test(line)) {
-      if (current) items.push(current);
-      current = line.replace(/^\s*-\s+/, "");
-    } else {
-      current += " " + line.trim();
-    }
-  }
-  if (current) items.push(current);
-  return `<ul>${items.map(i => `<li>${inlineHtml(i.trim())}</li>`).join("")}</ul>`;
-}
-
-function renderOl(block: string): string {
-  const lines = block.split("\n");
-  const items: string[] = [];
-  for (const line of lines) {
-    if (/^\d+\.\s/.test(line)) {
-      items.push(line.replace(/^\d+\.\s+/, ""));
-    }
-  }
-  return `<ol>${items.map(i => `<li>${inlineHtml(i)}</li>`).join("")}</ol>`;
-}
-
-const changelogPath = resolve(process.cwd(), "../../CHANGELOG.md");
-const raw = readFileSync(changelogPath, "utf8");
-const changelogHtml = mdToHtml(raw);
+// Reads docs/WHATS_NEW.md — the user-facing "what's new" document, not the developer CHANGELOG.
+const raw = readFileSync(resolve(process.cwd(), "../../docs/WHATS_NEW.md"), "utf8");
+// Drop the h1 heading line; render the rest
+const source = raw.replace(/^# [^\n]+\n/, "");
+let html = renderMarkdown(source);
+// Strip external hrefs that aren't on the allowlist
+html = html.replace(/ href="https?:\/\/(?!(?:app\.genioussonu\.me|(?:www\.)?wefik\.(?:in|world)))[^"]*"/g, "");
 ---
 <Page
-  title="KuraCode changelog: release notes"
+  title="KuraCode changelog"
   description="Release history for KuraCode. See what changed in each version, including fixes, security improvements, and new features."
   path="/changelog"
   heading="Changelog"
   lead="All notable changes to KuraCode, most recent first."
-  updated="2026-12-15"
 >
-  <div class="prose changelog-body" set:html={changelogHtml} />
+  <div class="prose changelog-body" set:html={html} />
 </Page>
 
 <style>
   .changelog-body :global(h2) {
-    font-size: var(--step-2);
-    margin-top: 2.5rem;
-    margin-bottom: 0.5rem;
-    padding-bottom: 0.4rem;
-    border-bottom: 1px solid var(--line);
-    scroll-margin-top: 5rem;
     font-family: var(--font-mono);
     color: var(--brand);
+    scroll-margin-top: calc(var(--header-h, 64px) + 24px);
   }
-  .changelog-body :global(h3) {
-    font-size: var(--step-1);
-    margin-top: 1.5rem;
-    margin-bottom: 0.5rem;
-    color: var(--text-2);
+  .changelog-body :global(h3) { color: var(--text-2); }
+  .changelog-body :global(.doc-code) {
+    padding: 1rem 1.2rem;
+    border-radius: var(--radius, 8px);
+    background: var(--code-bg, hsl(220 16% 8%));
+    border: 1px solid var(--line);
+    overflow-x: auto;
+    line-height: 1.55;
+    font-size: 0.88rem;
   }
-  .changelog-body :global(ul),
-  .changelog-body :global(ol) {
-    padding-left: 1.5rem;
-    margin-bottom: 1rem;
-  }
-  .changelog-body :global(li) {
-    margin-bottom: 0.4rem;
-    line-height: 1.65;
-  }
-  .changelog-body :global(p) {
-    margin-bottom: 1rem;
-    line-height: 1.65;
-  }
-  .changelog-body :global(code) {
-    font-family: var(--font-mono);
-    font-size: 0.875em;
-    background: var(--surface-1, hsl(220 14% 10%));
-    padding: 0.1em 0.35em;
-    border-radius: 4px;
-  }
+  .changelog-body :global(.doc-code code) { background: none; padding: 0; }
 </style>

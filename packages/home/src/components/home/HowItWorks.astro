@@ -2,26 +2,20 @@
 import StepVisual from "./StepVisual.astro";
 
 const STEPS = [
-  { kind: "save", title: "Hover a code block. Press Save.",
-    body: "A Save button appears on code blocks as you hover. It sits beside the page's own copy button, and it isn't added where it would cover the page's controls. It also works on sites that render code inside web components, like MDN." },
-  { kind: "shortcut", title: "Or select anything and press the shortcut.",
-    body: "Select code or a command anywhere, even inside a text field, then press Ctrl+Shift+S (⌘⇧S on a Mac) or right-click and choose Save selection to KuraCode. You can change the shortcut in your browser's extension settings." },
-  { kind: "clean", title: "It's cleaned as it's saved.",
-    body: "Line-number gutters and shell prompts like $ and > are stripped, and indentation is kept, so what you paste later runs. KuraCode also detects the language." },
-  { kind: "context", title: "It remembers where it came from.",
-    body: "Every snippet keeps its source URL, page title, site, the nearest heading and the time you saved it. Months later you can still go back to the page that explained it." },
-  { kind: "find", title: "Find it again from the toolbar.",
-    body: "Open KuraCode, press / and type. Search covers titles, code, language, sites and tags. Pin what you use daily, group snippets by project, and keep workspaces apart." },
-  { kind: "sync", title: "Sync only if you want to.",
-    body: "Sign in with Google or GitHub to sync your library between browsers. Without an account, everything stays on this device. Snippets that look like credentials are never synced." },
+  { kind: "save", title: "Save with a button or a shortcut.",
+    body: "A Save button appears on code blocks as you hover. Or select anything and press Ctrl+Shift+S (⌘⇧S on a Mac). Both work on any site, including AI chat answers, docs, and internal wikis." },
+  { kind: "clean", title: "It arrives clean, with its source.",
+    body: "Line numbers and shell prompts are gone, the indentation stays. KuraCode recognizes the language and remembers the page, its title and the heading the code was under." },
+  { kind: "find", title: "You find it when you need it.",
+    body: "Press / and type. A word can be in the title, the code, a tag or the source. Enter opens a snippet, C copies it, and a right-click puts it into any text field." },
 ] as const;
 ---
 <section id="how" class="section how" data-how>
   <div class="container">
     <div class="section-head">
       <p class="eyebrow" data-reveal>How it works</p>
-      <h2 data-reveal>From a code block to your library in one click.</h2>
-      <p class="lead" data-reveal>No copying into a notes app, no lost tabs. Save it once, with its source, and find it when you need it.</p>
+      <h2 data-reveal>From a page to your library in one click.</h2>
+      <p class="lead" data-reveal>No notes app, no lost tabs.</p>
     </div>
 
     <div class="story">
@@ -104,7 +98,7 @@ const STEPS = [
 <style>
   .how { border-top: 1px solid var(--line); }
   .story { position: relative; }
-  .steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(3rem, 2rem + 4vw, 5rem); }
+  .steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(2rem, 1rem + 3vw, 3.5rem); }
   .step { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; max-width: 560px; }
   .step > * { min-width: 0; }
   .num { font-family: var(--font-mono); font-size: var(--step--1); color: var(--brand-light); letter-spacing: 0.08em; }
@@ -113,7 +107,7 @@ const STEPS = [
   .inline-vis { margin-top: 0.75rem; }
   .stage { display: none; }
   @media (min-width: 1024px) {
-    .how:not(:global(.is-story)) .step { max-width: none; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); column-gap: 4rem; align-items: center; }
+    .how:not(:global(.is-story)) .step { max-width: none; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); grid-template-rows: auto auto 1fr; column-gap: 4rem; align-items: start; }
     .how:not(:global(.is-story)) .step > :not(.inline-vis) { grid-column: 1; }
     .how:not(:global(.is-story)) .inline-vis { grid-column: 2; grid-row: 1 / span 3; margin: 0; }
   }
@@ -121,8 +115,8 @@ const STEPS = [
   /* Desktop story mode: enabled by JS only when motion is allowed. */
   @media (min-width: 1024px) {
     .how:global(.is-story) .story { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 4rem; }
-    .how:global(.is-story) .steps { gap: 0; padding-block: 8vh 30vh; }
-    .how:global(.is-story) .step { min-height: 62vh; align-content: center; opacity: 0.35; transition: opacity 0.4s var(--ease-out); }
+    .how:global(.is-story) .steps { gap: 0; padding-block: 3vh 12vh; }
+    .how:global(.is-story) .step { min-height: 38vh; align-content: center; opacity: 0.35; transition: opacity 0.4s var(--ease-out); }
     .how:global(.is-story) .step:global(.active) { opacity: 1; }
     .how:global(.is-story) .inline-vis { display: none; }
     .how:global(.is-story) .stage { display: block; }

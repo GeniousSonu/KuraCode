@@ -9,6 +9,7 @@
     "prebuild": "node scripts/fetch-downloads.mjs && node scripts/brand-kit.mjs",
     "build": "astro build",
     "preview": "astro preview --port 4321",
+    "shots": "node scripts/product-shots.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run tests/unit",
     "test:build": "vitest run tests/build",

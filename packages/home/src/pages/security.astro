@@ -1,44 +1,17 @@
 ---
 import Page from "../layouts/Page.astro";
-import { CONTACT_EMAIL } from "../lib/site.ts";
+import ProseDoc from "../components/ProseDoc.astro";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+const source = readFileSync(resolve(process.cwd(), "../../SECURITY.md"), "utf8");
 ---
 <Page
   title="Security"
-  description="KuraCode's security practices: no remote code execution, Content Security Policy enforcement, local credential heuristics, and responsible disclosure."
+  description="KuraCode's security practices: local-first design, no remote code execution, credential heuristics, and responsible disclosure."
   path="/security"
   heading="Security"
-  updated="December 16, 2026"
+  updated="December 23, 2026"
 >
-  <div class="prose">
-    <h2 id="practices">Security practices</h2>
-
-    <h3 id="no-remote-code">No remote code execution</h3>
-    <p>The extension does not load scripts from external URLs at runtime. All logic is bundled at build time. This prevents remote code injection and satisfies Chrome Web Store, Edge Add-ons, and Firefox AMO policies.</p>
-
-    <h3 id="csp">Content Security Policy</h3>
-    <p>Extension pages enforce a strict Content Security Policy that blocks inline scripts, remote stylesheets, and dynamic code evaluation (<code>eval</code>). The same policy applies to the popup, options page, and service worker.</p>
-
-    <h3 id="credential-heuristics">Credential-like snippet handling</h3>
-    <p>The extension includes local heuristics that flag snippets that look like credentials — strings matching common API key, token, or private key patterns. Those snippets are marked local-only and are never sent to the server, even when sync is active.</p>
-
-    <h3 id="server-verification">Server-side token verification</h3>
-    <p>When sync is enabled, the API verifies authentication tokens server-side on every request. Expired or invalid tokens are rejected before any data is read or written.</p>
-
-    <h3 id="secret-scanning">Build-time secret scanning</h3>
-    <p>Every production build runs automated checks (<code>scripts/verify-client-secrets.ts</code>) to confirm that no server credentials, private keys, or backend configuration is bundled into client assets.</p>
-
-    <h2 id="reporting">Reporting a vulnerability</h2>
-    <p>If you believe you have found a security vulnerability, please report it privately. Do not disclose it publicly before we have had a chance to review and address it.</p>
-    <p>Send a report to <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> with:</p>
-    <ul>
-      <li>A description of the vulnerability</li>
-      <li>Step-by-step reproduction instructions or a proof of concept</li>
-      <li>The affected browser, extension version, and operating system</li>
-      <li>Any proposed remediation, if you have one</li>
-    </ul>
-    <p>See also our machine-readable disclosure policy at <a href="/.well-known/security.txt"><code>/.well-known/security.txt</code></a>.</p>
-
-    <h2 id="supported-versions">Supported versions</h2>
-    <p>Security fixes are provided for the latest production release. Older releases do not receive backported patches.</p>
-  </div>
+  <ProseDoc source={source} />
 </Page>
