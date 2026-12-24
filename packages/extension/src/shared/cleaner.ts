@@ -21,12 +21,13 @@ function detectGutter(lines: string[]): boolean {
   // (digits followed by whitespace / colon / pipe), assume line numbers.
   const nonEmpty = lines.filter((l) => l.trim().length > 0);
   if (nonEmpty.length < 2) return false;
-  const numbers = nonEmpty
-    .map((l) => l.match(/^\s*(\d+)\s*[.:|]?\s*\S/)?.[1])
-    .filter((n): n is string => n !== undefined)
-    .map(Number);
-  if (numbers.length / nonEmpty.length < 0.6) return false;
+  // An empty line of code is a number with nothing after it. It counts, or every blank line would break the row.
+  const numbered = nonEmpty.map((l) => /^\s*(\d+)(?!\d)\s*[.:|]?\s*(\S?)/.exec(l)).filter((m) => m !== null);
+  if (numbered.length / nonEmpty.length < 0.6) return false;
+  // Numbers alone are a column of data, not a gutter.
+  if (numbered.filter((m) => m[2]).length < numbered.length / 2) return false;
   // Real gutters count up by one; CSV rows, logs and numeric data don't.
+  const numbers = numbered.map((m) => Number(m[1]));
   let steps = 0;
   for (let i = 1; i < numbers.length; i++) if (numbers[i] === numbers[i - 1] + 1) steps++;
   return steps / (numbers.length - 1) >= 0.8;
@@ -36,29 +37,10 @@ function detectGutter(lines: string[]): boolean {
 export function stripLineNumbers(code: string): string {
   const lines = code.split("\n");
   if (!detectGutter(lines)) return code;
-
-  // Determine baseline post-number whitespace across all gutter lines
-  const gutterLines = lines.filter((l) => /^\s*\d+\s*[.:|]?\s*(\S)/.test(l));
-  let minPadding = Infinity;
-  for (const gl of gutterLines) {
-    const match = gl.match(/^\s*\d+[.:|]?([ \t]*)/);
-    if (match) {
-      minPadding = Math.min(minPadding, match[1].length);
-    }
-  }
-  if (!isFinite(minPadding)) minPadding = 1;
-
-  return lines
-    .map((line) => {
-      const match = line.match(/^(\s*\d+[.:|]?)([ \t]*)(.*)$/);
-      if (match) {
-        const postWs = match[2];
-        const remainingIndent = postWs.slice(minPadding);
-        return remainingIndent + match[3];
-      }
-      return line.replace(/\s+$/, "");
-    })
-    .join("\n");
+  const rows = lines.map((line) => /^\s*\d+[.:|]?([ \t]*)(.*)$/.exec(line));
+  // The narrowest gap between number and code belongs to the gutter. Whatever is wider is indentation.
+  const gap = rows.reduce((least, m) => (m?.[2] ? Math.min(least, m[1].length) : least), Infinity);
+  return rows.map((m, i) => (m ? m[1].slice(gap) + m[2] : lines[i].trimEnd())).join("\n");
 }
 
 /**
