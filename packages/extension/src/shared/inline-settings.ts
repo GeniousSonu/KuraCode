@@ -10,6 +10,8 @@ export type InlineButtonMode = 'off' | 'hover' | 'always';
 export interface InlineSettings {
   mode: InlineButtonMode;
   disabledHosts: string[];
+  /** New snippets keep the site's name but not the page's address or title. */
+  omitSourcePage: boolean;
 }
 
 export const SETTINGS_KEY_INLINE = 'kuracode.inline_settings.v1';
@@ -17,6 +19,7 @@ export const SETTINGS_KEY_INLINE = 'kuracode.inline_settings.v1';
 export const DEFAULT_INLINE_SETTINGS: InlineSettings = {
   mode: 'hover',
   disabledHosts: [],
+  omitSourcePage: false,
 };
 
 export interface KnownHostRule {
@@ -109,6 +112,7 @@ export async function getInlineSettings(): Promise<InlineSettings> {
     return {
       mode: raw.mode === 'off' || raw.mode === 'hover' || raw.mode === 'always' ? raw.mode : 'hover',
       disabledHosts: Array.isArray(raw.disabledHosts) ? raw.disabledHosts : [],
+      omitSourcePage: raw.omitSourcePage === true,
     };
   } catch {
     return DEFAULT_INLINE_SETTINGS;
@@ -120,12 +124,7 @@ export async function getInlineSettings(): Promise<InlineSettings> {
  */
 export async function saveInlineSettings(settings: Partial<InlineSettings>): Promise<void> {
   if (typeof chrome === 'undefined' || !chrome.storage?.local) return;
-  const current = await getInlineSettings();
-  const next: InlineSettings = {
-    mode: settings.mode ?? current.mode,
-    disabledHosts: settings.disabledHosts ?? current.disabledHosts,
-  };
-  await chrome.storage.local.set({ [SETTINGS_KEY_INLINE]: next });
+  await chrome.storage.local.set({ [SETTINGS_KEY_INLINE]: { ...(await getInlineSettings()), ...settings } });
 }
 
 /**

@@ -1,4 +1,4 @@
-import { test, expect } from "./extension";
+import { expect, saved, test } from "./extension";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -43,7 +43,7 @@ test.describe("Host UI Comprehensive E2E & Collision Guard Suite", () => {
     }
   });
 
-  test("2. Exact text save fidelity from inline Save button", async ({ page, browser }) => {
+  test("2. Exact text save fidelity from inline Save button", async ({ page, worker }) => {
     await page.goto("http://localhost:8931/claude.html");
     await page.waitForLoadState("networkidle");
     await page.waitForTimeout(400);
@@ -52,26 +52,12 @@ test.describe("Host UI Comprehensive E2E & Collision Guard Suite", () => {
     const hostEl = page.locator("#claude-block-1 [data-kuracode-inline]");
     await expect(hostEl).toBeVisible();
 
-    // Click Save button inside shadow DOM
-    await hostEl.evaluate((host) => {
-      const btn = host.shadowRoot?.querySelector("button");
-      btn?.click();
-    });
+    await hostEl.getByRole("button").click();
 
-    await page.waitForTimeout(800);
-
-    // Verify stored snippet via service worker
-    const worker = browser.serviceWorkers()[0] || (await browser.waitForEvent("serviceworker"));
-    const storedSnippets = await worker.evaluate(async () => {
-      const data = await chrome.storage.local.get("kuracode.snippets.v1");
-      return (data["kuracode.snippets.v1"] as any[]) || [];
-    });
-
-    expect(storedSnippets.length).toBeGreaterThanOrEqual(1);
-    const saved = storedSnippets.find((s: any) => s.code?.includes("processPayment"));
-    expect(saved).toBeDefined();
-    expect(saved.code).toContain("export async function processPayment");
-    expect(saved.context.sourceUrl).toContain("claude.html");
+    await expect.poll(async () => (await saved(worker)).length).toBe(1);
+    const [snippet] = await saved(worker);
+    expect(snippet.code).toContain("export async function processPayment");
+    expect(snippet.sourceUrl).toContain("claude.html");
   });
 
   test("3. Streaming stability: exactly 1 button per block after 50 re-renders", async ({ page }) => {
@@ -120,42 +106,7 @@ test.describe("Host UI Comprehensive E2E & Collision Guard Suite", () => {
     expect(accessibleInfo.ariaLabel).toBe("Save to KuraCode");
   });
 
-  test("5. Content-free diagnostics: zero code or page text leaked in telemetry", async ({ page, browser }) => {
-    await page.goto("http://localhost:8931/claude.html");
-    await page.waitForLoadState("networkidle");
-
-    const worker = browser.serviceWorkers()[0] || (await browser.waitForEvent("serviceworker"));
-    const id = new URL(worker.url()).host;
-
-    // Open popup to query active tab for diagnostic
-    const popupPage = await browser.newPage();
-    await popupPage.goto(`chrome-extension://${id}/popup.html`);
-    await popupPage.waitForLoadState("domcontentloaded");
-
-    const diagnostic = await popupPage.evaluate(async () => {
-      const tabs = await chrome.tabs.query({ url: "*://localhost/*" });
-      if (!tabs[0]?.id) return null;
-      return new Promise<any>((resolve) => {
-        chrome.tabs.sendMessage(tabs[0].id!, { kind: "kuracode:get-page-diagnostic" }, (res) => {
-          resolve(res?.diagnostic);
-        });
-      });
-    });
-
-    await popupPage.close();
-
-    expect(diagnostic).toBeDefined();
-    expect(diagnostic.domain).toBe("localhost");
-    expect(diagnostic.totalBlocks).toBeGreaterThanOrEqual(3);
-
-    const json = JSON.stringify(diagnostic);
-    // MUST NOT contain any actual code snippet strings!
-    expect(json).not.toContain("processPayment");
-    expect(json).not.toContain("Stripe");
-    expect(json).not.toContain("fibonacci");
-  });
-
-  test("6. Property & Fuzz test: randomized toolbar layouts never produce occlusion", async ({ page }) => {
+  test("5. Property & Fuzz test: randomized toolbar layouts never produce occlusion", async ({ page }) => {
     await page.goto("http://localhost:8931/claude.html");
     await page.waitForLoadState("networkidle");
 

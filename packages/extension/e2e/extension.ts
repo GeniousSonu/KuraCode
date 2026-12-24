@@ -1,31 +1,66 @@
-import { test as base, chromium, type BrowserContext } from "@playwright/test";
+/** Playwright with the real, built extension loaded. */
+import { test as base, chromium, type BrowserContext, type Page, type Worker } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 
-const dist = fileURLToPath(new URL("../.output/chrome-mv3", import.meta.url));
+export const OUTPUT = fileURLToPath(new URL("../.output/", import.meta.url));
+/** Builds that talk to a server on this machine. Kept away from the ones that ship. */
+export const LOCAL = fileURLToPath(new URL("../.e2e/", import.meta.url));
 
-// Custom fixture launching a persistent, headed context with the unpacked
-// MV3 extension loaded (required for content scripts to run).
-export const test = base.extend<{
-  browser: BrowserContext;
-}>({
-  browser: async ({}, use) => {
-    // Optional: reuse an already-installed Chromium instead of the version
-    // Playwright pins. `channel` is dropped when a path is given, because
-    // passing both makes Playwright resolve the channel and ignore the path.
-    const executablePath = process.env.KURA_E2E_CHROMIUM || process.env.CHROME_PATH;
-    const browser = await chromium.launchPersistentContext("", {
-      ...(executablePath ? { executablePath } : { channel: "chromium" }),
-      headless: false,
-      args: [`--disable-extensions-except=${dist}`, `--load-extension=${dist}`],
-    });
-    await (use as any)(browser);
-    await browser.close();
+/** Chromium's own headless mode runs extensions. KURA_HEADED=1 shows the window; KURA_E2E_CHROMIUM uses an installed browser. */
+export async function launch(extension: string, profile = ""): Promise<BrowserContext> {
+  const executablePath = process.env.KURA_E2E_CHROMIUM || process.env.CHROME_PATH;
+  const context = await chromium.launchPersistentContext(profile, {
+    ...(executablePath ? { executablePath } : { channel: "chromium" }),
+    headless: false,
+    viewport: { width: 1280, height: 800 },
+    permissions: ["clipboard-read", "clipboard-write"],
+    args: [...(process.env.KURA_HEADED ? [] : ["--headless=new"]), `--disable-extensions-except=${extension}`, `--load-extension=${extension}`],
+  });
+  context.setDefaultTimeout(10_000);
+  return context;
+}
+
+/** Installing opens the library in a tab. Closing it leaves the pages under test in front. */
+export async function dismissWelcome(context: BrowserContext): Promise<void> {
+  const isWelcome = (p: Page) => p.url().includes("sidepanel.html");
+  await (context.pages().find(isWelcome) ?? (await context.waitForEvent("page", { predicate: isWelcome }))).close();
+}
+
+export const workerOf = async (context: BrowserContext): Promise<Worker> => context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
+
+/** What the extension has stored, read the way it writes it. */
+export const saved = (worker: Worker) =>
+  worker.evaluate(async () => Object.entries(await chrome.storage.local.get(null)).filter(([k]) => /^kura\/[^/]+\/s\//.test(k)).map(([, v]) => v as Record<string, any>));
+
+/** Presses the capture shortcut on whatever page is in front. */
+export const pressCapture = (worker: Worker) =>
+  worker.evaluate(async () => {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    await chrome.tabs.sendMessage(tab.id!, { kind: "kuracode:capture-selection" });
+  });
+
+export const test = base.extend<{ worker: Worker; open: (page: string, size?: { width: number; height: number }) => Promise<Page>; problems: string[] }>({
+  // Every test gets a browser profile of its own.
+  context: async ({}, use) => {
+    const context = await launch(`${OUTPUT}chrome-mv3`);
+    await dismissWelcome(context);
+    await use(context);
+    await context.close();
   },
-  // Keep the default `page` fixture working off the persistent context.
-  page: async ({ browser }, use) => {
-    const page = await browser.newPage();
-    await use(page);
-    await page.close();
+  worker: async ({ context }, use) => use(await workerOf(context)),
+  /** Errors on extension pages. Every test that opens one checks that there were none. */
+  problems: async ({}, use) => use([]),
+  open: async ({ context, worker, problems }, use) => {
+    const id = new URL(worker.url()).host;
+    await use(async (name, size = { width: 400, height: 600 }) => {
+      const page = await context.newPage();
+      page.on("pageerror", (e) => problems.push(`${name}: ${e.message}`));
+      page.on("console", (m) => m.type() === "error" && problems.push(`${name}: ${m.text()}`));
+      page.on("request", (r) => /^https?:/.test(r.url()) && problems.push(`${name} asked the network for ${r.url()}`));
+      await page.setViewportSize(size);
+      await page.goto(`chrome-extension://${id}/${name}`);
+      return page;
+    });
   },
 });
 

@@ -3,7 +3,7 @@
   "name": "KuraCode — Snippet Capture & Collaboration",
   "version": "0.9.1",
   "homepage_url": "https://www.genioussonu.me/extensions/kuracode",
-  "description": "Capture code from any page in one click, with its context intact — and turn it into shareable team knowledge.",
+  "description": "Save code from any web page and find it again, with its source. Works offline, no account needed.",
   "icons": {
     "16": "icons/icon-16.png",
     "32": "icons/icon-32.png",
@@ -17,6 +17,11 @@
       "data_collection_permissions": {
         "required": [
           "none"
+        ],
+        "optional": [
+          "authenticationInfo",
+          "personallyIdentifyingInfo",
+          "websiteContent"
         ]
       }
     }
@@ -72,7 +77,17 @@
         "default": "Ctrl+Shift+S",
         "mac": "Command+Shift+S"
       },
-      "description": "Capture the selected code and open the annotation panel"
+      "description": "Save the selected code"
+    },
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Alt+Shift+K",
+        "mac": "MacCtrl+Shift+K"
+      },
+      "description": "Open KuraCode"
     }
+  },
+  "omnibox": {
+    "keyword": "kura"
   }
 }

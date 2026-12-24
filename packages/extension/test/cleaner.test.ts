@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   cleanCode,
-  detectLanguage,
   stripLineNumbers,
   stripPrompts,
 } from '../src/shared/cleaner';
@@ -39,20 +38,6 @@ describe('cleanCode', () => {
   });
 });
 
-describe('detectLanguage (CLEAN-4)', () => {
-  it('falls back to the default language with no hints', () => {
-    expect(detectLanguage(null, 'some plain text')).toBe('text');
-  });
-
-  it('detects python from a text hint', () => {
-    expect(detectLanguage(null, 'python example')).toBe('python');
-  });
-
-  it('detects typescript from a text hint', () => {
-    expect(detectLanguage(null, 'Use typescript here')).toBe('typescript');
-  });
-});
-
 describe('cleaning never rewrites ordinary code', () => {
   it('keeps Python, shell and YAML comments', () => {
     const py = '# load data\nimport json\n# parse\nx = json.loads(s)';
@@ -73,20 +58,5 @@ describe('cleaning never rewrites ordinary code', () => {
   it('keeps leading numbers that are data, not a gutter', () => {
     expect(stripLineNumbers('1 2 3\n4 5 6\n7 8 9')).toBe('1 2 3\n4 5 6\n7 8 9');
     expect(stripLineNumbers('404 Not Found\n500 Server Error')).toBe('404 Not Found\n500 Server Error');
-  });
-});
-
-describe('detectLanguage content heuristics', () => {
-  it('does not mistake JS control flow for CSS', () => {
-    expect(detectLanguage(null, 'try {\n  run();\n} catch (e) {\n  console.error(e);\n}')).not.toBe('css');
-  });
-
-  it('does not mistake jQuery for PHP', () => {
-    expect(detectLanguage(null, 'const $el = $(".item");\n$el.addClass("on");')).not.toBe('php');
-  });
-
-  it('still recognises real CSS and PHP', () => {
-    expect(detectLanguage(null, '.card {\n  color: red;\n  padding: 4px;\n}')).toBe('css');
-    expect(detectLanguage(null, '<?php\necho $this->name;')).toBe('php');
   });
 });

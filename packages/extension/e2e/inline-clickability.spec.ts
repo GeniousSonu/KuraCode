@@ -42,8 +42,6 @@ test("inline Save button is clickable in whichever slot it lands in", async ({ p
     return out;
   });
 
-  console.log("PLACEMENT REPORT", JSON.stringify(report, null, 2));
-
   for (const slot of report) {
     expect(slot.injected, `no button injected for ${slot.id}`).toBe(true);
     expect(
@@ -68,17 +66,9 @@ test("clicking the toolbar-slot Save button actually saves the snippet", async (
   await page.goto(PAGE);
   await page.waitForTimeout(1500);
 
-  const label = await page.evaluate(async () => {
-    const host = document
-      .getElementById("pre-toolbar")!
-      .parentElement!.querySelector<HTMLElement>("[data-kuracode-inline]")!;
-    const btn = host.shadowRoot!.querySelector("button") as HTMLButtonElement;
-    btn.click();
-    await new Promise((r) => setTimeout(r, 900));
-    return btn.querySelector(".label")!.textContent;
-  });
-
-  expect(label, "button label should flip to Saved after a successful capture").toBe("Saved");
+  const button = page.locator("#pre-toolbar").locator("xpath=..").locator("[data-kuracode-inline] button");
+  await button.click();
+  await expect(button.locator(".label"), "button label should flip to Saved after a successful capture").toHaveText("Saved");
 });
 
 test("the inline button is never injected inside a host control", async ({ page }) => {

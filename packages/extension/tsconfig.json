@@ -3,6 +3,7 @@
     "target": "ES2022",
     "module": "ESNext",
     "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "strict": true,
     "noUnusedLocals": true,
@@ -16,5 +17,5 @@
     "noEmit": true,
     "types": ["chrome", "node"]
   },
-  "include": ["src", "test", "e2e", "tests"]
+  "include": ["src", "test", "e2e", "tests", "../ui/src/css.d.ts"]
 }

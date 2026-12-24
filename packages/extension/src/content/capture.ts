@@ -9,28 +9,13 @@
  * - Frame-aligned batching and streaming debounce (under 20ms per block)
  * - Full support for User Settings (Off / Hover only / Always) and Per-Site disable
  */
-import { cleanCode, detectLanguage, extractCodeText, nearestHeading } from '../shared/cleaner';
-import { getActiveWorkspace, listSnippets, makeSnippet, saveSnippet } from '../shared/storage';
-import { computeContentHash } from '../shared/hash';
-import {
-  MSG_CAPTURE_SELECTION,
-  MSG_GET_PAGE_DIAGNOSTIC,
-  MSG_TOGGLE_SITE_INLINE,
-  MSG_INLINE_SETTINGS_CHANGED,
-  MSG_GET_SITE_STATUS,
-  type ExtensionMessage,
-} from '../shared/messages';
-import type { SnippetContext } from '../shared/types';
-import {
-  getInlineSettings,
-  isInlineEnabledForHost,
-  toggleHostDisabled,
-  type InlineSettings,
-} from '../shared/inline-settings';
+import type { SnippetDraft } from '@kuracode/ui/types';
+import { languageFromPage } from '@kuracode/config/detect-page';
+import { cleanCode, extractCodeText, nearestHeading } from '../shared/cleaner';
+import { tellWorker, type PageMessage, type SaveAnswer } from '../shared/messages';
+import { SETTINGS_KEY_INLINE, getInlineSettings, isInlineEnabledForHost, type InlineSettings } from '../shared/inline-settings';
 import { placeInlineButton, setButtonLabel, UI_CONTAINER_ATTR, type PlacementResult } from './placement-engine';
 import { validatePlacementSafety } from './collision-guard';
-import { buildPageDiagnostic } from './diagnostic';
-import { applyCaptureSettings, getSettings } from '../shared/settings';
 
 const ATTR_INSTRUMENTED = 'data-kuracode-ui';
 
@@ -74,50 +59,29 @@ function findCodeBlocks(): HTMLElement[] {
   return pres;
 }
 
-function autoTitle(code: string): string {
-  const first = code
-    .split('\n')
-    .map((l) => l.trim())
-    .find((l) => l.length > 0);
-  if (!first) return 'Untitled snippet';
-  const cleaned = first.replace(/[{}();]/g, '').trim();
-  return cleaned.slice(0, 48) || 'Untitled snippet';
-}
-
-async function buildContext(pre: HTMLElement | null): Promise<SnippetContext> {
-  const context: SnippetContext = {
-    sourceUrl: location.href,
-    pageTitle: document.title,
+/** Hands a capture to the library. True when it is new there; anything else is said on the page. */
+async function save(raw: string, element: HTMLElement | null): Promise<boolean> {
+  const { omitSourcePage } = await getInlineSettings();
+  const code = cleanCode(raw);
+  const draft: SnippetDraft = {
+    code,
+    raw,
+    language: languageFromPage(element), // otherwise the worker works it out from the code
+    origin: element?.closest('pre') ? 'code_block' : 'selection',
     domain: location.hostname,
-    capturedAt: Date.now(),
-    heading: nearestHeading(pre),
+    heading: nearestHeading(element),
+    ...(omitSourcePage ? {} : { sourceUrl: location.href, pageTitle: document.title }),
   };
-  return applyCaptureSettings(context, await getSettings());
-}
-
-/** Saves a capture. Returns 'duplicate' when the active workspace already holds the same code. */
-async function persistSnippet(
-  raw: string,
-  language: string,
-  context: SnippetContext,
-): Promise<'saved' | 'duplicate'> {
-  const cleaned = cleanCode(raw);
-  const activeWorkspace = await getActiveWorkspace();
-  const hash = computeContentHash(cleaned);
-  const existing = await listSnippets(activeWorkspace);
-  if (existing.some((s) => s.contentHash === hash)) return 'duplicate';
-  await saveSnippet(
-    makeSnippet({
-      title: autoTitle(cleaned),
-      code: cleaned,
-      raw,
-      language,
-      context,
-      workspaceId: activeWorkspace,
-      contentHash: hash,
-    }),
-  );
-  return 'saved';
+  let answer: SaveAnswer;
+  try {
+    answer = await tellWorker<SaveAnswer>({ kind: 'kuracode:save', draft });
+  } catch {
+    // The extension was updated or reloaded while this page was open.
+    answer = { error: 'KuraCode was updated. Reload this page, then save again.' };
+  }
+  if (!('error' in answer) && answer.result === 'saved') return true;
+  showPageToast('error' in answer ? answer.error : `Already in ${answer.workspace}`);
+  return false;
 }
 
 /** Small, self-contained confirmation (shadow DOM, so host styles can't touch it). */
@@ -147,14 +111,9 @@ function showSaved(btn: HTMLButtonElement): void {
 }
 
 async function captureElement(pre: HTMLElement, btn: HTMLButtonElement): Promise<void> {
-  const codeEl = pre.querySelector('code');
-  const raw = extractCodeText(codeEl ?? pre);
-  if (!raw.trim()) return;
-  const language = detectLanguage(codeEl ?? pre, raw);
-  const context = await buildContext(pre);
-  const result = await persistSnippet(raw, language, context);
-  showSaved(btn);
-  if (result === 'duplicate') showPageToast('Already in your KuraCode library');
+  const code = pre.querySelector<HTMLElement>('code') ?? pre;
+  const raw = extractCodeText(code);
+  if (raw.trim() && (await save(raw, code))) showSaved(btn);
 }
 
 /**
@@ -200,14 +159,15 @@ function instrumentBlock(pre: HTMLElement, settings: InlineSettings): void {
   // 1. Click handling: listeners attached ONLY to our own button in bubble phase
   const onClick = (e: MouseEvent) => {
     e.stopPropagation(); // Stop only for clicks that originated on our button
-    void captureElement(pre, buttonEl);
+    // Only people save. The page's own scripts can reach this button too, but their clicks aren't trusted.
+    if (e.isTrusted) void captureElement(pre, buttonEl);
   };
   buttonEl.addEventListener('click', onClick);
   cleanups.push(() => buttonEl.removeEventListener('click', onClick));
 
   // 2. Keyboard handling: Enter / Space triggers button
   const onKeyDown = (e: KeyboardEvent) => {
-    if (e.key === 'Enter' || e.key === ' ') {
+    if (e.isTrusted && (e.key === 'Enter' || e.key === ' ')) {
       e.stopPropagation();
       e.preventDefault();
       void captureElement(pre, buttonEl);
@@ -333,78 +293,39 @@ function selectedText(): { text: string; anchor: HTMLElement | null } {
 
 async function captureSelection(): Promise<void> {
   const { text, anchor } = selectedText();
-  if (!text.trim()) {
-    showPageToast('Select some code first, then press the shortcut again.');
-    return;
-  }
-  const pre = anchor?.closest('pre') ?? anchor;
-  const codeEl = pre?.querySelector<HTMLElement>('code');
-  const language = detectLanguage(codeEl ?? pre, text);
-  const context = await buildContext(pre);
-  const result = await persistSnippet(text, language, context);
-  showPageToast(result === 'duplicate' ? 'Already in your KuraCode library' : 'Saved to KuraCode');
+  if (!text.trim()) return showPageToast('Select some code first, then press the shortcut again.');
+  const pre = anchor?.closest<HTMLElement>('pre');
+  if (await save(text, pre?.querySelector<HTMLElement>('code') ?? pre ?? anchor)) showPageToast('Saved to KuraCode');
 }
 
-/**
- * Message listener for extension inter-surface communication.
- */
-chrome.runtime.onMessage.addListener((message: unknown, _sender, sendResponse) => {
-  const msg = message as ExtensionMessage;
-  if (!msg || !msg.kind) return false;
+/** Puts a snippet where the cursor is. insertText keeps the page's own undo and change events working. */
+function insert(text: string): void {
+  const field = document.activeElement;
+  if (document.execCommand('insertText', false, text)) return;
+  if (field instanceof HTMLTextAreaElement || field instanceof HTMLInputElement) {
+    field.setRangeText(text, field.selectionStart ?? field.value.length, field.selectionEnd ?? field.value.length, 'end');
+    field.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: text }));
+  } else showPageToast("This page doesn't allow inserting text here. Copy the snippet instead.");
+}
 
-  if (msg.kind === MSG_CAPTURE_SELECTION) {
-    void captureSelection().then(() => sendResponse({ ok: true }));
-    return true;
-  }
+async function applySettings(): Promise<void> {
+  currentSettings = await getInlineSettings();
+  if (isInlineEnabledForHost(currentSettings, location.hostname)) scanAndInstrument();
+  else findCodeBlocks().forEach(removeBlockUI);
+}
 
-  if (msg.kind === MSG_GET_PAGE_DIAGNOSTIC) {
-    const diagnostic = buildPageDiagnostic();
-    sendResponse({ ok: true, diagnostic });
-    return false;
-  }
-
-  if (msg.kind === MSG_TOGGLE_SITE_INLINE) {
-    void (async () => {
-      const targetHost = msg.hostname || location.hostname;
-      const isNowDisabled = await toggleHostDisabled(targetHost);
-      currentSettings = await getInlineSettings();
-      if (isNowDisabled) {
-        findCodeBlocks().forEach(removeBlockUI);
-      } else {
-        scanAndInstrument();
-      }
-      sendResponse({ ok: true, disabled: isNowDisabled });
-    })();
-    return true;
-  }
-
-  if (msg.kind === MSG_INLINE_SETTINGS_CHANGED) {
-    void (async () => {
-      currentSettings = await getInlineSettings();
-      if (!isInlineEnabledForHost(currentSettings, location.hostname)) {
-        findCodeBlocks().forEach(removeBlockUI);
-      } else {
-        scanAndInstrument();
-      }
-      sendResponse({ ok: true });
-    })();
-    return true;
-  }
-
-  if (msg.kind === MSG_GET_SITE_STATUS) {
-    void (async () => {
-      const settings = currentSettings ?? (await getInlineSettings());
-      const enabled = isInlineEnabledForHost(settings, location.hostname);
-      sendResponse({ ok: true, enabled, mode: settings.mode, hostname: location.hostname });
-    })();
-    return true;
-  }
-
-  return false;
+chrome.runtime.onMessage.addListener((message: PageMessage) => {
+  if (message?.kind === 'kuracode:capture-selection') void captureSelection();
+  else if (message?.kind === 'kuracode:insert') insert(message.text);
+  else if (message?.kind === 'kuracode:site-toggled') void applySettings().then(() => showPageToast(isInlineEnabledForHost(currentSettings!, location.hostname) ? 'Save button on for this site' : 'Save button off for this site'));
+});
+// The settings page and the popup change these while pages are open.
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && SETTINGS_KEY_INLINE in changes) void applySettings();
 });
 
-// Bootstrap execution
-if (!(window as unknown as { __kuracode?: boolean }).__kuracode) {
+// Bootstrap execution. Compared with true, because an element with that id on the page would also be found here.
+if ((window as unknown as { __kuracode?: unknown }).__kuracode !== true) {
   (window as unknown as { __kuracode?: boolean }).__kuracode = true;
 
   void (async () => {

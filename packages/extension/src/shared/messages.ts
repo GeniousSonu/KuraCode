@@ -1,57 +1,18 @@
-/**
- * Message protocol between the extension surfaces (content script, service
- * worker, popup, side panel). Keep message kinds here so both sides agree.
- */
+/** What the extension's parts say to each other. */
+import type { SnippetDraft } from "@kuracode/ui/types";
 
-export const MSG_CAPTURE_SELECTION = 'kuracode:capture-selection';
-export const MSG_GET_PAGE_DIAGNOSTIC = 'kuracode:get-page-diagnostic';
-export const MSG_TOGGLE_SITE_INLINE = 'kuracode:toggle-site-inline';
-export const MSG_INLINE_SETTINGS_CHANGED = 'kuracode:inline-settings-changed';
-export const MSG_GET_SITE_STATUS = 'kuracode:get-site-status';
-export const MSG_START_DEVICE_LOGIN = 'kuracode:start-device-login';
-export const MSG_TRIGGER_SYNC = 'kuracode:trigger-sync';
-export const MSG_SIGN_OUT = 'kuracode:sign-out';
+/** To the background worker. Content scripts run inside web pages, so they never touch the library themselves. */
+export type WorkerMessage =
+  | { kind: "kuracode:save"; draft: SnippetDraft }
+  | { kind: "kuracode:sync" }
+  | { kind: "kuracode:sign-in" };
 
-export interface CaptureSelectionMessage {
-  kind: typeof MSG_CAPTURE_SELECTION;
-}
+export type SaveAnswer = { result: "saved" | "duplicate"; workspace: string } | { error: string };
 
-export interface GetPageDiagnosticMessage {
-  kind: typeof MSG_GET_PAGE_DIAGNOSTIC;
-}
+/** To the content script on a page. */
+export type PageMessage =
+  | { kind: "kuracode:capture-selection" }
+  | { kind: "kuracode:insert"; text: string }
+  | { kind: "kuracode:site-toggled" };
 
-export interface ToggleSiteInlineMessage {
-  kind: typeof MSG_TOGGLE_SITE_INLINE;
-  hostname?: string;
-}
-
-export interface InlineSettingsChangedMessage {
-  kind: typeof MSG_INLINE_SETTINGS_CHANGED;
-}
-
-export interface GetSiteStatusMessage {
-  kind: typeof MSG_GET_SITE_STATUS;
-}
-
-export interface StartDeviceLoginMessage {
-  kind: typeof MSG_START_DEVICE_LOGIN;
-  clientName?: string;
-}
-
-export interface TriggerSyncMessage {
-  kind: typeof MSG_TRIGGER_SYNC;
-}
-
-export interface SignOutMessage {
-  kind: typeof MSG_SIGN_OUT;
-}
-
-export type ExtensionMessage =
-  | CaptureSelectionMessage
-  | GetPageDiagnosticMessage
-  | ToggleSiteInlineMessage
-  | InlineSettingsChangedMessage
-  | GetSiteStatusMessage
-  | StartDeviceLoginMessage
-  | TriggerSyncMessage
-  | SignOutMessage;
+export const tellWorker = <T>(message: WorkerMessage): Promise<T> => chrome.runtime.sendMessage(message);

@@ -3,7 +3,7 @@
   "version": "0.9.1",
   "private": true,
   "type": "module",
-  "description": "KuraCode Chrome extension (Manifest V3) — capture code with context, organized and searchable.",
+  "description": "KuraCode Chrome extension (Manifest V3) \u2014 capture code with context, organized and searchable.",
   "scripts": {
     "build": "node build.mjs --target chrome",
     "build:chrome": "node build.mjs --target chrome",
@@ -15,6 +15,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "e2e": "npm run build:chrome && playwright test",
+    "e2e:firefox": "node e2e/firefox.mjs",
     "package": "npm run build:chrome"
   },
   "devDependencies": {
@@ -22,12 +23,17 @@
     "@playwright/test": "^1.66.0",
     "@types/chrome": "^0.3.10",
     "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "axe-core": "^4.14.1",
     "esbuild": "^0.28.2",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "@kuracode/config": "workspace:*"
+    "@kuracode/config": "workspace:*",
+    "@kuracode/ui": "workspace:*",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   }
 }

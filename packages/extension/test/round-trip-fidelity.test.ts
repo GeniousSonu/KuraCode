@@ -1,6 +1,5 @@
 import { describe, it, expect } from "vitest";
 import { cleanCode } from "../src/shared/cleaner";
-import { makeSnippet } from "../src/shared/storage";
 
 describe("Code Capture & Round-Trip Fidelity (BUG-2)", () => {
   it("preserves exact multi-line structure and indentation for MDN snippet", () => {
@@ -62,17 +61,6 @@ describe("Code Capture & Round-Trip Fidelity (BUG-2)", () => {
           expect(cleanedIndent).toBe(originalIndent);
         }
       }
-
-      // Verify snippet domain model stores it byte-exact
-      const snippet = makeSnippet({
-        title: "Test",
-        code: cleaned,
-        raw: originalCode,
-        language: "typescript",
-        context: { sourceUrl: "", pageTitle: "", domain: "", capturedAt: Date.now() },
-      });
-      expect(snippet.code).toBe(cleaned);
-      expect(snippet.raw).toBe(originalCode);
     }
   });
 });

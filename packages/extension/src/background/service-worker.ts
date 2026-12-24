@@ -1,254 +1,176 @@
 /**
- * Service worker / background (AUTH-SESSION-SYNC-001)
- * 1. Background RFC 8628 Device Flow polling: persists across popup close and worker restart.
- * 2. Background Bidirectional Sync Engine: keeps snippets in sync with KuraCode Cloud.
- * 3. Context menus and keyboard shortcuts.
+ * The background worker. The browser stops it when idle and starts it again for any event, so
+ * nothing here may depend on memory: the library and a sign-in in progress are both in storage.
  */
-import {
-  MSG_CAPTURE_SELECTION,
-  MSG_TOGGLE_SITE_INLINE,
-  MSG_START_DEVICE_LOGIN,
-  MSG_TRIGGER_SYNC,
-  MSG_SIGN_OUT,
-  type CaptureSelectionMessage,
-} from '../shared/messages';
-import {
-  startDeviceCodeFlow,
-  pollDeviceCodeStatus,
-  getPendingLogin,
-  savePendingLogin,
-  clearPendingLogin,
-  getAuthSession,
-  saveAuthSession,
-  clearAuthSession,
-  revokeAuthSession,
-  type DeviceLoginInit,
-} from '../shared/auth';
-import { executeBidirectionalSync, saveSyncStatus } from '../shared/sync-client';
+import { computeContentHash } from "@kuracode/config/hash";
+import type { Engine } from "@kuracode/ui/engine";
+import { matches, parseQuery, sortSnippets } from "@kuracode/ui/search";
+import type { Snippet, SnippetDraft } from "@kuracode/ui/types";
+import { toggleHostDisabled } from "../shared/inline-settings.ts";
+import { openLibrary } from "../shared/library.ts";
+import type { PageMessage, SaveAnswer, WorkerMessage } from "../shared/messages.ts";
+import { beginSignIn, collectSignIn, pendingSignIn } from "../shared/session.ts";
+import { LIBRARY_PAGE } from "../shared/side-panel.ts";
 
-const MENU_ID = 'kuracode-capture-selection';
-const MENU_TOGGLE_SITE = 'kuracode-toggle-site';
-const STORAGE_KEY_VERSION = 'kuracode.last_seen_version';
-const STORAGE_KEY_UPDATE_SEEN = 'kuracode.update_badge_dismissed';
+let opened: Engine | undefined;
+async function library(): Promise<Engine> {
+  if (!opened) {
+    opened = openLibrary(false);
+    opened.subscribe(menusSoon);
+  }
+  await opened.ready;
+  return opened;
+}
+const syncQuietly = async () => (await library()).syncNow().catch(() => {}); // the pages show what went wrong
+const openTab = (path: string) => chrome.tabs.create({ url: chrome.runtime.getURL(path) });
 
-let activePollingTimer: any = null;
-let syncDebounceTimer: any = null;
+// ---- Saving from pages ---------------------------------------------------------------------------
 
-async function sendCaptureToActiveTab(): Promise<void> {
+async function save(draft: SnippetDraft): Promise<SaveAnswer> {
+  const lib = await library();
+  const { workspaces, activeWorkspaceId, snippets, prefs } = lib.getState();
+  // A workspace that can only be viewed can't take it. The personal space always can.
+  const into = workspaces.find((w) => w.id === activeWorkspaceId && w.role !== "viewer") ?? workspaces.find((w) => w.isPersonal)!;
+  const hash = computeContentHash(draft.code);
+  if (prefs.duplicates !== "allow" && snippets.some((s) => s.workspaceId === into.id && s.deletedAt === null && computeContentHash(s.code) === hash)) return { result: "duplicate", workspace: into.name };
+  await lib.addSnippets([{ ...draft, workspaceId: into.id }]);
+  void syncQuietly();
+  return { result: "saved", workspace: into.name };
+}
+
+// ---- Signing in ------------------------------------------------------------------------------------
+
+let waiting = false;
+/** Asks every few seconds whether the code was approved. Reading storage each time keeps the worker awake. */
+async function waitForApproval(): Promise<void> {
+  if (waiting) return;
+  waiting = true;
+  try {
+    for (;;) {
+      const pending = await pendingSignIn();
+      if (!pending) return;
+      const answer = await collectSignIn();
+      if (answer === "done") return void (await syncQuietly());
+      if (answer === "over") return;
+      await new Promise((resolve) => setTimeout(resolve, pending.interval * 1000));
+    }
+  } finally {
+    waiting = false;
+  }
+}
+
+async function signIn(): Promise<void> {
+  const pending = await beginSignIn().catch((err) => {
+    throw err instanceof TypeError ? new Error("Can't reach KuraCode. Check your connection or content blocker, then try again.") : err;
+  });
+  await chrome.tabs.create({ url: pending.verificationUrl });
+  void waitForApproval();
+}
+// Only Firefox adds this one: the person pressed "Sign in" and then allowed uploads.
+chrome.permissions.onAdded.addListener((added) => {
+  if ((added as { data_collection?: string[] }).data_collection?.length) void signIn().catch(() => {});
+});
+
+// ---- Menus -----------------------------------------------------------------------------------------
+
+const INSERT = "insert:";
+const MENU_PINNED = 12;
+let menuTimer: ReturnType<typeof setTimeout> | undefined;
+let shownMenu = "";
+
+async function buildMenus(): Promise<void> {
+  const { snippets, workspaces } = (await library()).getState();
+  const here = new Set(workspaces.filter((w) => w.deletedAt === null).map((w) => w.id));
+  const pinned = sortSnippets(snippets.filter((s) => s.pinned && s.deletedAt === null && here.has(s.workspaceId)), "recent", "all").slice(0, MENU_PINNED);
+  const menu = JSON.stringify(pinned.map((s) => [s.id, s.title]));
+  if (menu === shownMenu) return;
+  shownMenu = menu;
+  await chrome.contextMenus.removeAll();
+  const add = (item: chrome.contextMenus.CreateProperties) => chrome.contextMenus.create(item, () => void chrome.runtime.lastError);
+  add({ id: "save", title: "Save selection to KuraCode", contexts: ["selection"] });
+  add({ id: "site", title: "Save button on this site: on or off", contexts: ["action"] });
+  add({ id: "library", title: "Open the library in a tab", contexts: ["action"] });
+  if (!pinned.length) return;
+  add({ id: "insert", title: "Insert a pinned snippet", contexts: ["editable"] });
+  // & marks a keyboard shortcut in menus.
+  for (const s of pinned) add({ id: INSERT + s.id, parentId: "insert", title: s.title.slice(0, 60).replace(/&/g, "&&"), contexts: ["editable"] });
+}
+function menusSoon(): void {
+  clearTimeout(menuTimer);
+  menuTimer = setTimeout(() => void buildMenus().catch(() => {}), 400);
+}
+
+const tellTab = (tabId: number, message: PageMessage) => chrome.tabs.sendMessage(tabId, message, { frameId: 0 }).catch(() => {}); // browser pages have no content script
+async function captureInActiveTab(): Promise<void> {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (tab?.id) await tellTab(tab.id, { kind: "kuracode:capture-selection" });
+}
+
+chrome.contextMenus.onClicked.addListener(async (info, tab) => {
+  if (info.menuItemId === "library") return void openTab(LIBRARY_PAGE);
   if (!tab?.id) return;
-  try {
-    const message: CaptureSelectionMessage = { kind: MSG_CAPTURE_SELECTION };
-    await chrome.tabs.sendMessage(tab.id, message);
-  } catch {
-    // No content script on this page (e.g. chrome:// pages). Silently ignore.
-  }
-}
-
-/**
- * Starts background polling for a device authorization session.
- * Polling lives in the background worker, so closing the popup will NOT cancel login.
- */
-function startBackgroundPolling(login: DeviceLoginInit): void {
-  if (activePollingTimer) {
-    clearInterval(activePollingTimer);
-    activePollingTimer = null;
-  }
-
-  const pollStartTime = Date.now();
-  const maxDuration = (login.expiresIn || 600) * 1000;
-
-  activePollingTimer = setInterval(async () => {
-    // 1. Check expiration
-    if (Date.now() - pollStartTime > maxDuration) {
-      clearInterval(activePollingTimer);
-      activePollingTimer = null;
-      await clearPendingLogin();
-      return;
-    }
-
-    try {
-      const res = await pollDeviceCodeStatus(login.deviceSessionId, login.codeVerifier);
-      if (res.status === 'success' && res.session) {
-        clearInterval(activePollingTimer);
-        activePollingTimer = null;
-        await saveAuthSession(res.session);
-        await clearPendingLogin();
-        // Immediately sync cloud snippets into extension storage
-        await executeBidirectionalSync();
-      } else if (res.status === 'denied' || res.status === 'expired') {
-        clearInterval(activePollingTimer);
-        activePollingTimer = null;
-        await clearPendingLogin();
-      }
-    } catch {
-      // Continue polling on transient network error
-    }
-  }, Math.max((login.interval || 3) * 1000, 2000));
-}
-
-/**
- * Resumes polling if a login was in progress before worker suspended.
- */
-async function resumePendingLoginIfAny(): Promise<void> {
-  const pending = await getPendingLogin();
-  if (pending && pending.deviceSessionId && pending.codeVerifier) {
-    startBackgroundPolling(pending);
-  }
-}
-
-// Top-level worker initialization
-resumePendingLoginIfAny().catch(() => {});
-
-// ---- Cloud sync triggers --------------------------------------------------------
-// Startup, a 1-minute alarm (survives worker suspension; needs the "alarms"
-// permission), and local edits (debounced). executeBidirectionalSync coalesces
-// overlapping calls, and a no-op cycle writes nothing, so triggers can't loop.
-const SYNC_ALARM = 'kuracode_periodic_sync';
-
-async function syncIfSignedIn(): Promise<void> {
-  const session = await getAuthSession();
-  if (session?.accessToken) await executeBidirectionalSync().catch(() => {});
-}
-
-void syncIfSignedIn();
-chrome.alarms?.create(SYNC_ALARM, { periodInMinutes: 1 });
-chrome.alarms?.onAlarm.addListener((alarm) => {
-  if (alarm.name === SYNC_ALARM) void syncIfSignedIn();
-});
-
-chrome.storage.onChanged.addListener((changes, areaName) => {
-  if (areaName !== 'local') return;
-  if (changes['kuracode.snippets.v1'] || changes['kuracode.workspaces.v1']) {
-    if (syncDebounceTimer) clearTimeout(syncDebounceTimer);
-    syncDebounceTimer = setTimeout(() => void syncIfSignedIn(), 1500);
-  }
-});
-
-// Extension message listener
-chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-  if (!message || typeof message !== 'object') return false;
-
-  if (message.kind === MSG_START_DEVICE_LOGIN) {
-    (async () => {
-      try {
-        const login = await startDeviceCodeFlow(message.clientName);
-        await savePendingLogin(login);
-        startBackgroundPolling(login);
-
-        if (chrome.tabs?.create) {
-          chrome.tabs.create({ url: login.verificationUrl });
-        }
-        sendResponse({ ok: true, login });
-      } catch (err: any) {
-        sendResponse({
-          ok: false,
-          error: err?.message || String(err),
-          diagnostics: err?.diagnostics,
-          isConnErr: err?.name === 'AuthConnectivityError' || err?.message?.includes('fetch') || err?.message?.includes('NetworkError'),
-        });
-      }
-    })();
-    return true; // Keep sendResponse open for async
-  }
-
-  if (message.kind === MSG_TRIGGER_SYNC) {
-    (async () => {
-      try {
-        const res = await executeBidirectionalSync();
-        sendResponse(res);
-      } catch (err: any) {
-        sendResponse({ success: false, error: err.message });
-      }
-    })();
-    return true;
-  }
-
-  if (message.kind === MSG_SIGN_OUT) {
-    (async () => {
-      if (activePollingTimer) {
-        clearInterval(activePollingTimer);
-        activePollingTimer = null;
-      }
-      const session = await getAuthSession();
-      if (session?.accessToken) await revokeAuthSession(session.accessToken); // best effort
-      await clearAuthSession();
-      await clearPendingLogin();
-      await saveSyncStatus({
-        state: 'local_only',
-        lastSyncedAt: null,
-        syncedSnippetCount: 0,
-        errorMessage: null,
-      });
-      sendResponse({ ok: true });
-    })();
-    return true;
-  }
-
-  return false;
-});
-
-// Installation & Updates
-chrome.runtime.onInstalled.addListener(async (details) => {
-  try {
-    chrome.contextMenus.create({
-      id: MENU_ID,
-      title: 'Save selection to KuraCode',
-      contexts: ['selection'],
-    });
-    chrome.contextMenus.create({
-      id: MENU_TOGGLE_SITE,
-      title: 'Toggle KuraCode on this site',
-      contexts: ['page', 'action'],
-    });
-  } catch {
-    // Menu may already exist
-  }
-
-  const currentVersion = chrome.runtime.getManifest().version;
-
-  if (details.reason === 'install') {
-    await chrome.storage.local.set({
-      [STORAGE_KEY_VERSION]: currentVersion,
-      [STORAGE_KEY_UPDATE_SEEN]: true,
-    });
-    const welcomeUrl = chrome.runtime.getURL('popup.html');
-    void chrome.tabs.create({ url: welcomeUrl });
-  } else if (details.reason === 'update') {
-    const previousVersion = details.previousVersion || 'unknown';
-    if (previousVersion !== currentVersion) {
-      await chrome.storage.local.set({
-        [STORAGE_KEY_VERSION]: currentVersion,
-        [STORAGE_KEY_UPDATE_SEEN]: false,
-      });
-      if (chrome.action?.setBadgeText) {
-        chrome.action.setBadgeText({ text: 'NEW' });
-        chrome.action.setBadgeBackgroundColor({ color: '#00b96c' });
-      }
-    }
-  }
-});
-
-chrome.contextMenus.onClicked.addListener((info) => {
-  if (info.menuItemId === MENU_ID) void sendCaptureToActiveTab();
-  if (info.menuItemId === MENU_TOGGLE_SITE) {
-    void (async () => {
-      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-      if (tab?.id && tab.url) {
-        try {
-          const hostname = new URL(tab.url).hostname;
-          await chrome.tabs.sendMessage(tab.id, {
-            kind: MSG_TOGGLE_SITE_INLINE,
-            hostname,
-          });
-        } catch {
-          // ignore
-        }
-      }
-    })();
+  const id = String(info.menuItemId);
+  if (id === "save") await tellTab(tab.id, { kind: "kuracode:capture-selection" });
+  else if (id === "site" && tab.url?.startsWith("http")) {
+    await toggleHostDisabled(new URL(tab.url).hostname);
+    await tellTab(tab.id, { kind: "kuracode:site-toggled" });
+  } else if (id.startsWith(INSERT)) {
+    const s = (await library()).getState().snippets.find((x) => x.id === id.slice(INSERT.length));
+    if (s) await tellTab(tab.id, { kind: "kuracode:insert", text: s.code });
   }
 });
 
 chrome.commands.onCommand.addListener((command) => {
-  if (command === 'capture-selection') void sendCaptureToActiveTab();
+  if (command === "capture-selection") void captureInActiveTab();
 });
+
+// ---- "kura" in the address bar ------------------------------------------------------------------------
+
+const search = async (text: string): Promise<Snippet[]> => {
+  const { snippets, prefs } = (await library()).getState();
+  const query = parseQuery(text);
+  return sortSnippets(snippets.filter((s) => s.deletedAt === null && matches(s, query)), prefs.sort, "all").slice(0, 6);
+};
+const xml = (text: string) => text.replace(/[<>&'"]/g, (c) => `&#${c.charCodeAt(0)};`);
+
+chrome.omnibox?.onInputChanged.addListener(async (text, suggest) => {
+  const found = await search(text);
+  // Firefox shows descriptions as they are; Chrome reads them as XML.
+  const clean = chrome.runtime.getURL("").startsWith("moz") ? (t: string) => t : xml;
+  suggest(found.map((s) => ({ content: s.id, description: clean(`${s.title}  ${s.code.trim().split("\n")[0].slice(0, 80)}`) })));
+});
+chrome.omnibox?.onInputEntered.addListener(async (text) => {
+  const lib = await library();
+  const id = lib.getState().snippets.some((s) => s.id === text) ? text : (await search(text))[0]?.id;
+  await openTab(id ? `${LIBRARY_PAGE}#open=${encodeURIComponent(id)}` : LIBRARY_PAGE);
+});
+
+// ---- Events --------------------------------------------------------------------------------------------
+
+chrome.runtime.onMessage.addListener((message: WorkerMessage, sender, answer) => {
+  if (sender.id !== chrome.runtime.id) return false;
+  const reply = (work: Promise<unknown>) => {
+    work.then(answer, (err) => answer({ error: err instanceof Error ? err.message : "That didn't work." }));
+    return true;
+  };
+  switch (message?.kind) {
+    case "kuracode:save": return reply(save(message.draft));
+    case "kuracode:sync": return reply(syncQuietly().then(() => ({})));
+    case "kuracode:sign-in": return reply(signIn().then(() => ({})));
+    default: return false;
+  }
+});
+
+const ALARM = "kuracode_periodic_sync";
+chrome.alarms.create(ALARM, { periodInMinutes: 5 });
+chrome.alarms.onAlarm.addListener((alarm) => {
+  if (alarm.name === ALARM) void syncQuietly();
+});
+
+chrome.runtime.onInstalled.addListener(({ reason }) => {
+  menusSoon();
+  if (reason === "install") void openTab(LIBRARY_PAGE);
+});
+chrome.runtime.onStartup.addListener(menusSoon);
+
+void waitForApproval(); // the browser may have stopped the worker in the middle of one

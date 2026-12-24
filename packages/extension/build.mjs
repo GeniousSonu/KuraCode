@@ -7,7 +7,7 @@
  * (default) or firefox, and --watch for development.
  */
 import { build, context } from "esbuild";
-import { cp, mkdir, rm } from "node:fs/promises";
+import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -24,7 +24,7 @@ if (target !== "chrome" && target !== "firefox" && target !== "edge") {
   console.error(`[kura] unknown target "${target}" (expected chrome|firefox|edge)`);
   process.exit(1);
 }
-const out =
+const out = process.env.KURA_OUT ? path.resolve(process.env.KURA_OUT) :
   target === "firefox"
     ? path.join(root, ".output", "firefox-mv3")
     : target === "edge"
@@ -34,9 +34,9 @@ const out =
 const entries = {
   background: path.join(src, "background", "service-worker.ts"),
   content: path.join(src, "content", "capture.ts"),
-  popup: path.join(src, "popup", "main.ts"),
-  sidepanel: path.join(src, "sidepanel", "main.ts"),
-  options: path.join(src, "options", "main.ts"),
+  // One page for the popup, the side panel and the full tab.
+  app: path.join(src, "app", "main.tsx"),
+  options: path.join(src, "options", "main.tsx"),
 };
 
 const isWatch = process.argv.includes("--watch");
@@ -50,6 +50,16 @@ const options = {
   sourcemap: isWatch ? "inline" : false,
   logLevel: "info",
   legalComments: "none",
+  jsx: "automatic",
+  define: { "process.env.NODE_ENV": '"production"' },
+  // Fonts are copied as they are.
+  external: ["/fonts/*"],
+  // End-to-end tests talk to a server on this machine (packages/test-fixtures/live-stack.mjs).
+  ...(process.env.KURA_TEST_API ? { banner: { js: `globalThis.process={env:${JSON.stringify({ API_BASE_URL: process.env.KURA_TEST_API, APP_BASE_URL: process.env.KURA_TEST_APP })}};` } } : {}),
+  // Minify output for store review while keeping it readable
+  minifySyntax: true,
+  minifyWhitespace: !isWatch,
+  minifyIdentifiers: false,
 };
 
 const brandGenerated = path.join(root, "..", "..", "brand", "generated");
@@ -74,7 +84,10 @@ async function copyStatic() {
       : target === "edge"
       ? path.join(root, "manifest.edge.json")
       : path.join(root, "manifest.json");
-  await cp(manifestSrc, path.join(out, "manifest.json"), { force: true });
+  const manifest = JSON.parse(await readFile(manifestSrc, "utf8"));
+  // Firefox opens only encrypted sockets from an extension's pages by default, and the test server has no certificate.
+  if (process.env.KURA_TEST_API) manifest.content_security_policy = { extension_pages: "script-src 'self'" };
+  await writeFile(path.join(out, "manifest.json"), JSON.stringify(manifest, null, 2));
   await cp(
     path.join(src, "popup", "index.html"),
     path.join(out, "popup.html"),

@@ -1,53 +1,26 @@
-# Mozilla Firefox Add-ons (AMO) Listing Package (en-US)
+# Firefox Add-ons listing (English)
 
-## Store Details
-- **Add-on Name:** KuraCode — Code Snippet Capture & Collaboration
-- **Add-on Summary (max 250 chars):**
-  Capture, clean, and organize code from any website with source context intact. Strips line numbers and shell prompts, keeping clean code locally.
-- **Gecko ID:** `kuracode@sahinur.islam`
-- **Minimum Firefox Version:** `115.0`
-- **License:** MIT License
-- **Categories:** Developer Tools, Web Development
-- **Tags:** code, developer, snippets, syntax, programming
-- **Support Contact URL:** https://app.genioussonu.me/support
-- **Support Email:** info@wefik.in
-- **Privacy Policy URL:** https://app.genioussonu.me/privacy
+Description and permissions are the same as in [the Chrome listing](../../chrome/en/listing.md). Upload `kuracode-firefox-<version>.zip` and, as source code, `kuracode-source-<version>.zip`.
 
----
+| Field | Value |
+| :--- | :--- |
+| Name | KuraCode — Snippet Capture & Collaboration (from the manifest) |
+| Summary (250 characters at most) | Save code from any web page and find it again, with its source. Works offline, no account needed. |
+| Add-on ID | `kuracode@sahinur.islam` |
+| License | MIT |
+| Categories | Web Development |
+| Support | https://app.genioussonu.me/support, info@wefik.in |
+| Privacy policy | https://app.genioussonu.me/privacy |
 
-## Detailed Description
-```markdown
-KuraCode is a local-first, zero-friction snippet memory for software engineers and technical writers.
+## Notes to the reviewer
 
-Detect code blocks on any webpage, strip away distracting line numbers and command prompts, and preserve your snippets alongside their original source URL and heading.
+```text
+The source archive has build instructions in SOURCE_BUILD_INSTRUCTIONS.md. The code is bundled with esbuild and not obfuscated. No remote code is loaded.
 
-FEATURES
-• 1-Click Code Capture: Hover over `<pre>` code elements and click "Save".
-• Shortcut Capture: Select text and press Ctrl+Shift+S (Cmd+Shift+S).
-• Intelligent Cleanup: Automatically removes line gutters, `$`, and `PS >` prompts.
-• Provenance Tracking: Records domain, source page URL, and heading context.
-• Local Sandbox Storage: Purely local-first. No tracking, telemetry, or external servers.
-```
+Without an account the add-on sends nothing. Its manifest declares no required data collection. When a person presses "Sign in", it first asks for the optional data permissions (authentication info, personally identifying info, website content) through Firefox's own prompt, and does nothing if they are refused. After that, saved snippets sync with https://api.genioussonu.me.
 
----
-
-## Notes to Reviewer (Reviewer Information)
-```markdown
-Dear Mozilla Add-on Reviewer:
-
-Build and Source Verification:
-- Complete source code and reproducible build instructions are provided in SOURCE_BUILD_INSTRUCTIONS.md inside the attached source archive (kuracode-source-0.9.0.zip).
-- The package is bundled with standard esbuild into IIFE format to comply with WebExtension standards.
-- No obfuscated or encrypted code is present.
-- Zero remote scripts are executed.
-
-Data Collection Declaration:
-- KuraCode works completely offline out of the box and includes zero analytics or tracking. Cloud sync (`api.genioussonu.me`) is strictly opt-in when the user explicitly signs in via device approval.
-- The `alarms` permission drives a 1-minute background sync wakeup only when signed in.
-- The gecko configuration includes data_collection_permissions = { required: ["none"] }.
-
-Testing the Add-on:
-1. Load the built extension via about:debugging -> "Load Temporary Add-on" using manifest.json in packages/extension/.output/firefox-mv3/.
-2. Visit any site with code blocks (e.g. MDN Web Docs).
-3. Hover over a code block, click "Save", and inspect the popup via the toolbar icon.
+To test:
+1. Open a page with code, for example MDN, point at a code block and press Save.
+2. Open the add-on from the toolbar. The snippet is in the list.
+3. Optional: "On this device", then Sign in. It opens https://app.genioussonu.me, where a GitHub or Google account approves this browser.
 ```

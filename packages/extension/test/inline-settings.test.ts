@@ -52,19 +52,19 @@ describe("Inline Settings & Known Host Rules", () => {
 
   describe("isInlineEnabledForHost", () => {
     it("returns false if mode is 'off'", () => {
-      const settings: InlineSettings = { mode: "off", disabledHosts: [] };
+      const settings: InlineSettings = { mode: "off", disabledHosts: [], omitSourcePage: false };
       expect(isInlineEnabledForHost(settings, "claude.ai")).toBe(false);
       expect(isInlineEnabledForHost(settings, "github.com")).toBe(false);
     });
 
     it("returns true for unlisted hosts when mode is 'hover' or 'always'", () => {
-      const settings: InlineSettings = { mode: "hover", disabledHosts: ["blocked.com"] };
+      const settings: InlineSettings = { mode: "hover", disabledHosts: ["blocked.com"], omitSourcePage: false };
       expect(isInlineEnabledForHost(settings, "claude.ai")).toBe(true);
       expect(isInlineEnabledForHost(settings, "github.com")).toBe(true);
     });
 
     it("returns false for disabled hosts and subdomains", () => {
-      const settings: InlineSettings = { mode: "hover", disabledHosts: ["claude.ai"] };
+      const settings: InlineSettings = { mode: "hover", disabledHosts: ["claude.ai"], omitSourcePage: false };
       expect(isInlineEnabledForHost(settings, "claude.ai")).toBe(false);
       expect(isInlineEnabledForHost(settings, "app.claude.ai")).toBe(false);
       expect(isInlineEnabledForHost(settings, "CLAUDE.AI")).toBe(false);

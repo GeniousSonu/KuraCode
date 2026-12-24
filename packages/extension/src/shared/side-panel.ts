@@ -1,10 +1,12 @@
-/**
- * Opens the KuraCode library in the browser side panel (Chrome/Edge, needs the sidePanel permission).
- * Call it from a click handler: chrome.sidePanel.open() only works during a user gesture.
- */
+/** Opens the library beside the page. Browsers only allow this during a click. */
 export async function openSidePanel(): Promise<void> {
-  const win = await chrome.windows.getCurrent();
-  await chrome.sidePanel.open({ windowId: win.id! });
-  // Close the toolbar popup so the side panel takes over; leave popup.html alone when it is open in a tab.
+  // Firefox calls it the sidebar.
+  const sidebar = (globalThis as { browser?: { sidebarAction?: { open(): Promise<void> } } }).browser?.sidebarAction;
+  if (sidebar) await sidebar.open();
+  else await chrome.sidePanel.open({ windowId: (await chrome.windows.getCurrent()).id! });
+  // The popup has done its job. popup.html opened in a tab stays.
   if (chrome.extension.getViews({ type: "popup" }).includes(window)) window.close();
 }
+
+/** The same library with the whole window to itself. */
+export const LIBRARY_PAGE = "sidepanel.html";

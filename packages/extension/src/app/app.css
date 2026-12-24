@@ -1,0 +1,29 @@
+@font-face { font-family: "Inter"; font-weight: 400; font-display: swap; src: url("/fonts/inter-regular.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 500; font-display: swap; src: url("/fonts/inter-medium.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 600; font-display: swap; src: url("/fonts/inter-semibold.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 400; font-display: swap; src: url("/fonts/jetbrains-mono-regular.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 500; font-display: swap; src: url("/fonts/jetbrains-mono-medium.woff2") format("woff2"); }
+
+html { background: #0c0d10; }
+@media (prefers-color-scheme: light) { html { background: #fbfcfb; } }
+html, body, #app { height: 100%; margin: 0; }
+/* The largest a browser popup may be is 800 by 600. */
+html[data-surface="popup"] body { width: 400px; height: 600px; }
+
+.signin { display: grid; gap: 10px; justify-items: start; }
+.kura .signin > .k-btn { min-height: 40px; padding: 0 20px; }
+.kura .signin .signin-code { padding: 8px 16px; border-radius: 10px; background: var(--code); box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--text); font: 600 22px/1.35 var(--mono); letter-spacing: 0.1em; }
+.signin-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Settings page */
+html[data-surface="options"], html[data-surface="options"] body, html[data-surface="options"] #app { height: auto; min-height: 100%; }
+.kura.options { display: block; height: auto; min-height: 100vh; overflow: visible; font-size: 14.5px; }
+.options > main { display: grid; gap: 28px; max-width: 640px; margin: 0 auto; padding: 40px 24px 64px; }
+.options header { display: flex; align-items: center; gap: 12px; }
+.kura.options h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
+.kura.options h2 { font-size: 15px; font-weight: 600; }
+.options section { display: grid; gap: 12px; justify-items: start; padding-top: 24px; border-top: 1px solid var(--line); }
+.options section p { max-width: 60ch; color: var(--text-2); }
+.options section > :is(ul, .k-toggle, .k-notice) { justify-self: stretch; }
+.options li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; }
+.options-row { display: flex; flex-wrap: wrap; gap: 8px; }
