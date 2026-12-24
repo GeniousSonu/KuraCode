@@ -13,7 +13,7 @@
     "dev:chrome": "node build.mjs --target chrome --watch",
     "dev:firefox": "node build.mjs --target firefox --watch",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "npm run build:chrome && npm run build:firefox && vitest run",
     "e2e": "npm run build:chrome && playwright test",
     "e2e:firefox": "node e2e/firefox.mjs",
     "package": "npm run build:chrome"
