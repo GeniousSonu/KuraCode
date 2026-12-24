@@ -6,7 +6,7 @@ You need none of this to work on the code. `pnpm install`, then `pnpm dev:extens
 
 | Service | What for | Guide |
 | :--- | :--- | :--- |
-| Vercel | Hosts the web app, the API and the product site, and holds their settings | [vercel.md](setup/vercel.md) |
+| Vercel | Hosts the site (with the web app) and the API, and holds their settings | [vercel.md](setup/vercel.md) |
 | Supabase | Accounts, database, live updates | [04-supabase.md](setup/04-supabase.md) |
 | GitHub | The repository, its checks and releases, and "Continue with GitHub" | [01-github.md](setup/01-github.md) |
 | Google Cloud | "Continue with Google" | [02-google-cloud.md](setup/02-google-cloud.md) |

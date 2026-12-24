@@ -1,92 +1,25 @@
 ---
-import Page from "../layouts/Page.astro";
-import Icon from "../components/Icon.astro";
+import Base from "../layouts/Base.astro";
+import Brackets from "../components/Brackets.astro";
+import { APP_URL } from "../lib/site.ts";
 ---
-
-<Page
-  title="Page not found · KuraCode"
-  description="The page you requested does not exist on kuracode.wefik.world. Find what you need from the links below."
-  path="/404"
-  heading="Page not found"
-  lead="That URL does not exist. Here are some places to try instead."
-  noindex={true}
->
-
-  <nav class="links-grid" aria-label="Helpful links">
-    <a class="tile" href="/">
-      <Icon name="layers" size={22} aria-hidden="true" />
+<Base title="Page not found · KuraCode" description="There is no page at this address on kuracode.wefik.world. The home page, the download and your library are one click away." path="/404" noindex>
+  <section class="none green">
+    <div class="wrap">
       <div>
-        <strong>Home</strong>
-        <p class="muted">Overview of KuraCode</p>
+        <h1>There’s nothing here</h1>
+        <p>The page may have moved, or the link is incomplete.</p>
+        <div class="acts"><a class="btn btn-ink" href="/">Go to the home page</a><a class="btn btn-line" href={APP_URL}>Open the app</a></div>
       </div>
-    </a>
-
-    <a class="tile" href="/download">
-      <Icon name="download" size={22} aria-hidden="true" />
-      <div>
-        <strong>Download</strong>
-        <p class="muted">Install the extension</p>
-      </div>
-    </a>
-
-    <a class="tile" href="/docs">
-      <Icon name="book" size={22} aria-hidden="true" />
-      <div>
-        <strong>Docs</strong>
-        <p class="muted">How to use KuraCode</p>
-      </div>
-    </a>
-
-    <a class="tile" href="/support">
-      <Icon name="chat" size={22} aria-hidden="true" />
-      <div>
-        <strong>Support</strong>
-        <p class="muted">Get help</p>
-      </div>
-    </a>
-  </nav>
-
-</Page>
+      <Brackets />
+    </div>
+  </section>
+</Base>
 
 <style>
-  .links-grid {
-    display: grid;
-    gap: 1rem;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
-    margin-top: 0.5rem;
-  }
-
-  .tile {
-    display: flex;
-    align-items: flex-start;
-    gap: 1rem;
-    padding: 1.25rem;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    text-decoration: none;
-    transition: border-color 0.15s, background 0.15s;
-  }
-
-  .tile:hover {
-    border-color: var(--line-strong);
-    background: var(--surface-2);
-  }
-
-  .tile svg {
-    color: var(--brand);
-    flex: none;
-    margin-top: 0.1em;
-  }
-
-  .tile strong {
-    display: block;
-    color: var(--text);
-    font-weight: 600;
-    margin-bottom: 0.2rem;
-  }
-
-  .tile .muted {
-    font-size: 0.875rem;
-  }
+  .none { display: grid; align-items: center; min-height: 100svh; padding: 8rem 0 4rem; overflow: clip; }
+  .wrap { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: 3rem; align-items: center; width: 100%; }
+  h1 { max-width: 8ch; font-size: clamp(3rem, 9vw, 8.8rem); font-weight: 840; font-stretch: 121%; letter-spacing: -0.04em; line-height: 0.96; }
+  p { margin-top: 1.4rem; font-size: 1.25rem; }
+  @media (max-width: 900px) { .wrap { grid-template-columns: minmax(0, 1fr); } .wrap > :global(.brackets) { width: 60vw; } }
 </style>

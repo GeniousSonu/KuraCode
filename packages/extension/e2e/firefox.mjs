@@ -20,8 +20,8 @@ const local = `${packages}extension/.e2e/`;
 const build = (cwd, args, env) => execFileSync(process.execPath, args, { cwd: packages + cwd, env: { ...process.env, ...env }, stdio: "pipe" });
 
 build("extension", ["build.mjs", "--target", "firefox"], { KURA_TEST_API: URLS.api, KURA_TEST_APP: URLS.web, KURA_OUT: `${local}firefox` });
-build("web", ["node_modules/vite/bin/vite.js", "build", "--outDir", `${local}web`, "--emptyOutDir"], { VITE_PUBLIC_SUPABASE_URL: URLS.supabase, VITE_PUBLIC_SUPABASE_ANON_KEY: ANON_KEY, VITE_API_BASE_URL: URLS.api });
-const stack = await startLiveStack({ webDist: `${local}web` });
+build("web", ["node_modules/vite/bin/vite.js", "build", "--outDir", `${local}site/app`, "--emptyOutDir"], { VITE_PUBLIC_SUPABASE_URL: URLS.supabase, VITE_PUBLIC_SUPABASE_ANON_KEY: ANON_KEY });
+const stack = await startLiveStack({ site: `${local}site` });
 const running = [
   // Without this flag Firefox lets nobody into an extension's own pages.
   spawn("geckodriver", ["--port", "4445", "--allow-system-access"], { stdio: "ignore" }),
@@ -121,7 +121,7 @@ try {
     await tab(HOME);
     await shows('.k-live[data-state="live"]');
     await tab(URLS.web);
-    await send("POST", "/url", { url: URLS.web });
+    await send("POST", "/url", { url: `${URLS.web}/app` });
     await until("both snippets in the web app", () => run(`return document.querySelectorAll("[data-row]").length === 2;`));
   });
   console.info("Firefox: all good");

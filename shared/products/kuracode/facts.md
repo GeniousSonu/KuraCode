@@ -1,13 +1,13 @@
 # KuraCode Product Facts (shared/products/kuracode/facts.md)
 
 **Product:** KuraCode  
-**Current Shipped Version:** 0.3.4  
+**Current Shipped Version:** 0.10.0  
 **Product Category:** Developer Snippet Workspace & Browser Extension  
 **License:** MIT (Free for personal and commercial development)  
 **Primary Surfaces:**
 1. Browser Extension: Google Chrome (MV3), Microsoft Edge (MV3), Mozilla Firefox (MV3)
-2. Functional Web Application: `https://app.genioussonu.me`
-3. API Gateway: `https://api.genioussonu.me` (with fallback to `app.genioussonu.me`)
+2. Site and Web Application: `https://kuracode.wefik.world` (app at `/app`)
+3. API Gateway: `https://api.genioussonu.me` (also at `https://kuracode.wefik.world/api`)
 
 ---
 
@@ -35,12 +35,12 @@
 
 4. **Authentication & Optional Cloud Sync:**
    - **Grant Type:** RFC 8628 OAuth 2.0 Device Authorization Grant.
-   - **Device Approval:** Initiated from extension -> user confirms 8-character user code at `https://app.genioussonu.me/device`.
+   - **Device Approval:** Initiated from extension -> user confirms 8-character user code at `https://kuracode.wefik.world/device`.
    - **Database:** Supabase PostgreSQL with strict Row-Level Security (RLS) guaranteeing tenant isolation.
-   - **Dual-Host Resilience:** Extension targets `https://api.genioussonu.me` as primary backend with automatic fallback to `https://app.genioussonu.me`.
+   - **API access:** Extensions call `https://kuracode.wefik.world/api` by default (a rewrite forwards to `kuracode-api.vercel.app`). Extensions up to 0.10.0 call `https://api.genioussonu.me` directly; that project stays up.
 
 5. **Privacy & Security Guarantees:**
-   - **Zero Background Clipboard Snooping:** No background listeners or automatic reading of the clipboard. `clipboardRead` is only used when the user explicitly triggers paste.
+   - **Zero Background Clipboard Snooping:** No background listeners or automatic reading of the clipboard. It is read once, when the person presses *Paste*.
    - **Zero Tracking:** No Google Analytics, no Facebook Pixel, no Mixpanel, no Hotjar, and no third-party telemetry.
    - **Secret Protection:** Client bundles are strictly audited before release (`scripts/verify-client-secrets.ts`) to ensure zero private keys or server tokens are shipped.
 
@@ -48,6 +48,8 @@
    - `storage`: Required to save snippets, settings, and workspace data in local browser storage.
    - `contextMenus`: Required to add "Save to KuraCode" to the browser right-click menu.
    - `activeTab`: Required to inspect the active code block, capture source page URL, title, and nearest heading context upon user gesture.
-   - `clipboardRead`: Required to allow explicit paste into the capture window.
-   - `host_permissions` (`https://api.genioussonu.me/*`, `https://app.genioussonu.me/*`): Required for RFC 8628 device-code token exchange and workspace cloud sync.
+   - `clipboardWrite`: Required to copy a snippet when the person presses Copy.
+   - `alarms`: Required to sync the library every five minutes while signed in.
+   - `sidePanel` (Chrome and Edge only): Required to show the library beside the page in a side panel.
+   - `host_permissions` (`<all_urls>`): Required so the content script can find code blocks and show a Save button on any website the person visits.
 

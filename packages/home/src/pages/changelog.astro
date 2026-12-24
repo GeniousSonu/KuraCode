@@ -1,42 +1,35 @@
 ---
-import Page from "../layouts/Page.astro";
-import { renderMarkdown } from "@kuracode/config/markdown";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { renderMarkdown } from "@kuracode/config/markdown";
+import Page from "../layouts/Page.astro";
 
-// Reads docs/WHATS_NEW.md — the user-facing "what's new" document, not the developer CHANGELOG.
-const raw = readFileSync(resolve(process.cwd(), "../../docs/WHATS_NEW.md"), "utf8");
-// Drop the h1 heading line; render the rest
-const source = raw.replace(/^# [^\n]+\n/, "");
-let html = renderMarkdown(source);
-// Strip external hrefs that aren't on the allowlist
-html = html.replace(/ href="https?:\/\/(?!(?:app\.genioussonu\.me|(?:www\.)?wefik\.(?:in|world)))[^"]*"/g, "");
+// docs/WHATS_NEW.md: what people notice. The technical notes are in CHANGELOG.md.
+const versions = readFileSync(resolve(process.cwd(), "../../docs/WHATS_NEW.md"), "utf8").split(/^## /m).slice(1).map((part) => {
+  const [version, date, ...rest] = part.split("\n").filter((line, i) => line.trim() || i > 2);
+  return { version: version.trim(), date: date.trim(), html: renderMarkdown(rest.join("\n")) };
+});
 ---
 <Page
-  title="KuraCode changelog"
-  description="Release history for KuraCode. See what changed in each version, including fixes, security improvements, and new features."
+  title="What's new in KuraCode"
+  description="What changed in each version of KuraCode: new things, fixes and improvements in the extension and the web app, newest first."
   path="/changelog"
-  heading="Changelog"
-  lead="All notable changes to KuraCode, most recent first."
+  heading="What’s new"
+  lead="The parts of each version that you’ll notice."
 >
-  <div class="prose changelog-body" set:html={html} />
+  {versions.map((v) => (
+    <section>
+      <div><h2 id={`v${v.version.replace(/\./g, "-")}`}>{v.version}</h2><p>{v.date}</p></div>
+      <div class="prose" set:html={v.html} />
+    </section>
+  ))}
 </Page>
 
 <style>
-  .changelog-body :global(h2) {
-    font-family: var(--font-mono);
-    color: var(--brand);
-    scroll-margin-top: calc(var(--header-h, 64px) + 24px);
-  }
-  .changelog-body :global(h3) { color: var(--text-2); }
-  .changelog-body :global(.doc-code) {
-    padding: 1rem 1.2rem;
-    border-radius: var(--radius, 8px);
-    background: var(--code-bg, hsl(220 16% 8%));
-    border: 1px solid var(--line);
-    overflow-x: auto;
-    line-height: 1.55;
-    font-size: 0.88rem;
-  }
-  .changelog-body :global(.doc-code code) { background: none; padding: 0; }
+  section { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 9fr); gap: 1.2rem clamp(2rem, 6vw, 6rem); padding: clamp(2rem, 4vw, 3.6rem) 0; border-top: 1px solid var(--line-strong); }
+  section:first-child { padding-top: 0; border-top: 0; }
+  section > div:first-child { position: sticky; top: 6.5rem; align-self: start; }
+  h2 { font-size: clamp(2.8rem, 6vw, 5.4rem); }
+  p { color: var(--text-2); }
+  @media (max-width: 820px) { section { grid-template-columns: minmax(0, 1fr); } section > div:first-child { position: static; } }
 </style>

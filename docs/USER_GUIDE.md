@@ -1,6 +1,6 @@
 # Using KuraCode
 
-KuraCode keeps the code you will need again. It has two parts that share one library design: a browser extension that saves code from any page, and a web app at [app.genioussonu.me](https://app.genioussonu.me). Both work on their own, offline, without an account.
+KuraCode keeps the code you will need again. It has two parts that share one library design: a browser extension that saves code from any page, and a [web app](https://kuracode.wefik.world/app) in the browser. Both work on their own, offline, without an account.
 
 ## Start
 
@@ -103,6 +103,8 @@ Drop files anywhere on the library, or use *Import*. It reads KuraCode exports, 
 | `P` | pin or unpin |
 | `X` | select several |
 | `Delete` | move to trash |
+| `Esc` | clear the search, close what is open |
+| `Ctrl+,` | settings |
 | `Ctrl+Enter` | save while editing |
 | `?` | show this list |
 
@@ -112,6 +114,7 @@ On a Mac, use `⌘` instead of `Ctrl`.
 
 - **No Save button?** Reload pages that were open before you installed or updated the extension. Browsers don't let extensions run on their own pages and stores. Check that the site isn't switched off in Settings.
 - **An empty library after an update?** The new version was loaded from another folder, so your browser treats it as a second extension. The old one still has your snippets, so don't remove it yet. [How to update](/download#update) says how to bring them over.
+- **Your snippets were at app.genioussonu.me?** That was the web app's address before. Open it in the same browser and press *Take everything along*. If you were signed in, signing in here brings everything back as well.
 - **The shortcut does nothing?** Another extension may use the same keys. You can change them in your browser's extension shortcut settings.
 - **Not syncing?** Open *Account and sync*. It says what is going on and has a *Sync now* button.
 - **Anything else:** see [Support](/support).

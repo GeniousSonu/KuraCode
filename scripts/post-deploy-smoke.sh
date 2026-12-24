@@ -52,24 +52,19 @@ check_cors_preflight() {
 
 # 1. DNS Checks
 echo "1. DNS Resolution Gate:"
-check_host_dns "app.genioussonu.me"
+check_host_dns "kuracode.wefik.world"
 check_host_dns "iirewsgozaaznncczqba.supabase.co"
 
 # 2. TLS & Liveness Checks
 echo "2. TLS & Liveness Gate:"
-check_endpoint_tls "https://app.genioussonu.me"
-check_endpoint_tls "https://app.genioussonu.me/device"
+check_endpoint_tls "https://kuracode.wefik.world"
+check_endpoint_tls "https://kuracode.wefik.world/device"
 check_endpoint_tls "https://iirewsgozaaznncczqba.supabase.co/auth/v1/health"
 
 # 3. Active API Server CORS Preflight & Device Code Gate
-API_TARGET="http://localhost:3000"
-if [ -n "${PUBLIC_API_URL:-}" ]; then
-  API_TARGET="$PUBLIC_API_URL"
-elif dig +short api.genioussonu.me | grep -q '^[0-9a-zA-Z]'; then
-  API_TARGET="https://api.genioussonu.me"
-fi
+API_TARGET="${PUBLIC_API_URL:-https://kuracode.wefik.world}"
 
-if curl -s "$API_TARGET/healthz" >/dev/null 2>&1; then
+if curl -fs "$API_TARGET/api/plans" >/dev/null 2>&1; then
   echo "3. Active API Server CORS Preflight Gate ($API_TARGET):"
   check_cors_preflight "$API_TARGET/api/auth/device/code" "moz-extension://76c49c7a-562b-4265-a0f1-4dfecbf81e58"
   check_cors_preflight "$API_TARGET/api/auth/device/code" "chrome-extension://kmbodbaepkmhfeohkbfbkpmnnjfkknmg"

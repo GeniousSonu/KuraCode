@@ -4,7 +4,7 @@ Optional: an email when something is down. In [UptimeRobot](https://dashboard.up
 
 | Address | Works means |
 | :--- | :--- |
-| `https://app.genioussonu.me` | the web app opens |
+| `https://kuracode.wefik.world` | the site opens |
 | `https://api.genioussonu.me/readyz` | the API, its database and sign-in work. It answers 503 when one of them doesn't |
 
-A public status page is there too (*Status pages*). For an address of your own such as `status.genioussonu.me`, add a CNAME record to `stats.uptimerobot.com` at Cloudflare. It isn't set up.
+A public status page is there too (*Status pages*). For an address of your own such as `status.wefik.world`, add a CNAME record to `stats.uptimerobot.com` at Cloudflare. It isn't set up.

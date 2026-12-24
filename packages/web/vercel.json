@@ -1,159 +1,32 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": "vite",
-  "buildCommand": "pnpm run build",
-  "outputDirectory": "dist",
+  "framework": null,
   "installCommand": "pnpm install --frozen-lockfile",
+  "buildCommand": "node old-address/build.mjs",
+  "outputDirectory": "old-address/dist",
   "redirects": [
     {
-      "source": "/downloads/kuracode-:browser(chrome|edge|firefox)-:version(\\d+\\.\\d+\\.\\d+).zip",
-      "destination": "https://github.com/WEFIK-INTERNATIONAL/KuraCode/releases/download/v:version/kuracode-:browser-:version.zip",
-      "permanent": false
-    },
-    {
-      "source": "/login",
-      "destination": "/",
-      "permanent": false
-    },
-    {
-      "source": "/about",
-      "destination": "/docs",
-      "permanent": false
-    },
-    {
-      "source": "/welcome",
-      "destination": "/docs",
-      "permanent": false
-    },
-    {
-      "source": "/docs/:path+",
-      "destination": "/docs",
-      "permanent": false
-    },
-    {
-      "source": "/data",
-      "destination": "/privacy",
-      "permanent": false
-    },
-    {
-      "source": "/update",
-      "destination": "/changelog",
-      "permanent": false
-    },
-    {
-      "source": "/review",
-      "destination": "/docs",
-      "permanent": false
-    },
-    {
-      "source": "/review-notes",
-      "destination": "/docs",
-      "permanent": false
-    }
-  ],
-  "rewrites": [
-    {
-      "source": "/s",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/s/:id",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/join/:code",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/device",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/auth/callback",
-      "destination": "/index.html"
+      "source": "/:path((?!sw\\.js$|favicon\\.ico$|page/).+)",
+      "destination": "https://kuracode.wefik.world/:path*",
+      "permanent": true
     }
   ],
   "headers": [
     {
-      "source": "/release.json",
+      "source": "/(.*)",
       "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "X-Frame-Options", "value": "DENY" },
+        { "key": "Referrer-Policy", "value": "no-referrer" },
         {
-          "key": "Access-Control-Allow-Origin",
-          "value": "https://app.genioussonu.me"
-        },
-        {
-          "key": "Access-Control-Allow-Methods",
-          "value": "GET, OPTIONS"
-        },
-        {
-          "key": "Access-Control-Allow-Headers",
-          "value": "Content-Type"
-        },
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=60, s-maxage=300"
-        }
-      ]
-    },
-    {
-      "source": "/assets/(.*)",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=31536000, immutable"
+          "key": "Content-Security-Policy",
+          "value": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
         }
       ]
     },
     {
       "source": "/sw.js",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "no-cache"
-        }
-      ]
-    },
-    {
-      "source": "/(.*)",
-      "headers": [
-        {
-          "key": "X-Content-Type-Options",
-          "value": "nosniff"
-        },
-        {
-          "key": "X-Frame-Options",
-          "value": "DENY"
-        },
-        {
-          "key": "Referrer-Policy",
-          "value": "strict-origin-when-cross-origin"
-        },
-        {
-          "key": "Permissions-Policy",
-          "value": "camera=(), microphone=(), geolocation=()"
-        },
-        {
-          "key": "Strict-Transport-Security",
-          "value": "max-age=63072000; includeSubDomains; preload"
-        },
-        {
-          "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://api.genioussonu.me https://*.supabase.co wss://*.supabase.co; worker-src 'self'; manifest-src 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'"
-        }
-      ]
-    },
-    {
-      "source": "/s/:id",
-      "headers": [
-        {
-          "key": "X-Robots-Tag",
-          "value": "noindex"
-        },
-        {
-          "key": "Referrer-Policy",
-          "value": "no-referrer"
-        }
-      ]
+      "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
     }
   ]
 }

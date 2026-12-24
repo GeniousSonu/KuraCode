@@ -20,6 +20,7 @@ import {
   type Person, type StoredSnippet, type StoredWorkspace, type SyncPosition,
 } from "./records.ts";
 
+export { receive } from "./carry.ts";
 export { memoryKv, withLock, type KeyValue } from "./kv.ts";
 export { fromLegacy, upgrade, type LegacyLibrary, type Person } from "./records.ts";
 
@@ -50,7 +51,7 @@ export interface EngineOptions {
 export type Engine = Pick<
   LibraryHost,
   | "getState" | "subscribe" | "addSnippets" | "updateSnippet" | "moveSnippets" | "trashSnippets" | "restoreSnippets" | "deleteForever" | "retryUpload"
-  | "createWorkspace" | "renameWorkspace" | "deleteWorkspace" | "restoreWorkspace" | "setActiveWorkspace" | "setPrefs" | "api" | "syncNow" | "signOut"
+  | "createWorkspace" | "renameWorkspace" | "deleteWorkspace" | "restoreWorkspace" | "setActiveWorkspace" | "setPrefs" | "api" | "syncNow" | "signOut" | "eraseAccount"
 > & {
   /** Storage has been read. */
   ready: Promise<void>;
@@ -74,6 +75,8 @@ export function createEngine({ kv, auth, apiBase, live, migrate, storageError }:
   let position: SyncPosition | null = null;
   let active: string | null = null;
   let from: string | null = null;
+  /** Email addresses of the accounts that left something here. Who deleted theirs comes back with another id. */
+  let mails = new Map<string, string>();
   let prefs: Prefs = DEFAULT_PREFS;
   let clientId = "";
 
@@ -102,7 +105,10 @@ export function createEngine({ kv, auth, apiBase, live, migrate, storageError }:
   const at = (kind: "s" | "w" | "t", id: string) => `kura/${who()}/${kind}/${id}`;
   const personalId = () => personalIdOf(who());
   /** Whether something in the signed-out library goes along when `user` signs in: it was made here without an account, or kept from theirs. */
-  const joins = (user: Person, r?: unknown) => [null, user.id].includes((r as { of?: string } | null | undefined)?.of ?? from);
+  const joins = (user: Person, r?: unknown) => {
+    const of = (r as { of?: string } | null | undefined)?.of ?? from;
+    return of === null || of === user.id || (Boolean(user.email) && mails.get(of) === user.email);
+  };
 
   // ---- State for the UI --------------------------------------------------------------------------
   const listeners = new Set<() => void>();
@@ -161,6 +167,7 @@ export function createEngine({ kv, auth, apiBase, live, migrate, storageError }:
     if (key === "kura/prefs") prefs = { ...DEFAULT_PREFS, ...value };
     else if (key === "kura/client") clientId = value ?? "";
     else if (key === "kura/local/from") from = value ?? null;
+    else if (scope === LOCAL && kind === "mail" && value) mails.set(rest.join("/"), value);
     if (scope !== who()) return;
     const id = rest.join("/");
     if (kind === "sync") position = value ?? null;
@@ -184,6 +191,7 @@ export function createEngine({ kv, auth, apiBase, live, migrate, storageError }:
     workspaces = new Map([[personalId(), personalWorkspace(who())]]);
     tombstones = new Map();
     position = active = from = null;
+    mails = new Map();
     lists = null;
     remember(all);
     return all;
@@ -528,11 +536,13 @@ export function createEngine({ kv, auth, apiBase, live, migrate, storageError }:
   }
 
   async function adopt(user: Person): Promise<void> {
+    // The same person under another id: the account was deleted and made anew. What is still here goes along.
+    if (owner && owner.id !== user.id && owner.email && owner.email === user.email) await handOver(true);
     await withLock(`${kv.name}.library`, async () => {
       const all = await read();
       const put: Record<string, unknown> = { "kura/owner": user };
       const local = `kura/${LOCAL}/`;
-      const along = new Map<string, any>(Object.entries(all).filter(([key, value]) => key.startsWith(local) && joins(user, value)).map(([key, value]) => [key.slice(local.length), value]));
+      const along = new Map<string, any>(Object.entries(all).filter(([key, value]) => key.startsWith(local) && !key.startsWith(`${local}mail/`) && joins(user, value)).map(([key, value]) => [key.slice(local.length), value]));
       for (const [key, value] of along) {
         const to = `kura/${user.id}/${key}`;
         const there = all[to] as { updatedAt: number } | undefined;
@@ -543,7 +553,8 @@ export function createEngine({ kv, auth, apiBase, live, migrate, storageError }:
           put[to] = { ...value, of: undefined, ...(!filed && { workspaceId: personalIdOf(user.id) }) };
         } else if (key !== "from") put[to] = value;
       }
-      await store(put, [...along.keys()].map((key) => local + key));
+      const known = [...mails].filter(([id, mail]) => id === user.id || mail === user.email).map(([id]) => `${local}mail/${id}`);
+      await store(put, [...along.keys()].map((key) => local + key).concat(known));
       await read();
     });
     disconnect();
@@ -558,10 +569,26 @@ export function createEngine({ kv, auth, apiBase, live, migrate, storageError }:
     // Give what is still waiting a chance to go up first.
     if (owner && !expired && liveStatus().pending > 0) await Promise.race([sync().catch(() => {}), new Promise((done) => setTimeout(done, 8_000))]);
     if (me && owner?.id !== me.id) return; // another tab was quicker, and the session may be somebody else's by now
+    await leave(keep);
+  }
+
+  /**
+   * Nothing goes up in between or afterwards: what still waits here would bring the account back. So this
+   * holds the lock every sync needs, in all tabs. Other browsers are stopped by the server (`authenticate`).
+   */
+  async function eraseAccount(confirm: string): Promise<{ signInRemoved: boolean }> {
+    return withLock(`${kv.name}.sync`, async () => {
+      const answer = await call("/api/account", { method: "DELETE", body: { confirm } });
+      await leave(true);
+      return answer;
+    });
+  }
+
+  async function leave(keep: boolean): Promise<void> {
     leaving = true;
     try {
       // The session goes first: another tab that saw the library change with the session still there would sign in again.
-      await auth.signOut();
+      await auth!.signOut();
       await handOver(keep);
     } finally {
       leaving = false;
@@ -590,6 +617,7 @@ export function createEngine({ kv, auth, apiBase, live, migrate, storageError }:
           remove.push(key);
         }
       }
+      const others = Object.keys(put).length;
       const home = personalIdOf(LOCAL);
       const stays = new Set([...workspaces.values()].filter((w) => !w.isPersonal && w.role === "owner" && (keep || w.dirty)).map((w) => w.id));
       for (const id of stays) put[`kura/${LOCAL}/w/${id}`] = { ...workspaces.get(id)!, shared: false, memberCount: 1 };
@@ -599,6 +627,7 @@ export function createEngine({ kv, auth, apiBase, live, migrate, storageError }:
         const id = mine ? s.id : newId(); // the original belongs to the team
         put[`kura/${LOCAL}/s/${id}`] = { ...s, id, workspaceId: stays.has(s.workspaceId) ? s.workspaceId : home };
       }
+      if (left.email && Object.keys(put).length > others) put[`kura/${LOCAL}/mail/${left.id}`] = left.email;
       for (const [id, when] of tombstones) put[`kura/${LOCAL}/t/${id}`] = when;
       if (keep && active && stays.has(active)) put[`kura/${LOCAL}/active`] = active;
       await store(put, remove);
@@ -738,6 +767,7 @@ export function createEngine({ kv, auth, apiBase, live, migrate, storageError }:
       await (running && !overtaken() ? running : sync());
     },
     signOut,
+    eraseAccount,
   };
 }
 

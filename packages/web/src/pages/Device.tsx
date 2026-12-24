@@ -94,7 +94,7 @@ export default function Device() {
         <>
           <h1>Connected</h1>
           <p role="status">{client} is signed in and syncing. You can close this tab.</p>
-          <p><a href="/">Open your library here</a></p>
+          <p><a href="/app">Open your library here</a></p>
         </>
       )}
       {step === "denied" && (

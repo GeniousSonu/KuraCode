@@ -19,7 +19,7 @@ for (const vp of VIEWPORTS) {
     await page.setViewportSize(vp);
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await expect(page.getByRole("link", { name: /download/i }).first()).toBeVisible();
+    await expect(page.getByRole("link", { name: "Get the extension" }).first()).toBeVisible();
     await noHorizontalOverflow(page);
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await page.waitForTimeout(400);
@@ -47,28 +47,44 @@ test("keyboard users can skip straight to the content", async ({ page }) => {
 test("the phone menu opens and closes from the keyboard", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/");
-  const toggle = page.getByRole("button", { name: /menu/i });
+  const toggle = page.getByRole("button", { name: "Menu" });
+  const links = page.getByRole("navigation", { name: "Menu" }).getByRole("link");
+  await expect(links.first()).toBeHidden();
   await toggle.focus();
   await page.keyboard.press("Enter");
-  await expect(toggle).toHaveAttribute("aria-expanded", "true");
-  await expect(page.getByRole("navigation", { name: /primary/i }).getByRole("link", { name: /compare/i })).toBeVisible();
+  await expect(links.first()).toBeVisible();
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("navigation", { name: /primary/i }).getByRole("link").first()).toBeFocused();
+  await expect(links.first()).toBeFocused();
   await page.keyboard.press("Escape");
-  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(links.first()).toBeHidden();
+  await expect(toggle).toBeFocused();
+  await toggle.click();
+  await links.filter({ hasText: "How it works" }).click();
+  await expect(links.first()).toBeHidden();
+  await expect(page).toHaveURL(/#how$/);
 });
 
 test("reduced motion turns off smooth scrolling and shows everything", async ({ browser }) => {
   const context = await browser.newContext({ reducedMotion: "reduce" });
   const page = await context.newPage();
   await page.goto("/");
-  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-  await page.waitForTimeout(300);
-  expect(await page.evaluate(() => document.documentElement.classList.contains("lenis"))).toBe(false);
-  const hidden = await page.evaluate(() =>
-    [...document.querySelectorAll<HTMLElement>("[data-reveal]")].filter((el) => getComputedStyle(el).opacity !== "1").length,
-  );
-  expect(hidden).toBe(0);
+  expect(await page.evaluate(() => [...document.documentElement.classList])).toEqual([]);
+  // The finished picture is there without scrolling to it first.
+  const faded = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>("main :is(h1, h2, h3, p, img, li)")].filter((el) => el.checkVisibility() && !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })).map((el) => el.outerHTML.slice(0, 80)));
+  expect(faded).toEqual([]);
+  await context.close();
+});
+
+test("without JavaScript the page still says everything", async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.locator("[data-entry]")).toHaveCount(3);
+  await expect(page.locator("[data-entry]").first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Download for Chrome" })).toHaveAttribute("href", /kuracode-chrome-.+\.zip$/);
+  // Buttons that would do nothing aren't shown.
+  await expect(page.getByRole("button", { name: "Save", exact: true })).toHaveCount(0);
   await context.close();
 });
 
@@ -77,7 +93,7 @@ test("smooth scrolling is on when motion is allowed", async ({ page }) => {
   await expect.poll(() => page.evaluate(() => document.documentElement.classList.contains("lenis"))).toBe(true);
 });
 
-for (const path of PAGES) {
+for (const path of [...PAGES, "/app"]) {
   test(`${path} loads without console errors or third-party requests`, async ({ page }) => {
     const errors: string[] = [];
     const foreign: string[] = [];
@@ -95,7 +111,7 @@ for (const path of PAGES) {
   });
 }
 
-for (const path of ["/", "/download", "/pricing", "/compare", "/privacy", "/docs", "/asset-library"]) {
+for (const path of PAGES) {
   test(`${path} has no serious accessibility problems`, async ({ browser }) => {
     const context = await browser.newContext({ reducedMotion: "reduce" });
     const page = await context.newPage();
@@ -115,6 +131,110 @@ test("the download button serves the real extension zip", async ({ page, request
   const res = await request.get(href!);
   expect(res.status()).toBe(200);
   expect((await res.body()).subarray(0, 2).toString()).toBe("PK");
+});
+
+test("what the visitor saves in the first demo ends up in the library next to it", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/");
+  const demo = page.locator("[data-save-demo]");
+  await expect(demo.getByText("Nothing saved yet.")).toBeVisible();
+  const save = demo.getByRole("button", { name: "Save", exact: true });
+  await expect(save).toHaveCount(3);
+  await save.nth(1).click();
+  await expect(demo.getByText("slug(text)").first()).toBeVisible();
+  await expect(demo.getByRole("status")).toContainText("6 line numbers removed");
+  await demo.getByRole("button", { name: "Copy" }).click();
+  await expect(demo.getByRole("button", { name: "Copied" })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^from functools import lru_cache\n\n@lru_cache/);
+  await save.last().click(); // the password: two are left, this is the second
+  await expect(demo.getByText("Kept on this device")).toBeVisible();
+  await expect(demo.getByText("2 snippets")).toBeVisible();
+});
+
+test("a sample opens in the web app from its link, with the code in it", async ({ page }) => {
+  await page.goto("/");
+  const demo = page.locator("[data-save-demo]");
+  await demo.getByRole("button", { name: "Save", exact: true }).nth(1).click();
+  await demo.getByRole("link", { name: "Open as a link" }).click();
+  await expect(page).toHaveURL(/\/s#/);
+  await expect(page.getByRole("heading", { name: "slug(text)" })).toBeVisible();
+  await expect(page.getByText("lru_cache").first()).toBeVisible();
+});
+
+test("the search demo finds, filters and clears", async ({ page }) => {
+  await page.goto("/");
+  const demo = page.locator("[data-search-demo]");
+  const rows = demo.locator("[data-i]:visible");
+  const all = await rows.count();
+  const search = demo.getByRole("searchbox");
+  await search.fill("lang:sql");
+  await expect(rows).toHaveCount(2);
+  await expect(demo.getByRole("button", { name: /^SQL/ })).toHaveAttribute("aria-pressed", "true");
+  await search.fill("timeout");
+  await expect(demo.locator("mark").first()).toHaveText(/timeout/i);
+  await search.fill("nothing has these words");
+  await expect(rows).toHaveCount(0);
+  await demo.getByRole("button", { name: "Clear the search" }).click();
+  await expect(rows).toHaveCount(all);
+  await expect(search).toBeFocused();
+});
+
+test("in the live demo a change made offline arrives when the laptop is back", async ({ page }) => {
+  await page.goto("/");
+  const demo = page.locator("[data-live-demo]");
+  const [laptop, home] = [demo.locator('[data-side="0"]'), demo.locator('[data-side="1"]')];
+  await laptop.getByRole("button", { name: "Pin" }).click();
+  await expect(home.getByRole("button", { name: "Pinned" })).toBeVisible();
+  const net = demo.getByRole("switch", { name: "Laptop has internet" });
+  await net.click();
+  await laptop.getByRole("textbox").fill("slugify");
+  await expect(laptop.getByText("Offline, saved here")).toBeVisible();
+  await page.waitForTimeout(900);
+  await expect(home.getByRole("textbox")).toHaveValue("slug(text)");
+  await net.click();
+  await expect(home.getByRole("textbox")).toHaveValue("slugify");
+});
+
+test("the switches say what each feature sends", async ({ page }) => {
+  await page.goto("/");
+  const section = page.locator("[data-leaves]");
+  await expect(section.getByText("Off. Sends nothing.")).toHaveCount(4);
+  await section.getByRole("switch", { name: "Link with the code inside" }).click();
+  await expect(section.getByRole("status")).toHaveText("Still nothing leaves your browser.");
+  await section.getByRole("switch", { name: "Sign in" }).click();
+  await expect(section.getByRole("status")).toContainText("Only what is written next to the green switches is sent.");
+});
+
+test("the keys can be pressed, and other keys keep working", async ({ page }) => {
+  await page.goto("/");
+  const board = page.locator("[data-board]");
+  await board.getByRole("button", { name: /Copy a snippet/ }).click();
+  await expect(board.locator("[data-says]")).toHaveText("Copy a snippet");
+  await page.keyboard.press("p");
+  await expect(board.locator("[data-says]")).toHaveText("Pin or unpin a snippet");
+  await page.keyboard.press("Enter");
+  await expect(board.locator("[data-says]")).toHaveText("Open a snippet");
+  await page.keyboard.press("Tab");
+  const pin = board.getByRole("button", { name: /Pin or unpin/ });
+  await expect(pin).toBeFocused();
+  // Somebody who came here with the keyboard presses the key that has the focus.
+  await page.keyboard.press("Enter");
+  await expect(board.locator("[data-says]")).toHaveText("Pin or unpin a snippet");
+  await expect(pin).toHaveAttribute("aria-pressed", "true");
+});
+
+test("the app next door installs for offline use, and pages say so when there is no network", async ({ page, context }) => {
+  await page.goto("/app");
+  await expect(page.getByRole("searchbox").first()).toBeVisible();
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => {}));
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByRole("searchbox").first()).toBeVisible();
+  await page.goto("/pricing");
+  await expect(page.getByRole("heading", { name: /offline/i })).toBeVisible();
+  await context.setOffline(false);
+  await page.goto("/pricing");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Free and Pro/);
 });
 
 test("content below the fold is focusable before it animates in", async ({ page }) => {

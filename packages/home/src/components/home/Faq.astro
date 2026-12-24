@@ -1,36 +1,22 @@
 ---
-import Icon from "../Icon.astro";
 import { FAQ } from "../../data/faq.ts";
 ---
-<section id="faq" class="section faq">
-  <div class="container layout">
-    <div class="section-head">
-      <p class="eyebrow" data-reveal>FAQ</p>
-      <h2 data-reveal>Questions people ask first.</h2>
-      <p class="muted" data-reveal>Something else? See <a href="/support">support</a> or the <a href="/docs">docs</a>.</p>
-    </div>
-    <div class="list" data-stagger>
-      {FAQ.map((item) => (
-        <details>
-          <summary><span>{item.q}</span><Icon name="chevron" size={18} class="chev" /></summary>
-          <p>{item.a}</p>
-        </details>
-      ))}
-    </div>
+<section class="band paper faq" id="faq">
+  <div class="wrap">
+    <h2>Questions</h2>
+    <div>{FAQ.map((f) => <details><summary>{f.q}</summary><p>{f.a}</p></details>)}</div>
   </div>
 </section>
 
 <style>
-  .faq { border-top: 1px solid var(--line); }
-  .layout { display: grid; gap: 2rem; }
-  @media (min-width: 960px) { .layout { grid-template-columns: 0.8fr 1.2fr; gap: 4rem; } .section-head { position: sticky; top: calc(var(--header-h) + 2rem); align-self: start; } }
-  .section-head a { color: var(--brand-light); }
-  .list { border-top: 1px solid var(--line); }
+  .faq { padding-top: 0; }
+  .wrap { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 2rem clamp(2rem, 6vw, 7rem); }
+  h2 { position: sticky; top: 7rem; align-self: start; font-size: clamp(2rem, 3.8vw, 3.6rem); }
   details { border-bottom: 1px solid var(--line); }
-  summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.9rem 0.25rem; font-weight: 600; font-size: 1.02rem; }
-  summary::-webkit-details-marker { display: none; }
-  summary:hover { color: var(--brand-light); }
-  summary :global(.chev) { flex: none; color: var(--text-3); transition: transform 0.25s var(--ease-out); }
-  details[open] summary :global(.chev) { transform: rotate(180deg); color: var(--brand-light); }
-  details p { padding: 0 0.25rem 1.3rem; color: var(--text-2); max-width: 64ch; }
+  summary { position: relative; padding: 1.25rem 3rem 1.25rem 0; font-size: 1.28rem; font-weight: 680; font-stretch: 106%; line-height: 1.3; }
+  summary::before, summary::after { content: ""; position: absolute; right: 0.4rem; top: 50%; width: 19px; height: 2.5px; background: var(--green-deep); transition: rotate 0.35s var(--ease); }
+  summary::after { rotate: 90deg; }
+  [open] summary::after { rotate: 0deg; }
+  details p { max-width: 44rem; margin-bottom: 1.2rem; color: var(--text-2); }
+  @media (max-width: 900px) { .wrap { grid-template-columns: minmax(0, 1fr); } h2 { position: static; } }
 </style>

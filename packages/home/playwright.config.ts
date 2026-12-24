@@ -1,13 +1,14 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// Runs against the built site (`astro preview`), i.e. exactly what ships.
+// Runs against the built site, served by the rules of vercel.json, i.e. exactly what ships.
 export default defineConfig({
   testDir: "./tests/e2e",
   timeout: 45_000,
-  workers: 2,
+  fullyParallel: true,
+  workers: 4,
   retries: process.env.CI ? 1 : 0,
   webServer: {
-    command: "pnpm exec astro preview --port 4321 --ignore-lock",
+    command: "node ../test-fixtures/serve-site.mjs dist 4321",
     url: "http://localhost:4321",
     reuseExistingServer: !process.env.CI,
   },

@@ -1,14 +1,17 @@
 {
   "name": "KuraCode",
   "short_name": "KuraCode",
-  "description": "Save code from any web page with its source, cleaned and searchable.",
-  "start_url": "/",
+  "description": "Keep the code you'll need again. Works offline, no account needed.",
+  "id": "/app",
+  "start_url": "/app",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#0c0d10",
   "theme_color": "#0c0d10",
   "icons": [
     { "src": "/pwa-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "/pwa-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
     { "src": "/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

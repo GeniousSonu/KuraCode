@@ -1,24 +1,27 @@
 /** The addresses of the product, in one place. */
 export const SUPPORT_EMAIL = "info@wefik.in";
+/** Everything KuraCode has: the public pages, the app, shared links and the API. */
+export const SITE_URL = "https://kuracode.wefik.world";
+/** Where the web app was until 0.11. Libraries come over from there (packages/web/old-address). */
+export const OLD_APP_URL = "https://app.genioussonu.me";
 
-/** A setting on the server replaces the default. A browser has no `process`, so it always gets the default. */
+/**
+ * A setting on the server replaces the default. A browser has no `process`, so it always gets the default.
+ * One that still names the old address is left over from before the move and doesn't count.
+ */
 function setting(fallback: string, ...names: string[]): string {
   const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env ?? {};
-  return (names.map((name) => env[name]).find(Boolean) ?? fallback).replace(/\/$/, "");
+  return names.map((name) => env[name]?.replace(/\/$/, "")).find((value) => value && value !== OLD_APP_URL) ?? fallback;
 }
 
 export function getAppUrls() {
-  const app = setting("https://app.genioussonu.me", "APP_BASE_URL", "VITE_APP_BASE_URL", "PUBLIC_APP_URL", "VITE_PUBLIC_APP_URL");
-  /** Where the documents are: on the web app until the product site is online. */
-  const hub = setting("https://app.genioussonu.me", "HUB_BASE_URL", "VITE_HUB_BASE_URL");
-  const site = setting("https://www.genioussonu.me", "SITE_BASE_URL", "VITE_SITE_BASE_URL");
-  const api = setting("https://api.genioussonu.me", "API_BASE_URL", "VITE_API_BASE_URL", "PUBLIC_API_URL");
+  const app = setting(SITE_URL, "APP_BASE_URL", "PUBLIC_APP_URL");
   return {
     appBaseUrl: app,
-    apiBaseUrl: api,
-    homeUrl: `${site}/extensions/kuracode`,
-    supportUrl: `${hub}/support`,
-    changelogUrl: `${hub}/changelog`,
+    /** /api on the site is passed on to the server (packages/home/vercel.json), wherever that runs. */
+    apiBaseUrl: setting(app, "API_BASE_URL"),
+    homeUrl: `${SITE_URL}/`,
+    supportUrl: `${app}/support`,
     joinUrl: (code: string) => `${app}/join/${encodeURIComponent(code)}`,
     shareUrl: (id: string) => `${app}/s/${encodeURIComponent(id)}`,
     deviceApproveUrl: (code?: string) => (code ? `${app}/device?code=${encodeURIComponent(code)}` : `${app}/device`),

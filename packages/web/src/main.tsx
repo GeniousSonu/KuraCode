@@ -16,5 +16,5 @@ addEventListener("vite:preloadError", (event) => {
 createRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>);
 
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
-  addEventListener("load", () => void navigator.serviceWorker.register("/sw.js").catch((err) => console.warn("KuraCode can't open offline in this browser", err)));
+  addEventListener("load", () => void navigator.serviceWorker.register("/app/sw.js", { scope: "/" }).catch((err) => console.warn("KuraCode can't open offline in this browser", err)));
 }

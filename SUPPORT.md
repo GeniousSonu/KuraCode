@@ -2,9 +2,9 @@
 
 ## Look here first
 
-- [Guide](https://app.genioussonu.me/docs): saving, searching, sharing, sync, teams, shortcuts
-- [Permissions](https://app.genioussonu.me/permissions): what the extension may do, and why
-- [What's new](https://app.genioussonu.me/changelog): what changed in each version
+- [Guide](https://kuracode.wefik.world/docs): saving, searching, sharing, sync, teams, shortcuts
+- [Permissions](https://kuracode.wefik.world/permissions): what the extension may do, and why
+- [What's new](https://kuracode.wefik.world/changelog): what changed in each version
 
 ## Write to us
 
@@ -20,4 +20,4 @@ Please don't send passwords, keys or private code.
 
 ## Security problems
 
-Don't report those in public. See [Security](https://app.genioussonu.me/security).
+Don't report those in public. See [Security](https://kuracode.wefik.world/security).

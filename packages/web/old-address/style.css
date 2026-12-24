@@ -1,0 +1,23 @@
+/* The look of the site (packages/home/src/styles/global.css), for this one page. */
+@font-face { font-family: Hubot; src: url("hubot-sans.woff2") format("woff2"); font-weight: 200 900; font-stretch: 75% 125%; font-display: swap; }
+@font-face { font-family: Digits; src: url("kura-digits.woff2") format("woff2"); font-weight: 200 900; font-stretch: 75% 125%; font-display: swap; unicode-range: U+30-39; }
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+body { background: #0be088; color: #05140d; font: 400 1.15rem/1.55 Digits, Hubot, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+main { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: 3rem; align-items: center; min-height: 100vh; max-width: 1600px; margin: auto; padding: 3rem clamp(1.15rem, 4.5vw, 4.5rem); }
+h1 { max-width: 11ch; font-size: clamp(2.7rem, 7.6vw, 7rem); font-weight: 840; font-stretch: 121%; letter-spacing: -0.04em; line-height: 0.97; }
+p { max-width: 36rem; margin-top: 1.1rem; }
+h1 + p { margin-top: 1.8rem; font-size: 1.4rem; }
+a { color: inherit; font-weight: 720; text-underline-offset: 0.2em; }
+.acts { display: flex; flex-wrap: wrap; gap: 0.8rem; margin-top: 2rem; }
+button { min-height: 56px; padding: 0.8rem 1.6rem; border: 0; border-radius: 12px; background: #05140d; color: #fff; font: inherit; font-weight: 670; cursor: pointer; }
+button:hover { background: #fff; color: #05140d; }
+button.line { background: none; color: inherit; box-shadow: inset 0 0 0 1.5px currentColor; }
+button.line:hover { background: #05140d; color: #fff; }
+:focus-visible { outline: 3px solid #05140d; outline-offset: 3px; }
+#say:empty { display: none; }
+#say { font-weight: 620; }
+.small { font-size: 1rem; }
+[data-done] :is(.acts, .small) { display: none; }
+svg { width: 100%; height: auto; overflow: visible; }
+@media (max-width: 800px) { main { grid-template-columns: minmax(0, 1fr); align-content: center; } svg { width: min(56vw, 16rem); } }

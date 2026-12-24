@@ -1,16 +1,16 @@
 # Vercel
 
-Three projects build from this repository. A push to `main` deploys the first two.
+Three projects build from this repository. A push to `main` deploys them.
 
-| Project | Root directory | Address | Node |
-| :--- | :--- | :--- | :--- |
-| `kuracode-web` | `packages/web` | `https://app.genioussonu.me` | 22 |
-| `kuracode-api` | `packages/api` | `https://api.genioussonu.me` | 22 |
-| the product site, to be created | `packages/home` | `https://kuracode.wefik.world` | 24 |
+| Project | Team | Root directory | Address | Node |
+| :--- | :--- | :--- | :--- | :--- |
+| `kuracode` | `wefik-plugin` | `packages/home` | `https://kuracode.wefik.world` | 24 |
+| `kuracode-api` | `kuracodeofficial-3716` | `packages/api` | `https://api.genioussonu.me`, `https://kuracode-api.vercel.app` | 22 |
+| `kuracode-web` | `kuracodeofficial-3716` | `packages/web` | `https://app.genioussonu.me` | 22 |
 
-They belong to the team `kuracodeofficial-3716`. Build commands, redirects and headers are in the `vercel.json` of each package. *Include files outside the root directory* has to be on, because the packages share code.
+Build commands, redirects and headers are in the `vercel.json` of each package. *Include files outside the root directory* has to be on for all three, because the packages share code.
 
-## Settings of `kuracode-web`
+## Settings of `kuracode`
 
 They end up in public files. Never put a secret here.
 
@@ -19,7 +19,6 @@ They end up in public files. Never put a secret here.
 | `VITE_PUBLIC_SUPABASE_URL` | the address of the Supabase project |
 | `VITE_PUBLIC_SUPABASE_ANON_KEY` | its public key |
 | `VITE_PUBLIC_SUPABASE_CUSTOM_DOMAIN` | only with [an address of your own](supabase-custom-domain.md) |
-| `VITE_API_BASE_URL` | only if the API isn't at `https://api.genioussonu.me` |
 
 Without the first two the app works, but nobody can sign in. The build fails if the name of a server secret appears in its files.
 
@@ -35,7 +34,7 @@ These are needed. The rest is optional:
 
 | Name | Value |
 | :--- | :--- |
-| `SUPABASE_SERVICE_ROLE_KEY` | lets "Erase account" remove the sign-in record too |
+| `SUPABASE_SERVICE_ROLE_KEY` | only if *Delete account* can't remove the sign-in record without it |
 | `KURACODE_PRO_MODE` | `early_access` (Pro is free, the default) or `paid` |
 | `PRO_UPGRADE_URL` | where "Upgrade" leads. Without it: an email to support |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | [Upstash](07-upstash-redis.md) |
@@ -47,6 +46,6 @@ A new setting takes effect with the next deployment.
 
 The build applies missing database migrations before the new code goes live. If one fails, the deployment fails and the version before stays online.
 
-## Settings of the product site
+## Settings of `kuracode-web`
 
-None are needed. `PUBLIC_WEB_APP_URL` changes where "Open the web app" leads. `PUBLIC_GTM_ID` or `PUBLIC_GA_ID` would switch on Google's visitor statistics; read `packages/home/README.md` first, because that needs a consent banner and a new privacy text.
+None are needed. The project only holds the page that hands libraries over to the new address (`packages/web/old-address`).

@@ -1,6 +1,6 @@
 /** Account overview, signed-in devices, erasure, and the daily housekeeping. */
 import { query } from "./db.ts";
-import type { AuthUser } from "./device-auth.ts";
+import { endAllSignIns, type AuthUser } from "./device-auth.ts";
 import { getEntitlements, upgradeUrl } from "./entitlements.ts";
 import { HttpError, epochMs, num } from "./http.ts";
 import { pingUsers } from "./realtime.ts";
@@ -37,13 +37,24 @@ export async function deleteAccount(user: AuthUser, body: any): Promise<{ succes
     throw new HttpError(400, "Type your account's email address to confirm.", "confirmation_required");
   }
   const everyoneAffected = await memberIds((await listAccess(user.id)).map((a) => a.id));
+  // First the door, then the house: a browser that is still signed in would fill the account again.
+  await endAllSignIns(user.id);
+  await query("DELETE FROM public.share_codes WHERE created_by = $1", [user.id]); // from versions before 0.10
   await query("SELECT public.erase_account($1)", [user.id]);
   await pingUsers(everyoneAffected, null);
   return { success: true, signInRemoved: await removeSignIn(user.id) };
 }
 
-/** Deletes the sign-in record itself. Needs the service-role key; without it, support does this step. */
+/**
+ * Deletes the sign-in record itself (id, email address, name), with its sessions. On Supabase the API's database
+ * user may do that. If it may not, the service-role key can. Without that too, the app tells the person to write to support.
+ */
 async function removeSignIn(userId: string): Promise<boolean> {
+  try {
+    if ((await query("DELETE FROM auth.users WHERE id::text = $1 RETURNING id", [userId])).length) return true;
+  } catch (err) {
+    console.warn("[KuraCode API] the database didn't let go of a sign-in record:", (err as Error).message);
+  }
   const url = (process.env.SUPABASE_URL || process.env.PUBLIC_SUPABASE_URL || "").replace(/\/$/, "");
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) return false;
@@ -68,7 +79,8 @@ export async function runMaintenance(): Promise<{ ran: boolean; beats: number; l
     await query("DELETE FROM public.device_auth_sessions WHERE expires_at < NOW() - INTERVAL '1 day'");
     await query("DELETE FROM public.shares WHERE coalesce(revoked_at, expires_at) < NOW() - INTERVAL '30 days'");
     await query("DELETE FROM public.invitations WHERE coalesce(revoked_at, expires_at) < NOW() - INTERVAL '30 days'");
-    await query("DELETE FROM public.devices WHERE last_seen_at < NOW() - INTERVAL '60 days'");
+    // Except the notes that an account was deleted (endAllSignIns): a browser may come back after months.
+    await query("DELETE FROM public.devices WHERE last_seen_at < NOW() - INTERVAL '60 days' AND id NOT LIKE 'erased:%'");
     return { ran: true, beats: Number(beat.beat_count), lastRunAt: Number(beat.at) };
   }
   const [last] = await query<any>(`SELECT beat_count, ${epochMs("last_beat_at")} AS at FROM public.keepalive_heartbeat WHERE id = 1`);

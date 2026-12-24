@@ -15,4 +15,6 @@ export default defineConfig({
     }),
   ],
   prefetch: { prefetchAll: false, defaultStrategy: "hover" },
+  // The site shares its address with people's libraries, so it runs no inline scripts (vercel.json says so to browsers).
+  vite: { build: { assetsInlineLimit: 0 } },
 });

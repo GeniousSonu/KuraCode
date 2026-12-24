@@ -1,0 +1,48 @@
+---
+/** Every shortcut, on keys that can be pressed: with the mouse, or for real while the section has the focus. */
+import { SHORTCUTS } from "../../data/shortcuts.ts";
+
+const single = SHORTCUTS.filter((s) => s.where === "library");
+const page = SHORTCUTS.filter((s) => s.where === "page");
+const LABELS: Record<string, string[]> = { "↑ ↓": ["ArrowUp", "ArrowDown"], Enter: ["Enter"], Delete: ["Delete"], Esc: ["Escape"], "Ctrl+,": ["Control+,"] };
+---
+<section class="band mist" id="shortcuts" data-keys>
+  <div class="wrap">
+    <div class="split">
+      <h2>Hands on the keys</h2>
+      <p>Click a key, then press the real ones. Everything in the library works without a mouse.</p>
+    </div>
+    <div class="board" data-board>
+      <p class="says" data-says aria-live="polite">Search your library</p>
+      <ul>
+        {single.map((s, i) => (
+          <li><button type="button" class:list={{ on: i === 0 }} aria-pressed={i === 0 ? "true" : "false"} data-keys-for={(LABELS[s.win] ?? [s.win.toLowerCase()]).join(" ")} data-action={s.action}><kbd data-mac={s.mac}>{s.win}</kbd><span>{s.action}</span></button></li>
+        ))}
+      </ul>
+    </div>
+    <dl>
+      {page.map((s) => <div><dt>{s.action}<span> on any web page</span></dt><dd><kbd>{s.win}</kbd> <span>Mac</span> <kbd>{s.mac}</kbd></dd></div>)}
+      <div><dt>{single.at(-1)!.action}<span> on a Mac</span></dt><dd><kbd>{single.at(-1)!.mac}</kbd></dd></div>
+    </dl>
+  </div>
+</section>
+
+<style>
+  .board { margin-top: clamp(2rem, 4vw, 3.5rem); padding: clamp(1.4rem, 3vw, 2.6rem); border-radius: var(--radius); background: #fff; }
+  .says { min-height: 1.1em; font-size: clamp(1.9rem, 4.6vw, 4.3rem); font-weight: 800; font-stretch: 118%; letter-spacing: -0.03em; line-height: 1.08; }
+  ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.7rem; margin-top: clamp(1.4rem, 3vw, 2.4rem); }
+  button { display: grid; align-content: space-between; gap: 1.1rem; width: 100%; min-height: 8rem; padding: 0.9rem 1rem; border: 0; border-radius: 12px; background: var(--mist); box-shadow: inset 0 -5px 0 #bfe3d1; text-align: left; line-height: 1.25; transition: background 0.15s, box-shadow 0.12s, translate 0.12s; }
+  button kbd { justify-self: start; min-width: 0; padding: 0; background: none; box-shadow: none; font-size: 1.5rem; font-weight: 500; line-height: 1.2; }
+  button span { font-size: 0.95rem; }
+  button:hover { background: #cdeedd; }
+  button.on { background: var(--green); box-shadow: inset 0 -5px 0 #08b56c; }
+  button:is(:active, .down) { box-shadow: inset 0 -1px 0 #08b56c; translate: 0 3px; }
+  @media (max-width: 900px) { ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  dl { display: grid; margin-top: 1.4rem; }
+  dl div { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.4rem 1.5rem; padding: 0.9rem 0; border-bottom: 1px solid var(--line); }
+  dt { font-weight: 640; }
+  dt span { color: var(--text-2); font-weight: 400; }
+  dd { display: flex; flex-wrap: wrap; align-items: center; gap: 0.55rem; }
+  dd kbd { background: #fff; font-size: 0.95rem; }
+  dd span { color: var(--text-2); }
+</style>

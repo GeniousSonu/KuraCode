@@ -1,11 +1,11 @@
 # Releasing
 
-The web app and the API go live with every push to `main`. This page is about the extension: people install it as a file, so it has versions.
+The site (with the web app) and the API go live with every push to `main`. This page is about the extension: people install it as a file, so it has versions.
 
 ## Steps
 
 1. Write down what changed: technical notes under `## [Unreleased]` in `CHANGELOG.md`, and what people will notice in `docs/WHATS_NEW.md`. The second text becomes the release page on GitHub and the "What's new" page.
-2. Run `pnpm bump minor` (or `patch`, `major`, or a version like `1.2.3`). It sets the version everywhere, dates the changelog, rebuilds what carries the version, and writes the checksums of the new files for the download pages.
+2. Run `pnpm bump minor` (or `patch`, `major`, or a version like `1.2.3`). It sets the version everywhere, dates the changelog, rebuilds what carries the version, and writes the checksums of the new files into `packages/home/src/data/SHA256SUMS.txt` for the download pages.
 3. Commit, tag, and push the tag first:
 
    ```bash
@@ -27,7 +27,7 @@ The web app and the API go live with every push to `main`. This page is about th
    git push origin main
    ```
 
-   Now the web app, the API and the download pages show the new version. Pushing `main` first would offer a download that doesn't exist yet.
+   Now the site, the API and the download pages show the new version. Pushing `main` first would offer a download that doesn't exist yet.
 
 If step 4 fails before the release appears, nothing was published. Fix it, run `pnpm bump 0.10.0` again so the checksums match, and commit. Then remove the tag on GitHub and here (`git push origin :v0.10.0`, `git tag -d v0.10.0`) and repeat from the tag.
 

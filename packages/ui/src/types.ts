@@ -160,6 +160,8 @@ export interface LibraryHost {
   SignIn: ComponentType<{ onDone: () => void }> | null;
   /** Keeps a copy of the library on this device, or only what the server doesn't have. */
   signOut(keep: boolean): Promise<void>;
+  /** Deletes the account and everything stored in it, then keeps a copy on this device. `confirm` is its email address. */
+  eraseAccount(confirm: string): Promise<{ signInRemoved: boolean }>;
 
   // Platform
   copyText(text: string): Promise<void>;

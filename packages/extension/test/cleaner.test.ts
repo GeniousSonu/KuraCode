@@ -11,6 +11,18 @@ describe('stripLineNumbers (CLEAN-1)', () => {
     expect(stripLineNumbers(input)).toBe('function foo() {\nreturn 1;\n}\n');
   });
 
+  it('strips them when some of the numbered lines are empty', () => {
+    const code = ['import time', '', 'def wait(s):', '    time.sleep(s)', '', '', 'wait(1)', '', 'print("a")', '', '', 'print("b")'];
+    for (const gutter of ['  ', ': ']) expect(stripLineNumbers(code.map((line, i) => `${i + 1}${gutter}${line}`).join('\n'))).toBe(code.join('\n'));
+    // Pages often drop the spaces after a number that stands alone.
+    expect(stripLineNumbers(code.map((line, i) => `${i + 1}  ${line}`.trimEnd()).join('\n'))).toBe(code.join('\n'));
+  });
+
+  it('leaves a plain column of numbers alone', () => {
+    expect(stripLineNumbers('1\n2\n3\n4\n5')).toBe('1\n2\n3\n4\n5');
+    expect(stripLineNumbers('10\n11\n12\n13 total')).toBe('10\n11\n12\n13 total');
+  });
+
   it('leaves code untouched when most lines have no gutters', () => {
     const input = 'const x = 1;\nreturn x;\n';
     expect(stripLineNumbers(input)).toBe(input);

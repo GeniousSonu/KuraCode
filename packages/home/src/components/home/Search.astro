@@ -1,0 +1,74 @@
+---
+/** A small library, searched by the product's own search (packages/ui/src/search.ts, in scripts/home.ts). */
+import { LIBRARY } from "../../data/library.ts";
+import { languageOf, paint } from "../../data/samples.ts";
+
+const counts = new Map<string, number>();
+for (const s of LIBRARY) counts.set(s.language, (counts.get(s.language) ?? 0) + 1);
+const languages = [...counts].sort(([a, m], [b, n]) => n - m || a.localeCompare(b));
+---
+<section class="band mist" id="search" data-search-demo>
+  <div class="wrap">
+    <div class="split">
+      <h2>Find it by any word</h2>
+      <p>Title, code, tag or site. <b>lang:sql</b> and <b>tag:deploy</b> narrow it down. This is the search from the app, on {LIBRARY.length} samples.</p>
+    </div>
+    <div class="tools" data-tools hidden>
+      <label class="box"><span class="sr">Search the samples</span><input type="search" placeholder="Try timeout, git or lang:sql" autocomplete="off" autocapitalize="off" spellcheck="false" data-input /></label>
+      <div class="chips" role="group" aria-label="Filter by language">
+        {languages.map(([id, n]) => <button type="button" aria-pressed="false" data-lang={id}>{languageOf(id).name} <b>{n}</b></button>)}
+      </div>
+    </div>
+    <ul class="list" data-list>
+      {LIBRARY.map((s, i) => (
+        <li data-i={i}>
+          <details>
+            <summary>
+              <span class="name" data-name>{s.title}</span>
+              <span class="lang"><i style={`background:${languageOf(s.language).dot}`}></i>{languageOf(s.language).name}</span>
+              <code class="hit" data-hit></code>
+              <span class="site">{s.site}</span>
+            </summary>
+            <div class="code">
+              <pre tabindex="0" aria-label={`${s.title}, code`}><code set:html={paint(s.code, s.language).join("\n")} /></pre>
+              <button type="button" data-copy={s.code}>Copy</button>
+            </div>
+          </details>
+        </li>
+      ))}
+    </ul>
+    <p class="empty" data-empty hidden>No sample has all of these words. <button type="button" data-clear>Clear the search</button></p>
+    <p class="sr" role="status" data-say></p>
+    <script type="application/json" id="library-samples" set:html={JSON.stringify(LIBRARY).replace(/</g, "\\u003c")} />
+  </div>
+</section>
+
+<style>
+  .tools { display: grid; gap: 1rem; margin-top: clamp(2rem, 4vw, 3.5rem); }
+  .box input { width: 100%; min-height: 66px; padding: 0.8rem 1.35rem; border: 0; border-radius: 12px; background: #fff; font-size: 1.2rem; }
+  .box input::placeholder { color: #52695e; }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .chips button { min-height: 44px; padding: 0.45rem 0.95rem; border: 0; border-radius: 10px; background: var(--surface-2); font-weight: 570; transition: background 0.2s, color 0.2s; }
+  .chips b { margin-left: 0.15em; font-weight: 500; opacity: 0.75; }
+  .chips button:hover { background: #b7e4cc; }
+  .chips button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  .list { columns: 2; column-gap: clamp(1.5rem, 4vw, 4rem); margin-top: 1.8rem; }
+  .list li { break-inside: avoid; border-bottom: 1px solid var(--line); }
+  summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.1rem 1rem; align-items: baseline; padding: 0.95rem 0; transition: padding 0.35s var(--ease); }
+  summary:hover { padding-left: 0.6rem; }
+  .name { font-weight: 660; }
+  .lang { display: inline-flex; align-items: center; gap: 0.45rem; color: var(--text-2); font-size: 0.95rem; }
+  .lang i { width: 9px; height: 9px; border-radius: 50%; }
+  .hit { overflow: hidden; color: var(--text-2); font-size: 0.86rem; text-overflow: ellipsis; white-space: nowrap; }
+  .site { color: var(--text-3); font-size: 0.95rem; }
+  .hit:empty { display: none; }
+  .hit:empty + .site { grid-column: 1; }
+  .list :global(mark) { border-radius: 3px; background: var(--green); color: var(--ink); }
+  .code { position: relative; margin-bottom: 1.2rem; border-radius: 12px; overflow: hidden; }
+  .code pre { padding: 1.1rem 1.2rem 3.4rem; font-size: 0.86rem; line-height: 1.7; overflow-x: auto; tab-size: 2; }
+  .code button { position: absolute; right: 0.7rem; bottom: 0.7rem; min-height: 40px; padding: 0.3rem 1rem; border: 0; border-radius: 9px; background: var(--ink-3); color: var(--green); font-weight: 640; }
+  .code button:hover { background: var(--green); color: var(--ink); }
+  .empty { padding: 1.6rem 0; }
+  .empty button { padding: 0.4rem 0; border: 0; background: none; font-weight: 650; text-decoration: underline; text-underline-offset: 0.2em; }
+  @media (max-width: 900px) { .list { columns: 1; } }
+</style>

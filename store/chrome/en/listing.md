@@ -6,10 +6,8 @@
 | Summary (132 characters at most) | Save code from any web page and find it again, with its source. Works offline, no account needed. |
 | Category | Developer Tools |
 | Language | English |
-| Support | https://app.genioussonu.me/support, info@wefik.in |
-| Privacy policy | https://app.genioussonu.me/privacy |
-
-Once the product site is online, use its addresses: https://kuracode.wefik.world/support and /privacy.
+| Support | https://kuracode.wefik.world/support, info@wefik.in |
+| Privacy policy | https://kuracode.wefik.world/privacy |
 
 ## Description
 

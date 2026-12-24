@@ -42,7 +42,7 @@
 ### Decision: Google Cloud Console OAuth 2.0 Web Client
 - **Client Configuration:** Google Cloud Console OAuth 2.0 Web Client Credentials.
 - **Scopes:** `openid`, `email`, `profile` strictly.
-- **Redirect URIs:**
+- **Redirect URIs** (as of November 2026; today's are in [setup/02-google-cloud.md](setup/02-google-cloud.md)):
   - Supabase Auth Bridge: `https://iirewsgozaaznncczqba.supabase.co/auth/v1/callback`
   - Web App Custom Domain: `https://app.genioussonu.me/auth/callback`
   - Web App Vercel Production: `https://kuracode-web.vercel.app/auth/callback`
@@ -81,6 +81,9 @@
 - **Honesty Note:** Removing public repository links is a brand hygiene and distribution choice, not an access control or security boundary. Real security relies on Row-Level Security (RLS) on 100% of database tables, strict environment token separation, zero server secrets in client bundles, and distributed rate limiting. Extension JavaScript remains inspectable by end-users after installation.
 
 ### Decision: Unified `app.genioussonu.me` Routing Map
+
+*Replaced on 2026-12-24: [agent/DECISIONS.md](agent/DECISIONS.md) #36.*
+
 Reconciles the owner's domain plan for extensions and plugin download marketplace without fragmenting hostnames or breaking existing OAuth redirect URIs:
 - `genioussonu.me` / `www.genioussonu.me`: Unchanged. Root marketing and `/extensions/kuracode` project landing page.
 - `app.genioussonu.me`: Unified KuraCode Web App & Distribution Hub (Vercel Project `kuracode-web`):
@@ -103,6 +106,8 @@ Reconciles the owner's domain plan for extensions and plugin download marketplac
 ---
 
 ### Decision: Single Consolidated Domain Topology on `app.genioussonu.me`
+
+*Replaced on 2026-12-24: [agent/DECISIONS.md](agent/DECISIONS.md) #36.*
 
 - **Date**: 2026-11-08
 - **Context**: The owner explicitly consolidated all services onto `app.genioussonu.me` to avoid multi-domain sprawl, operational friction, and DNS confusion ("only app.genioussonu.me is enough. now kuracode one no need, make everything on app one").
@@ -275,6 +280,8 @@ Reconciles the owner's domain plan for extensions and plugin download marketplac
 ---
 
 ### Decision D-026: Product Homepage on kuracode.wefik.world & Wefik Contact
+
+*Since 2026-12-24 the web app is there too: [agent/DECISIONS.md](agent/DECISIONS.md) #36.*
 
 - **Date**: 2026-12-16
 - **Context**: KuraCode is a Wefik product. Its public pages move off app.genioussonu.me (to be retired) onto a standalone homepage at kuracode.wefik.world (`packages/home`, static Astro).

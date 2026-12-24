@@ -5,8 +5,8 @@
  * 1. Dimension test: every generated PNG matches its declared size (read the
  *    IHDR header — no trusting of filenames).
  * 2. SVGs are well-formed, have a viewBox, and contain no scripts/external refs.
- * 3. Asset test: every icon path referenced by the extension manifest and the
- *    web index.html exists in the built output (if built), at the right size.
+ * 3. Asset test: every icon the extension's manifest and the app's index.html name
+ *    exists (the app's belong to the site around it, packages/home/public).
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -115,20 +115,10 @@ checkManifest(
   path.join(ROOT, "packages", "extension", ".output", "chrome-mv3", "manifest.json"),
 );
 
-const webIndex = path.join(ROOT, "packages", "web", "dist", "index.html");
-if (fs.existsSync(webIndex)) {
-  const html = fs.readFileSync(webIndex, "utf8");
-  const hrefs = [
-    ...html.matchAll(
-      /(?:href|content)="([^"]+\.(?:ico|png|svg|webmanifest))"/g,
-    ),
-  ].map((m) => m[1]);
-  const webDist = path.dirname(webIndex);
-  for (const ref of hrefs) {
-    // Social pictures are referenced by their full address on the app's host.
-    if (!fs.existsSync(path.join(webDist, new URL(ref, "https://app.genioussonu.me").pathname)))
-      fail(`web ref not in build: ${ref}`);
-  }
+const site = path.join(ROOT, "packages", "home", "public");
+for (const [, ref] of fs.readFileSync(path.join(ROOT, "packages", "web", "index.html"), "utf8").matchAll(/(?:href|content)="([^"]+\.(?:ico|png|svg|webmanifest))"/g)) {
+  // Social pictures are named with their full address.
+  if (!fs.existsSync(path.join(site, new URL(ref, "https://kuracode.wefik.world").pathname))) fail(`the app names a file the site doesn't have: ${ref}`);
 }
 
 if (failures) {

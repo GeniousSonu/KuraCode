@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { LANGUAGES, highlight, highlightLines, languageName, normalizeLanguage, type TokenKind } from "../src/highlight.ts";
+import { computed } from "./computed.ts";
 
 const kindOf = (code: string, lang: string, text: string): TokenKind | undefined =>
   highlight(code, lang).find((t) => t.text.trim() === text)?.kind;
@@ -42,9 +43,7 @@ describe("highlight", () => {
     const slow: string[] = [];
     for (const lang of LANGUAGES) {
       for (const unit of units) {
-        const start = performance.now();
-        highlight(unit.repeat(Math.floor(48_000 / unit.length)), lang);
-        if (performance.now() - start > 400) slow.push(`${lang} ${JSON.stringify(unit)}`);
+        if (computed(() => highlight(unit.repeat(Math.floor(48_000 / unit.length)), lang)) > 400) slow.push(`${lang} ${JSON.stringify(unit)}`);
       }
     }
     expect(slow).toEqual([]);

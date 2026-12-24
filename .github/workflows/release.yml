@@ -79,11 +79,11 @@ jobs:
           node --experimental-strip-types scripts/verify-release-contents.ts
           node --experimental-strip-types scripts/version-integrity.ts
 
-      - name: The download pages show the checksums of these files
+      - name: The download page shows the checksums of these files
         if: startsWith(github.ref, 'refs/tags/v')
         working-directory: release
         run: |
-          sha256sum --check ../packages/web/public/downloads/SHA256SUMS.txt || {
+          sha256sum --check ../packages/home/src/data/SHA256SUMS.txt || {
             echo "::error::The code changed after pnpm bump. Run it again with this version, commit, and move the tag."
             exit 1
           }
@@ -93,7 +93,7 @@ jobs:
           VERSION=$(node -p "require('./package.json').version")
           # A link like /pricing means our site. On GitHub's page it would open GitHub's own.
           awk -v heading="## ${VERSION%.0}" '$0 == heading { on = 1; next } /^## / { on = 0 } on' docs/WHATS_NEW.md |
-            sed 's|](/|](https://app.genioussonu.me/|g' | tee release-notes.md
+            sed 's|](/|](https://kuracode.wefik.world/|g' | tee release-notes.md
 
       - name: Extract Version & Prerelease Metadata
         id: pkg

@@ -136,7 +136,7 @@ describe("IPC Channels Allowlist and Registration", () => {
     expect(shell.openExternal).not.toHaveBeenCalled();
 
     // Https should be opened safely
-    await openHandler({}, "https://app.genioussonu.me/pricing");
-    expect(shell.openExternal).toHaveBeenCalledWith("https://app.genioussonu.me/pricing");
+    await openHandler({}, "https://kuracode.wefik.world/pricing");
+    expect(shell.openExternal).toHaveBeenCalledWith("https://kuracode.wefik.world/pricing");
   });
 });

@@ -1,0 +1,15 @@
+---
+/** The two brackets inside the KuraCode mark, drawn large. What stands between them changes; the logo itself is never redrawn. */
+interface Props { class?: string }
+const { class: className } = Astro.props;
+---
+<svg class:list={["brackets", className]} viewBox="-430 -350 860 700" fill="none" aria-hidden="true">
+  <path class="b-left" d="M-100 -310 L-400 0 L-100 310" />
+  <path class="b-right" d="M100 -310 L400 0 L100 310" />
+  <slot />
+</svg>
+
+<style is:global>
+  .brackets { display: block; overflow: visible; }
+  .brackets :is(.b-left, .b-right) { stroke: #fff; stroke-width: 92; stroke-miterlimit: 8; }
+</style>

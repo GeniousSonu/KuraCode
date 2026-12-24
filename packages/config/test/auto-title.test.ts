@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import { titleFromCode } from "../src/auto-title.ts";
+import { computed } from "./computed.ts";
 
 it.each<[language: string, code: string, title: string]>([
   ["typescript", "export function debounce(fn: Fn, ms: number) {\n  let t: number;\n}", "debounce(fn, ms)"],
@@ -42,9 +43,7 @@ it("keeps long titles to one readable line, quickly", () => {
   expect(titleFromCode("word ".repeat(60), "plaintext")).toMatch(/^(?:word )+word…$/);
   for (const text of ["(".repeat(20_000), "a ".repeat(10_000), "function a(".repeat(2_000), "const x = (".repeat(2_000), "int a ".repeat(3_300), "- a: ".repeat(4_000), "x{".repeat(10_000), "\n ".repeat(10_000)]) {
     for (const language of ["typescript", "java", "yaml", "css", "sql", "json"]) {
-      const start = performance.now();
-      titleFromCode(text, language);
-      expect(performance.now() - start, `${language} ${text.slice(0, 12)}`).toBeLessThan(300);
+      expect(computed(() => titleFromCode(text, language)), `${language} ${text.slice(0, 12)}`).toBeLessThan(300);
     }
   }
 });

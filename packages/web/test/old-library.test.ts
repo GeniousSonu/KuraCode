@@ -8,7 +8,7 @@ beforeEach(() => {
   vi.stubGlobal("localStorage", { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v), removeItem: (k: string) => store.delete(k) });
 });
 const move = async () => {
-  const { moveOldLibrary } = await import("../src/host");
+  const { moveOldLibrary } = await import("../old-address/library");
   const kv = memoryKv();
   await moveOldLibrary(kv);
   return kv.all();

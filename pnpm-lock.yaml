@@ -365,6 +365,9 @@ importers:
       '@astrojs/sitemap':
         specifier: ^3.7.8
         version: 3.7.8
+      '@fontsource-variable/hubot-sans':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@fontsource/inter':
         specifier: ^5.3.2
         version: 5.3.2
@@ -374,6 +377,9 @@ importers:
       '@kuracode/config':
         specifier: workspace:*
         version: link:../config
+      '@kuracode/ui':
+        specifier: workspace:*
+        version: link:../ui
       astro:
         specifier: 7.5.2
         version: 7.5.2(@types/node@26.6.12)(@typescript-eslint/types@8.76.0)(@upstash/redis@1.41.1)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
@@ -1085,6 +1091,9 @@ packages:
   '@fluent/syntax@0.19.0':
     resolution: {integrity: sha512-5D2qVpZrgpjtqU4eNOcWGp1gnUCgjfM+vKGE2y03kKN6z5EBhtx0qdRFbg8QuNNj8wXNoX93KJoYb+NqoxswmQ==}
     engines: {node: '>=14.0.0', npm: '>=7.0.0'}
+
+  '@fontsource-variable/hubot-sans@5.3.1':
+    resolution: {integrity: sha512-YXrUUXankdrS6Ggq5TbBtOGALIBrScgJEEnTQ8IvSjJytpkhucO3AGzYg2nax/1UKaVYDtOmCGT6Ub8DaqN3Yg==}
 
   '@fontsource/inter@5.3.2':
     resolution: {integrity: sha512-I+pXQo1WKffhFiryhbijhnUhoTYAy5WXaAXrRWe7VzMFEKUyQEnSrbNB3IogsYpw1rD0RUNm5SzrV5CCuBMQ7w==}
@@ -5555,6 +5564,8 @@ snapshots:
       levn: 0.4.1
 
   '@fluent/syntax@0.19.0': {}
+
+  '@fontsource-variable/hubot-sans@5.3.1': {}
 
   '@fontsource/inter@5.3.2': {}
 

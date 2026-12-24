@@ -1,19 +1,19 @@
 #!/usr/bin/env node
 /**
  * Puts the current release's extension zips in public/downloads/ so the site serves them itself.
- * Every file must match the SHA-256 committed in packages/web/public/downloads/SHA256SUMS.txt,
+ * Every file must match the SHA-256 committed in src/data/SHA256SUMS.txt (written by pnpm bump),
  * or the build fails. Sources, in order: an already-verified copy, a local `pnpm package` output,
  * then the tagged GitHub release (fetched at build time; never linked from a page).
  */
 import { createHash } from "node:crypto";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "../../..");
 const out = join(here, "../public/downloads");
-const sumsFile = join(root, "packages/web/public/downloads/SHA256SUMS.txt");
+const sumsFile = join(here, "../src/data/SHA256SUMS.txt");
 const { version } = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
 const files = ["chrome", "edge", "firefox"].map((b) => `kuracode-${b}-${version}.zip`);
 const sumLines = readFileSync(sumsFile, "utf8").trim().split("\n").map((l) => l.trim().split(/\s+/));
@@ -38,12 +38,14 @@ export async function fetchRelease(name, ver = version) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   mkdirSync(out, { recursive: true });
+  // Older versions come from their release on GitHub (vercel.json).
+  for (const old of readdirSync(out)) if (!files.includes(old)) rmSync(join(out, old));
   for (const name of files) {
     if (!sums[name]) throw new Error(`${name} has no entry in ${sumsFile}; run the release packaging first.`);
     const dest = join(out, name);
     if (verified(dest, name)) continue;
-    const local = [join(root, "release", name), join(root, "packages/web/public/downloads", name)].find((p) => verified(p, name));
-    if (local) {
+    const local = join(root, "release", name);
+    if (verified(local, name)) {
       copyFileSync(local, dest);
     } else {
       const buf = await fetchRelease(name);

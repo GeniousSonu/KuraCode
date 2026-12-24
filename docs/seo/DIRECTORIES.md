@@ -11,7 +11,7 @@
 | :--- | :--- | :--- | :--- | :--- |
 | **Microsoft Edge Add-ons** | `KuraCode — Code Snippet Capture & Collaboration` | Developer tools | In Review (Submission 0RDCKDW32D90) | `https://microsoftedge.microsoft.com/addons/detail/kuracode/0RDCKDW32D90` |
 | **Mozilla Firefox Add-ons (AMO)** | `KuraCode — Code Snippet Capture & Collaboration` | Developer Tools | Submitted (`kuracode@sahinur.islam`) | `https://addons.mozilla.org/firefox/addon/kuracode/` |
-| **Chrome Web Store** | `KuraCode — Code Snippet Capture & Collaboration` | Developer Tools | Packaged (v0.4.0) | Pending owner upload |
+| **Chrome Web Store** | `KuraCode — Code Snippet Capture & Collaboration` | Developer Tools | Packaged | Pending owner upload |
 
 ---
 
@@ -19,7 +19,7 @@
 
 ### 1. AlternativeTo
 - **Name:** KuraCode
-- **Website URL:** `https://app.genioussonu.me`
+- **Website URL:** `https://kuracode.wefik.world`
 - **Short Description:** Offline-first code snippet manager that saves code from any website with source URL and heading context intact.
 - **License:** Free / Open Source (MIT)
 - **Tags:** code-snippets, developer-tools, browser-extension, productivity, local-first
@@ -29,7 +29,7 @@
 ### 2. SaaSHub
 - **Product Name:** KuraCode
 - **Category:** Developer Tools > Code Snippet Managers
-- **Website:** `https://app.genioussonu.me`
+- **Website:** `https://kuracode.wefik.world`
 - **Summary:** Capture code blocks from documentation and developer sites with automatic syntax cleaning and provenance tracking.
 - **Pricing:** Free core features with optional cloud synchronization.
 - **Submission Status:** Ready for owner submission.

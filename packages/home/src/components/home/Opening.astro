@@ -1,0 +1,96 @@
+---
+/** The offer, then the diamond between the brackets opens into the real library. */
+import { Image } from "astro:assets";
+import Brackets from "../Brackets.astro";
+import library from "../../assets/product/library.webp";
+import phone from "../../assets/product/phone.webp";
+import { APP_URL, PRODUCT_VERSION } from "../../lib/site.ts";
+---
+<section class="hero" data-hero>
+  <div class="stage green">
+    <div class="wrap text">
+      <h1><span class="ln"><span>Keep the code</span></span> <span class="ln"><span>you’ll need again</span></span></h1>
+      <p>Save it from any page in one click, together with the place it came from. Free, offline and without an account.</p>
+      <div class="acts">
+        <a class="btn btn-ink" href="/download">Get the extension</a>
+        <a class="btn btn-line" href={APP_URL}>Open the app</a>
+      </div>
+    </div>
+    <div class="portal" aria-hidden="true"></div>
+    <Brackets class="big">
+      <g class="b-code"><path pathLength="1" d="M-82 -58 H36" /><path pathLength="1" d="M-82 0 H126" /><path pathLength="1" d="M-42 58 H76" /></g>
+    </Brackets>
+  </div>
+</section>
+
+<section class="screen ink">
+  <div class="wrap">
+    <h2>Your library</h2>
+    <figure>
+      <Image src={library} widths={[800, 1360, 2200, 2560]} sizes="(min-width: 1600px) 1456px, 92vw" quality="high" loading="eager" alt="The KuraCode library: a list of snippets with their language and site, and one of them open with its code, tags and note." class="large" />
+      <Image src={phone} widths={[390, 780]} sizes="72vw" quality="high" loading="lazy" alt="A snippet open in KuraCode on a phone, with its code, tags and note." class="narrow" />
+      <figcaption>KuraCode {PRODUCT_VERSION} with sample snippets.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<style>
+  .stage {
+    --cx: 84vw; --cy: 53svh; --d: min(10.4vw, 21svh);
+    position: relative; height: 100svh; min-height: 600px; overflow: hidden;
+  }
+  .text { position: relative; z-index: 2; height: 100%; display: flex; flex-direction: column; justify-content: center; padding-top: 5rem; }
+  h1 { font-size: clamp(2.7rem, min(5.9vw, 11svh), 6.4rem); font-weight: 840; font-stretch: 121%; line-height: 0.99; letter-spacing: -0.035em; }
+  .ln { display: block; overflow: clip; overflow-clip-margin: 0.14em; padding-bottom: 0.06em; }
+  .ln > span { display: block; }
+  .text p { max-width: 33rem; margin-top: 1.6rem; font-size: clamp(1.1rem, 1.4vw, 1.35rem); line-height: 1.5; }
+  .portal {
+    position: absolute; z-index: 1; inset: 0; background: var(--ink);
+    clip-path: polygon(var(--cx) calc(var(--cy) - var(--o, var(--d))), calc(var(--cx) + var(--o, var(--d))) var(--cy), var(--cx) calc(var(--cy) + var(--o, var(--d))), calc(var(--cx) - var(--o, var(--d))) var(--cy));
+  }
+  .stage :global(.big) { position: absolute; z-index: 1; left: var(--cx); top: var(--cy); width: calc(var(--d) * 3.707); translate: -50% -50%; }
+  .stage :global(.b-code path) { stroke: var(--green); stroke-width: 30; }
+
+  .screen { position: relative; padding: clamp(3rem, 6vw, 5rem) 0 var(--gap); }
+  .screen h2 { margin-bottom: clamp(2rem, 5vw, 4.5rem); }
+  figure { perspective: 1600px; }
+  figure :global(img) { width: 100%; border-radius: 12px; box-shadow: 0 0 0 1px #ffffff24; transform-origin: 50% 100%; }
+  figure :global(.narrow) { display: none; }
+  @media (max-width: 700px) {
+    figure :global(.large) { display: none; }
+    figure :global(.narrow) { display: block; width: min(78vw, 24rem); margin-inline: auto; border-radius: 26px; }
+    figcaption { text-align: center; }
+  }
+  figcaption { margin-top: 0.9rem; color: var(--text-2); font-size: 0.94rem; }
+
+  :global(.js) .hero { height: 215svh; }
+  :global(.js) .stage { position: sticky; top: 0; }
+  /* It starts while the stage is still there, and lets the stage be its background until then. */
+  :global(.js) .screen { z-index: 3; margin-top: -76svh; background: linear-gradient(transparent 76svh, var(--ink) 76svh); }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .ln > span { animation: up 1s var(--ease) both; }
+    .ln:nth-child(2) > span { animation-delay: 0.09s; }
+    .portal { animation: open 1.1s 0.1s var(--ease) both; }
+    .stage :global(.b-left) { animation: left 1.1s 0.1s var(--ease) both; }
+    .stage :global(.b-right) { animation: right 1.1s 0.1s var(--ease) both; }
+    .stage :global(.b-code path) { stroke-dasharray: 1 2; animation: write 0.45s 0.95s var(--ease) both; }
+    .stage :global(.b-code path:nth-child(2)) { animation-delay: 1.15s; }
+    .stage :global(.b-code path:nth-child(3)) { animation-delay: 1.35s; }
+  }
+  @keyframes up { from { transform: translateY(110%); } }
+  @keyframes open { from { opacity: 0; scale: 0.4; } }
+  @keyframes left { from { transform: translateX(240px); opacity: 0; } }
+  @keyframes right { from { transform: translateX(-240px); opacity: 0; } }
+  @keyframes write { from { stroke-dashoffset: 1; opacity: 0; } 1% { opacity: 1; } to { stroke-dashoffset: 0; } }
+  .portal { transform-origin: var(--cx) var(--cy); }
+
+  @media (max-width: 900px) {
+    .stage { --d: min(21vw, 13.5svh); --cx: 60vw; --cy: calc(100svh - var(--d) * 1.55); }
+    .text { justify-content: flex-start; padding-top: clamp(6.2rem, 14svh, 9rem); }
+    h1 { font-size: clamp(2rem, min(9.6vw, 8.2svh), 5.4rem); }
+    .text p { margin-top: 1.1rem; }
+    .text .acts { margin-top: 1.4rem; gap: 0.6rem; }
+    .text .btn { min-height: 52px; padding-inline: 1.15rem; font-size: 1rem; }
+  }
+</style>

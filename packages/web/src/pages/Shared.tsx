@@ -45,7 +45,7 @@ export default function Shared({ id, onNavigate }: { id?: string; onNavigate: (t
       <Page narrow>
         <h1>This link doesn't work</h1>
         <p>{id ? "It has expired, was turned off by the person who made it, or never existed. Ask them for a new one." : "Part of it is missing. Links that carry code are long, and some apps cut them off. Ask for it again."}</p>
-        <p className="page-actions"><a className="k-btn" href="/">Open your library</a></p>
+        <p className="page-actions"><a className="k-btn" href="/app">Open your library</a></p>
       </Page>
     );
   }
@@ -61,13 +61,13 @@ export default function Shared({ id, onNavigate }: { id?: string; onNavigate: (t
     try {
       const hash = computeContentHash(snippet.code);
       if (!host.getState().snippets.some((s) => s.deletedAt === null && computeContentHash(s.code) === hash)) await host.addSnippets([{ ...snippet, origin: "shared_import" }]);
-      onNavigate("/");
+      onNavigate("/app");
     } catch (err) {
       say(explain(err));
     }
   };
   return (
-    <Page action={<a className="k-btn" href="/">Your library</a>}>
+    <Page action={<a className="k-btn" href="/app">Your library</a>}>
       <h1>{snippet.title}</h1>
       <p className="shared-meta">
         <Language id={snippet.language} />

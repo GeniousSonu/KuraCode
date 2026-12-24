@@ -11,7 +11,7 @@ function inline(text: string): string {
   const codes: string[] = [];
   return escape(text)
     .replace(/`([^`]+)`/g, (_, code) => `\uE000${codes.push(code) - 1}\uE000`)
-    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label, href) => `<a href="${href.replace(/^https:\/\/app\.genioussonu\.me(?=\/)/, "")}"${/^https?:\/\/(?!app\.genioussonu\.me)/.test(href) ? ' target="_blank" rel="noopener"' : ""}>${label}</a>`)
+    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label, href) => `<a href="${href.replace(/^https:\/\/kuracode\.wefik\.world(?=\/)/, "")}"${/^https?:\/\/(?!kuracode\.wefik\.world)/.test(href) ? ' target="_blank" rel="noopener"' : ""}>${label}</a>`)
     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
     .replace(/(^|[\s(])\*([^*\s][^*]*)\*/g, "$1<em>$2</em>")
     .replace(/\uE000(\d+)\uE000/g, (_, i) => `<code>${codes[+i]}</code>`);

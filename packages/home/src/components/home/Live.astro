@@ -1,0 +1,76 @@
+---
+/** Two browsers with one library. Going offline and coming back works the way the sync does (docs/LIVE.md). */
+import Icon from "../Icon.astro";
+import { APP_URL } from "../../lib/site.ts";
+
+const SIDES = [["Laptop", "Chrome"], ["Home PC", "Firefox"]];
+---
+<section class="band green" id="live" data-live-demo>
+  <div class="wrap">
+    <div class="split">
+      <h2>Live on every device</h2>
+      <p>Sign in with GitHub or Google and a change shows up everywhere within a second or two. Pin the snippet or change its title here, with and without a connection.</p>
+    </div>
+    <div class="pair">
+      {SIDES.map(([where, browser], i) => (
+        <div class="win ink" data-side={i}>
+          <div class="bar"><b>{where}</b><span>{browser}</span><span class="live" data-state><i></i><span>Live</span></span></div>
+          <div class="card">
+            <label><span class="sr">Title on {where}</span><input value="slug(text)" maxlength="40" spellcheck="false" autocomplete="off" data-title /></label>
+            <p><span class="lang"><i></i>Python</span><span>blog.example.org</span></p>
+            <button type="button" aria-pressed="false" data-pin><Icon name="pin" size={17} /><span>Pin</span></button>
+          </div>
+        </div>
+      ))}
+      <div class="wire" aria-hidden="true"><i data-pulse></i></div>
+    </div>
+    <div class="net">
+      <button type="button" role="switch" aria-checked="true" aria-labelledby="net-label" data-net><i></i></button>
+      <span id="net-label">Laptop has internet</span>
+      <span class="wait" role="status" data-wait></span>
+    </div>
+    <div class="three">
+      <div><h3>Two edits, nothing lost</h3><p>Changed the same code in two places? The newer version wins, and the other one is kept next to it.</p></div>
+      <div><h3>Teams</h3><p>Invite people to a workspace with a link. They can manage it, edit or only read, and everyone sees changes as they happen.</p></div>
+      <div><h3>Part of Pro</h3><p>Live sync, backup, short links and teams are Pro, which is free during early access. <a href={APP_URL}>Sign in to try it</a></p></div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .pair { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: clamp(3rem, 9vw, 9rem); margin-top: clamp(2.5rem, 5vw, 4.5rem); }
+  .win { position: relative; z-index: 1; border-radius: var(--radius); overflow: hidden; }
+  .bar { display: flex; align-items: center; gap: 0.7rem; padding: 0.95rem 1.3rem; background: var(--ink-3); }
+  .bar > span { color: var(--text-2); }
+  .live { display: inline-flex; align-items: center; gap: 0.5rem; margin-left: auto; font-weight: 600; }
+  .live i { width: 10px; height: 10px; border-radius: 50%; background: var(--green); }
+  .is-off .live { color: var(--amber); }
+  .is-off .live i { background: var(--amber); }
+  .card { padding: 1.4rem 1.3rem 1.5rem; }
+  .card input { width: 100%; min-height: 54px; padding: 0.3rem 0.8rem; border: 0; border-radius: 10px; background: var(--ink-2); font-size: clamp(1.2rem, 2vw, 1.6rem); font-weight: 720; font-stretch: 110%; transition: background 0.4s; }
+  .card p { display: flex; flex-wrap: wrap; gap: 0.1rem 1.2rem; margin: 0.8rem 0 1.2rem; color: var(--text-2); }
+  .lang { display: inline-flex; align-items: center; gap: 0.45rem; }
+  .lang i { width: 9px; height: 9px; border-radius: 50%; background: #4b8bbe; }
+  .card button { display: inline-flex; align-items: center; gap: 0.45rem; min-height: 46px; padding: 0.4rem 1.1rem; border: 0; border-radius: 10px; background: var(--ink-3); font-weight: 640; transition: background 0.25s, color 0.25s; }
+  .card button:hover { background: #21483a; }
+  .card button[aria-pressed="true"] { background: var(--green); color: var(--ink); }
+  .is-new .card input { background: #1c5a42; }
+  .wire { position: absolute; left: 30%; right: 30%; top: 50%; height: 6px; background: var(--ink); translate: 0 -50%; }
+  .wire i { position: absolute; top: 50%; left: 0; width: 22px; height: 22px; background: #fff; rotate: 45deg; translate: -50% -50%; opacity: 0; }
+  .cut .wire { background: repeating-linear-gradient(90deg, var(--ink) 0 10px, transparent 10px 22px); }
+  .net { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; margin-top: 1.8rem; font-weight: 640; }
+  .net button { width: 62px; height: 36px; padding: 5px; border: 0; border-radius: 99px; background: #05140d99; transition: background 0.3s; }
+  .net button i { display: block; width: 26px; height: 26px; border-radius: 50%; background: #fff; transition: translate 0.4s var(--ease); }
+  .net button[aria-checked="true"] { background: var(--ink); }
+  .net button[aria-checked="true"] i { translate: 26px 0; }
+  .wait { font-weight: 500; }
+  .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem clamp(1.5rem, 4vw, 4rem); margin-top: clamp(3rem, 6vw, 5.5rem); padding-top: 2rem; border-top: 2px solid var(--ink); }
+  .three p { margin-top: 0.5rem; }
+  .three a { font-weight: 660; }
+  @media (max-width: 900px) {
+    .pair { grid-template-columns: minmax(0, 1fr); gap: 3rem; }
+    .wire { left: 50%; right: auto; top: 30%; bottom: 30%; width: 6px; height: auto; translate: -50% 0; }
+    .cut .wire { background: repeating-linear-gradient(0deg, var(--ink) 0 10px, transparent 10px 22px); }
+    .three { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>

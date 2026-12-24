@@ -12,7 +12,23 @@
     { "source": "/data", "destination": "/privacy", "permanent": true },
     { "source": "/update", "destination": "/changelog", "permanent": true },
     { "source": "/welcome", "destination": "/docs", "permanent": true },
-    { "source": "/review", "destination": "/docs", "permanent": true }
+    { "source": "/review", "destination": "/docs", "permanent": true },
+    { "source": "/review-notes", "destination": "/docs", "permanent": true },
+    { "source": "/docs/:path+", "destination": "/docs", "permanent": true },
+    { "source": "/login", "destination": "/app", "permanent": true }
+  ],
+  "rewrites": [
+    { "source": "/s", "destination": "/app" },
+    { "source": "/s/:id", "destination": "/app" },
+    { "source": "/join/:code", "destination": "/app" },
+    { "source": "/device", "destination": "/app" },
+    { "source": "/auth/callback", "destination": "/app" },
+    { "source": "/moved", "destination": "/app" },
+    { "source": "/api/:path*", "destination": "https://kuracode-api.vercel.app/api/:path*" },
+    {
+      "source": "/downloads/kuracode-:browser(chrome|edge|firefox)-:version(\\d+\\.\\d+\\.\\d+).zip",
+      "destination": "https://github.com/WEFIK-INTERNATIONAL/KuraCode/releases/download/v:version/kuracode-:browser-:version.zip"
+    }
   ],
   "headers": [
     {
@@ -21,17 +37,31 @@
         { "key": "X-Content-Type-Options", "value": "nosniff" },
         { "key": "X-Frame-Options", "value": "DENY" },
         { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
-        { "key": "Strict-Transport-Security", "value": "max-age=63072000; includeSubDomains; preload" },
-        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()" },
+        { "key": "Strict-Transport-Security", "value": "max-age=63072000" },
+        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://www.google-analytics.com https://www.googletagmanager.com; font-src 'self'; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com; frame-src https://www.googletagmanager.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests"
+          "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://*.supabase.co wss://*.supabase.co; worker-src 'self'; manifest-src 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'"
         }
       ]
     },
     {
-      "source": "/_astro/(.*)",
+      "source": "/(_astro|app/assets|app/fonts)/(.*)",
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+    },
+    {
+      "source": "/app/sw.js",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-cache" },
+        { "key": "Service-Worker-Allowed", "value": "/" }
+      ]
+    },
+    {
+      "source": "/s/:id",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex" },
+        { "key": "Referrer-Policy", "value": "no-referrer" }
+      ]
     },
     {
       "source": "/downloads/(.*)",

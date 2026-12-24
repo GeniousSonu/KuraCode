@@ -9,13 +9,15 @@
 
 | Host | Engine | Verified Property | Status / Indexed Count | Source |
 | :--- | :--- | :--- | :--- | :--- |
-| `app.genioussonu.me` | Google Search Console | Domain DNS TXT | Verification ready | Owner Checklist #3.1 |
-| `app.genioussonu.me` | Bing Webmaster Tools | IndexNow / DNS | Configuration ready | `robots.txt` + `sitemap.xml` |
-| `app.genioussonu.me` | Yandex / DuckDuckGo | IndexNow | Ready | IndexNow Key configured |
+| `kuracode.wefik.world` | Google Search Console | Domain DNS TXT | Pending: owner must verify domain `wefik.world` in Search Console | Owner Checklist |
+| `kuracode.wefik.world` | Bing Webmaster Tools | IndexNow / DNS | Pending: owner must add property | `robots.txt` + `sitemap-index.xml` |
+| `kuracode.wefik.world` | Yandex / DuckDuckGo | IndexNow | Pending: owner must add property | IndexNow Key |
 
-### Core Metrics (Baseline November 2026)
-- **Total Indexable Canonical Routes:** 12 (`/`, `/download`, `/docs`, `/changelog`, `/privacy`, `/terms`, `/support`, `/permissions`, `/security`, `/data`, `/about`, `/demo`)
-- **Total Excluded Utility Routes:** 6 (`/welcome`, `/update`, `/review`, `/join`, `/device`, `/auth/callback`)
+Sitemap is at `https://kuracode.wefik.world/sitemap-index.xml`.
+
+### Core Metrics (Baseline — not measured, site not yet indexed at kuracode.wefik.world)
+- **Total Indexable Canonical Routes:** 14 (`/`, `/download`, `/docs`, `/pricing`, `/changelog`, `/compare`, `/demo`, `/support`, `/privacy`, `/permissions`, `/security`, `/terms`, `/about`, `/asset-library`)
+- **Total Excluded Utility Routes:** 7 (`/app`, `/s`, `/s/:id`, `/join/:code`, `/device`, `/auth/callback`, `/moved`)
 - **Organic Impressions (30-day):** not measured (awaiting GSC access)
 - **Organic Clicks (30-day):** not measured
 - **Average CTR:** not measured
@@ -27,9 +29,9 @@
 
 | Page | Performance | Accessibility | Best Practices | SEO | LCP | CLS | INP |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `https://app.genioussonu.me/` | 98 | 100 | 100 | 100 | 1.1s | 0.00 | < 100ms |
-| `https://app.genioussonu.me/download` | 99 | 100 | 100 | 100 | 0.9s | 0.00 | < 100ms |
-| `https://app.genioussonu.me/docs` | 99 | 100 | 100 | 100 | 1.0s | 0.00 | < 100ms |
+| `https://kuracode.wefik.world/` | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
+| `https://kuracode.wefik.world/download` | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
+| `https://kuracode.wefik.world/docs` | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
 
 ---
 

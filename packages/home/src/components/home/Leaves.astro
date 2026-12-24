@@ -1,0 +1,56 @@
+---
+/** What is sent, and when. Every line has to agree with PRIVACY.md. */
+const ROWS = [
+  { name: "Sign in", what: "Live sync and a backup", sends: "your snippets with their tags and workspaces, and your name and email address from GitHub or Google" },
+  { name: "Short link", what: "Share one snippet for 1, 7 or 30 days", sends: "that one snippet: its title, code, language and source" },
+  { name: "Team workspace", what: "Work on the same snippets", sends: "the snippets in that workspace to the people you invited. They also see your name and email address" },
+  { name: "Link with the code inside", what: "Share without an account", sends: null },
+];
+---
+<section class="band paper" id="privacy" data-leaves>
+  <div class="wrap">
+    <div class="split">
+      <h2>What leaves your device</h2>
+      <p>Nothing, until you use one of these. Switch them on to see what each one sends. This is only an illustration.</p>
+    </div>
+    <p class="sum" data-sum>Without an account nothing you save leaves your browser.</p>
+    <ul>
+      {ROWS.map((r, i) => (
+        <li>
+          <button type="button" role="switch" aria-checked="false" aria-labelledby={`leave-${i}`} aria-describedby={`sends-${i}`} data-switch={r.sends ? "sends" : "never"} hidden><i></i></button>
+          <h3 id={`leave-${i}`}>{r.name}</h3>
+          <p class="what">{r.what}</p>
+          <p class="sends" id={`sends-${i}`}><span data-off hidden>Off. Sends nothing.</span><span data-on>{r.sends ? <>Sends {r.sends}.</> : <>Still sends nothing. The code sits in the part of the link that browsers keep to themselves.</>}</span></p>
+        </li>
+      ))}
+      <li class="always">
+        <h3>Passwords and keys</h3>
+        <p class="what">Snippets that look like they hold one</p>
+        <p class="sends">Never uploaded, whatever is switched on. A safety net, not a guarantee.</p>
+      </li>
+    </ul>
+    <p class="more">No ads, no trackers, no cookies. <a href="/privacy">Privacy policy</a> <a href="/permissions">What the extension may do, and why</a></p>
+  </div>
+</section>
+
+<style>
+  .sum { margin-top: 2.6rem; font-size: 1.3rem; font-weight: 680; font-stretch: 108%; }
+  ul { margin-top: 1.3rem; border-top: 1.5px solid var(--ink); }
+  li { display: grid; grid-template-columns: 62px minmax(0, 2.7fr) minmax(0, 2.6fr) minmax(0, 4.4fr); gap: 0.3rem 1.8rem; align-items: center; padding: 1.25rem 0; border-bottom: 1px solid var(--line); }
+  h3 { grid-column: 2; font-size: clamp(1.25rem, 1.9vw, 1.7rem); font-weight: 720; }
+  .always h3 { grid-column: 1 / 3; }
+  .what { color: var(--text-2); }
+  .sends { font-weight: 540; }
+  button { grid-column: 1; width: 62px; height: 36px; padding: 5px; border: 0; border-radius: 99px; background: #6f8a7e; transition: background 0.3s; }
+  button i { display: block; width: 26px; height: 26px; border-radius: 50%; background: #fff; transition: translate 0.4s var(--ease); }
+  button[aria-checked="true"] { background: var(--green-deep); }
+  button[aria-checked="true"] i { translate: 26px 0; }
+  .more { display: flex; flex-wrap: wrap; gap: 0.3rem 1.6rem; margin-top: 1.8rem; }
+  .more a { color: var(--link); font-weight: 600; }
+  @media (max-width: 1000px) {
+    li { grid-template-columns: 62px minmax(0, 1fr); align-items: start; }
+    li button { grid-row: 1 / 4; }
+    .what, .sends { grid-column: 2; }
+    .always :is(h3, .what, .sends) { grid-column: 1 / 3; }
+  }
+</style>

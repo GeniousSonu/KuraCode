@@ -11,6 +11,8 @@ const root = path.resolve(__dirname, "..");
 const possibleDirs = [
   path.join(root, "packages/extension/.output"),
   path.join(root, "packages/web/dist"),
+  path.join(root, "packages/web/old-address/dist"),
+  path.join(root, "packages/home/dist"),
 ];
 
 const dirsToScan = possibleDirs.filter((d) => fs.existsSync(d));

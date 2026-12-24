@@ -1,0 +1,59 @@
+---
+/** Sourced and dated (data/comparison.ts), including when another tool is the better choice. */
+import Icon from "../Icon.astro";
+import { COMPARISON_AS_OF, ROWS, TOOLS, type Verdict } from "../../data/comparison.ts";
+
+const LABEL: Record<Verdict, string> = { yes: "Yes", no: "No", partial: "Partly", unknown: "Not documented" };
+const ICON = { yes: "check", no: "cross", partial: "minus", unknown: "minus" } as const;
+---
+<section class="band mist" id="compare">
+  <div class="wrap">
+    <div class="split">
+      <h2>Next to other tools</h2>
+      <p>Snippet managers live on your desktop or in a cloud. KuraCode lives in the browser, where the code is.</p>
+    </div>
+    <div class="scroll" tabindex="0" role="region" aria-label="KuraCode compared with other tools">
+      <table data-comparison>
+        <caption>As of {COMPARISON_AS_OF}, from each maker’s public documentation and prices. <a href="/compare">Sources and details</a></caption>
+        <thead><tr><td></td>{TOOLS.map((t, i) => <th scope="col" class:list={{ us: i === 0 }}>{t.name}</th>)}</tr></thead>
+        <tbody>
+          {ROWS.map((row) => (
+            <tr>
+              <th scope="row">{row.label}</th>
+              {TOOLS.map((t, i) => {
+                const c = t.cells[row.key];
+                return <td class:list={[c.v, { us: i === 0 }]}>{row.key === "price" ? c.note : <span><Icon name={ICON[c.v]} size={18} />{LABEL[c.v]}</span>}</td>;
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <h3>When another tool fits better</h3>
+    <ul>{TOOLS.filter((t) => t.bestFor).map((t) => <li><b>{t.name}</b><span>{t.bestFor}</span></li>)}</ul>
+  </div>
+</section>
+
+<style>
+  .scroll { margin-top: clamp(2rem, 4vw, 3.5rem); border-radius: var(--radius); background: #fff; overflow-x: auto; }
+  table { width: 100%; min-width: 1020px; border-collapse: separate; border-spacing: 0; font-size: 0.98rem; }
+  caption { caption-side: bottom; padding: 1rem 1.3rem 1.2rem; color: var(--text-2); font-size: 0.95rem; text-align: left; }
+  caption a { color: var(--link); font-weight: 600; }
+  :is(th, td) { padding: 0.9rem 1rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+  thead th { font-weight: 680; }
+  tbody th { position: sticky; left: 0; z-index: 1; min-width: 15rem; padding-left: 1.3rem; background: #fff; font-weight: 560; }
+  thead td { position: sticky; left: 0; background: #fff; }
+  .us { background: var(--green); color: var(--ink); font-weight: 680; border-bottom-color: #05140d2e; }
+  td span { display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap; }
+  td :global(svg) { flex: none; stroke-width: 2.2; }
+  td:is(.no, .unknown):not(.us) { color: var(--text-3); }
+  h3 { margin-top: 3rem; font-size: 1.5rem; }
+  ul { margin-top: 1rem; border-top: 1px solid var(--line-strong); }
+  li { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 0.2rem 2rem; padding: 0.85rem 0; border-bottom: 1px solid var(--line); }
+  li b { font-weight: 660; }
+  li span { color: var(--text-2); }
+  @media (max-width: 700px) {
+    li { grid-template-columns: minmax(0, 1fr); }
+    tbody th { min-width: 9.5rem; max-width: 9.5rem; padding: 0.8rem 0.7rem 0.8rem 1rem; font-size: 0.92rem; }
+  }
+</style>

@@ -1,0 +1,21 @@
+/** A small library to search on the home page, with the product's own search. */
+export interface Entry { title: string; language: string; tags: string[]; site: string; code: string }
+
+export const LIBRARY: Entry[] = [
+  { title: "Debounce with trailing call", language: "typescript", tags: ["ui", "async"], site: "developer.mozilla.org", code: "export function debounce<A extends unknown[]>(fn: (...args: A) => void, ms = 200) {\n  let timer: ReturnType<typeof setTimeout> | undefined;\n  return (...args: A) => {\n    clearTimeout(timer);\n    timer = setTimeout(() => fn(...args), ms);\n  };\n}" },
+  { title: "Retry with exponential backoff", language: "python", tags: ["network"], site: "docs.python.org", code: "def retry(fn, attempts=5, base=0.2):\n    for i in range(attempts):\n        try:\n            return fn()\n        except ConnectionError:\n            if i == attempts - 1:\n                raise\n            time.sleep(base * 2**i + random.random() * 0.1)" },
+  { title: "Prune merged git branches", language: "bash", tags: ["git"], site: "git-scm.com", code: "git fetch --prune\ngit branch --merged main | grep -vE '^\\*|main' | xargs -r git branch -d" },
+  { title: "Top customers, last 30 days", language: "sql", tags: ["reporting"], site: "stackoverflow.com", code: "SELECT c.name, SUM(o.total) AS revenue\nFROM customers c\nJOIN orders o ON o.customer_id = c.id\nWHERE o.created_at >= NOW() - INTERVAL '30 days'\nGROUP BY c.name\nORDER BY revenue DESC\nLIMIT 10;" },
+  { title: "Center anything", language: "css", tags: ["layout"], site: "web.dev", code: ".center {\n  display: grid;\n  place-items: center;\n  min-height: 100dvh;\n}" },
+  { title: "Small Node image in two stages", language: "dockerfile", tags: ["docker", "deploy"], site: "docs.docker.com", code: "FROM node:22-alpine AS build\nWORKDIR /app\nCOPY package*.json ./\nRUN npm ci\nCOPY . .\nRUN npm run build\n\nFROM node:22-alpine\nCOPY --from=build /app/dist ./dist\nUSER node\nCMD [\"node\", \"dist/server.js\"]" },
+  { title: "Fetch that gives up", language: "javascript", tags: ["network"], site: "developer.mozilla.org", code: "const res = await fetch(url, { signal: AbortSignal.timeout(5000) });\nif (!res.ok) throw new Error(`HTTP ${res.status}`);\nconst data = await res.json();" },
+  { title: "Readiness probe", language: "yaml", tags: ["k8s", "deploy"], site: "kubernetes.io", code: "readinessProbe:\n  httpGet:\n    path: /readyz\n    port: 8080\n  initialDelaySeconds: 5\n  periodSeconds: 10" },
+  { title: "Rate limiter middleware", language: "go", tags: ["http"], site: "pkg.go.dev", code: "func Limit(next http.Handler) http.Handler {\n\tlimiter := rate.NewLimiter(rate.Every(time.Second), 10)\n\treturn http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {\n\t\tif !limiter.Allow() {\n\t\t\thttp.Error(w, \"slow down\", http.StatusTooManyRequests)\n\t\t\treturn\n\t\t}\n\t\tnext.ServeHTTP(w, r)\n\t})\n}" },
+  { title: "Insert or update", language: "sql", tags: ["postgres"], site: "postgresql.org", code: "INSERT INTO settings (user_id, theme)\nVALUES ($1, $2)\nON CONFLICT (user_id)\nDO UPDATE SET theme = EXCLUDED.theme;" },
+  { title: "Undo the last commit, keep the work", language: "bash", tags: ["git"], site: "git-scm.com", code: "git reset --soft HEAD~1" },
+  { title: "Read a file line by line", language: "rust", tags: ["files"], site: "doc.rust-lang.org", code: "let file = File::open(\"log.txt\")?;\nfor line in BufReader::new(file).lines() {\n    println!(\"{}\", line?);\n}" },
+  { title: "Dates in the reader's language", language: "javascript", tags: ["i18n", "ui"], site: "developer.mozilla.org", code: "new Intl.DateTimeFormat(navigator.language, { dateStyle: \"long\" }).format(new Date());" },
+  { title: "Find the largest files", language: "bash", tags: ["disk"], site: "unix.stackexchange.com", code: "du -ah . | sort -rh | head -n 20" },
+  { title: "Cards that follow their container", language: "css", tags: ["layout", "ui"], site: "web.dev", code: ".list { container-type: inline-size; }\n\n@container (min-width: 40rem) {\n  .card { grid-template-columns: 12rem 1fr; }\n}" },
+  { title: "JSON to CSV", language: "bash", tags: ["data"], site: "jqlang.org", code: "jq -r '.users[] | [.id, .name, .email] | @csv' users.json > users.csv" },
+];

@@ -1,0 +1,81 @@
+---
+/** What happens to the code between the page and the library. The block on the right follows the text. */
+import Icon from "../Icon.astro";
+import { SAMPLES, languageOf } from "../../data/samples.ts";
+
+const s = SAMPLES[1];
+const STEPS = [
+  ["Point", "A Save button shows on the code block, clear of the page’s own buttons. Or select any text and press the shortcut."],
+  ["Clean", "Line numbers and shell prompts go. The indentation stays exactly as it was."],
+  ["Name", "It gets a title and a language. The page, its address and the nearest heading come along."],
+  ["Keep", "It’s stored in your browser before anything else happens. No account and no network needed."],
+];
+const STATES = ["On the page", "Cleaned", "Named", "In your library"];
+---
+<section class="band ink" id="steps" data-steps>
+  <div class="wrap">
+    <div class="text">
+      <h2>What Save does</h2>
+      <ol>{STEPS.map(([h, t], i) => <li data-step={i} class:list={{ on: i === 0 }}><h3>{h}</h3><p>{t}</p></li>)}</ol>
+    </div>
+    <div class="view">
+      <div class="panel" data-panel="0" role="img" aria-label="A Python function with line numbers on a web page. KuraCode removes the numbers, names it slug(text), notes the language and the page, and stores it on this device.">
+        <div class="head"><span>{s.site}</span><span class="state">{STATES.map((t) => <i>{t}</i>)}</span></div>
+        <pre><code>{s.lines.map((l) => <span class="line"><span class="noise">{l.noise}</span><Fragment set:html={l.html} />{"\n"}</span>)}</code></pre>
+        <span class="press"><Icon name="pin" size={16} />Save</span>
+        <div class="label"><div>
+          <p class="title">{s.title}</p>
+          <dl><div><dt>Language</dt><dd>{languageOf(s.language).name}</dd></div><div><dt>Page</dt><dd>{s.site}{s.path}</dd></div><div><dt>Heading</dt><dd>Making slugs</dd></div></dl>
+        </div></div>
+        <p class="done"><Icon name="check" size={20} />Stored on this device</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .wrap { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(2rem, 6vw, 7rem); }
+  ol { margin-top: 2.5rem; }
+  li { padding: 1.3rem 0; }
+  li h3 { font-size: clamp(1.7rem, 3vw, 2.8rem); font-weight: 760; font-stretch: 116%; letter-spacing: -0.02em; line-height: 1.1; }
+  li p { max-width: 29rem; margin-top: 0.6rem; color: var(--text-2); font-size: 1.1rem; }
+  :global(.js) li { display: flex; flex-direction: column; justify-content: center; min-height: 58svh; opacity: 0.55; transition: opacity 0.45s; }
+  :global(.js) li.on { opacity: 1; }
+  .view { min-width: 0; }
+  .panel { position: sticky; top: max(7rem, calc(50svh - 17rem)); border-radius: var(--radius); background: var(--ink-2); overflow: hidden; }
+  .head { display: flex; justify-content: space-between; gap: 1rem; padding: 1rem 1.35rem; background: var(--ink-3); font-weight: 600; }
+  .state { display: grid; text-align: right; white-space: nowrap; }
+  .state i { grid-area: 1 / 1; font-style: normal; opacity: 0; translate: 0 0.6em; transition: opacity 0.35s, translate 0.5s var(--ease); }
+  [data-panel="0"] i:nth-child(1), [data-panel="1"] i:nth-child(2), [data-panel="2"] i:nth-child(3), [data-panel="3"] i:nth-child(4) { opacity: 1; translate: 0 0; }
+  [data-panel="3"] .state { color: var(--green); }
+  pre { padding: 1.5rem 1.35rem; font-size: clamp(0.86rem, 1.25vw, 1.08rem); line-height: 2; overflow-x: auto; }
+  .line { display: block; min-height: 2em; }
+  .noise { display: inline-block; max-width: 4ch; overflow: hidden; color: var(--amber); vertical-align: bottom; white-space: pre; transition: max-width 0.7s var(--ease), opacity 0.35s; }
+  .panel:not([data-panel="0"]) .noise { max-width: 0; opacity: 0; }
+  .press { position: absolute; right: 1.1rem; top: 4.4rem; display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.6rem 1.1rem; border-radius: 10px; background: var(--green); color: var(--ink); font-weight: 670; transition: opacity 0.3s, scale 0.4s var(--ease); }
+  .panel:not([data-panel="0"]) .press { opacity: 0; scale: 0.8; }
+  .label { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.8s var(--ease); }
+  .label > div { overflow: hidden; min-height: 0; padding-inline: 1.35rem; }
+  .title { padding-top: 1.2rem; border-top: 1px solid var(--line-strong); font-size: 1.5rem; font-weight: 740; font-stretch: 112%; }
+  dl { display: grid; gap: 0.15rem; padding: 0.7rem 0 1.5rem; }
+  dl div { display: grid; grid-template-columns: 6.5rem 1fr; }
+  dt { color: var(--text-3); }
+  dd { overflow-wrap: anywhere; }
+  :is([data-panel="2"], [data-panel="3"]) .label { grid-template-rows: 1fr; }
+  .done { display: flex; align-items: center; gap: 0.55rem; padding: 1rem 1.35rem; background: var(--green); color: var(--ink); font-weight: 670; margin-bottom: -3.8rem; transition: margin 0.6s var(--ease); }
+  [data-panel="3"] .done { margin-bottom: 0; }
+  @media (max-width: 900px) {
+    .wrap { display: flex; flex-direction: column; gap: 0; }
+    .text, .view { display: contents; }
+    h2 { order: 0; }
+    .panel { order: 1; top: 5.4rem; z-index: 2; margin-top: 2rem; box-shadow: 0 -0.6rem 0 var(--ink), 0 24px 30px 4px var(--ink); }
+    ol { order: 2; margin-top: 1rem; }
+    pre { padding: 0.9rem 1.1rem; font-size: 0.78rem; line-height: 1.75; }
+    .line { min-height: 1.75em; }
+    .press { top: 5.6rem; right: 0.9rem; padding: 0.5rem 0.9rem; font-size: 0.92rem; }
+    .title { padding-top: 0.8rem; font-size: 1.2rem; }
+    dl { padding: 0.3rem 0 0.9rem; font-size: 0.92rem; }
+    .done { padding: 0.7rem 1.1rem; }
+    :global(.js) li { min-height: 44svh; }
+  }
+</style>

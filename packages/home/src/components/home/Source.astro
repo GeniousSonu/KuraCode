@@ -1,0 +1,27 @@
+---
+/** The address of a snippet, as long as addresses are. It narrows until all of it fits. */
+import { linkToCode } from "@kuracode/ui/text";
+
+const LINES = ["developer.mozilla.org/en-US/", "docs/Web/API/AbortSignal"];
+if (!linkToCode(`https://${LINES.join("")}`, "const signal = AbortSignal.timeout(5000);").includes("AbortSignal#:~:text=const")) throw new Error("Links to the exact spot work differently now");
+---
+<section class="band paper source" id="source">
+  <div class="wrap">
+    <h2>It remembers where it came from</h2>
+    <p class="long" data-long>{LINES.map((l) => <span>{l}</span>)}</p>
+    <div class="two">
+      <p>Every snippet keeps its page, the address and the heading it stood under. The link takes you back and scrolls to the code, where your browser can do that.</p>
+      <p>Working on something nobody should know about? One setting leaves addresses out of new snippets.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+  .source { overflow: clip; }
+  h2 { max-width: 15ch; }
+  .long span { display: block; }
+  .long { margin-top: clamp(2.5rem, 6vw, 5rem); color: var(--green-deep); font-size: min(10.3vw, 10.3rem); font-weight: var(--w, 300); font-stretch: var(--s, 75%); letter-spacing: -0.035em; line-height: 1.12; white-space: nowrap; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem clamp(2rem, 6vw, 7rem); max-width: 70rem; margin-top: clamp(2rem, 4vw, 4rem); font-size: 1.15rem; }
+  .two p + p { color: var(--text-2); }
+  @media (max-width: 700px) { .two { grid-template-columns: minmax(0, 1fr); } }
+</style>

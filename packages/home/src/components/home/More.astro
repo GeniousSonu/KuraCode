@@ -1,0 +1,26 @@
+---
+/** What the sections above don't show, one line each. */
+const ROWS = [
+  ["Insert", "Right-click in any text field and choose a pinned snippet. It lands where the cursor is."],
+  ["Address bar", "Type kura, a space and a few words. The snippet opens."],
+  ["Pictures", "Turn a snippet into a clean picture for slides and chats, made on your device."],
+  ["No doubles", "Code you already have isn’t saved twice. KuraCode tells you where it is."],
+  ["Import, export", "In from VS Code, Markdown and code files. Out as JSON or Markdown, at any time."],
+  ["Undo", "Right away, or from the trash for 30 days."],
+];
+---
+<section class="band ink" id="more">
+  <div class="wrap">
+    <h2 class="sr">More of what it does</h2>
+    <ul>{ROWS.map(([name, text]) => <li><h3><span data-sweep>{name}</span></h3><p>{text}</p></li>)}</ul>
+  </div>
+</section>
+
+<style>
+  li { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 0.5rem 3rem; align-items: center; padding: clamp(1rem, 1.7vw, 1.7rem) 0; border-top: 1px solid var(--line); }
+  li:last-child { border-bottom: 1px solid var(--line); }
+  h3 { font-size: clamp(2.1rem, 5.6vw, 5.4rem); font-weight: 800; font-stretch: 119%; letter-spacing: -0.035em; line-height: 1.05; }
+  h3 span { background: linear-gradient(90deg, var(--green) 50%, #fff 50%) calc(100% - var(--p, 0) * 100%) 0 / 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; }
+  li p { color: var(--text-2); font-size: 1.12rem; }
+  @media (max-width: 700px) { li { grid-template-columns: minmax(0, 1fr); } }
+</style>

@@ -104,11 +104,11 @@ export const BRAND_ASSETS: BrandAsset[] = [
 export const BRAND_ZIP = { href: "/brand/kuracode-brand-assets.zip", name: "kuracode-brand-assets.zip" };
 
 export const BRAND_COLORS = [
-  { name: "Emerald", hex: "#00B96C", role: "Primary brand color: the mark, links, success states" },
-  { name: "Mint", hex: "#08E88A", role: "Highlights and the mark's light ribbons" },
-  { name: "Deep green", hex: "#00854F", role: "The mark's inner chevron and pressed states" },
-  { name: "Ink", hex: "#0C0D10", role: "Page background" },
-  { name: "Surface", hex: "#14171C", role: "Cards and panels" },
-  { name: "Snow", hex: "#F1F5F9", role: "Primary text on dark" },
-  { name: "Amber", hex: "#E6B55C", role: "Primary buttons" },
+  { name: "Mint", hex: "#08E88A", role: "The mark's light ribbons" },
+  { name: "Emerald", hex: "#00B96C", role: "The mark's main color, and what is live in the app" },
+  { name: "Deep green", hex: "#00854F", role: "The mark's inner chevron" },
+  { name: "Stage", hex: "#0BE088", role: "Large surfaces on this site" },
+  { name: "Ink", hex: "#05140D", role: "Text and dark surfaces on this site" },
+  { name: "Graphite", hex: "#0C0D10", role: "The app's dark background" },
+  { name: "Amber", hex: "#E6B55C", role: "The one main action in the app" },
 ];

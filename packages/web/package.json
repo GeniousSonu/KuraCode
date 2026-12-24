@@ -3,16 +3,16 @@
   "version": "0.10.0",
   "private": true,
   "type": "module",
-  "description": "KuraCode web app — snippet library, dashboard, and shared viewer.",
+  "description": "KuraCode web app: the library, shared snippets, invitations and connecting the extension. Part of the site in packages/home.",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build && node --experimental-strip-types ../../scripts/prerender-pages.ts && node --experimental-strip-types ../../scripts/verify-client-secrets.ts",
+    "build": "tsc -b && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
   "engines": {
-    "node": "22.x"
+    "node": ">=22"
   },
   "dependencies": {
     "@kuracode/config": "workspace:*",

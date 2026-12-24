@@ -4,6 +4,7 @@ import { LANGUAGES, languageName } from "@kuracode/config/highlight";
 import { TRASH_RETENTION_DAYS } from "@kuracode/config/plans";
 import { scanForSecrets } from "@kuracode/config/secret-scanner";
 import { LinkTooLongError, encodeShare } from "@kuracode/config/share-link";
+import { SUPPORT_EMAIL } from "@kuracode/config/urls";
 import { Language } from "./code.tsx";
 import { activeWorkspace, canEdit, explain, useUi, type DialogState } from "./context.ts";
 import { CodeEditor, Tags } from "./Detail.tsx";
@@ -376,13 +377,19 @@ function planText(e: AccountResponse["entitlements"] | null | undefined): { name
 }
 
 function AccountDialog({ close }: { close: () => void }) {
-  const { host, state, attempt, open } = useUi();
+  const { host, state, attempt, open, notify } = useUi();
   const { account, live } = state;
   const expired = live.state === "expired";
   const { data, error, reload } = useRemote<AccountResponse>(account && !expired ? "/api/account" : null);
   const [confirming, setConfirming] = useState(false);
   const [typed, setTyped] = useState("");
   const active = state.snippets.filter((s) => s.deletedAt === null);
+  const erase = async () => {
+    const { signInRemoved } = await host.eraseAccount(typed.trim());
+    close();
+    if (signInRemoved) notify("Your account was erased");
+    else notify(`Everything you stored was erased. Your name and email address are still in the sign-in service. Write to ${SUPPORT_EMAIL} to have them deleted too.`, { label: "Write", run: () => void (location.href = `mailto:${SUPPORT_EMAIL}?subject=Delete%20my%20sign-in%20record`) });
+  };
 
   if (!account) {
     return (
@@ -440,7 +447,7 @@ function AccountDialog({ close }: { close: () => void }) {
             <Field label={`Type ${account.email} to confirm`}><input value={typed} autoComplete="off" onChange={(e) => setTyped(e.target.value)} /></Field>
             <div className="k-inline">
               <Button onClick={() => { setConfirming(false); setTyped(""); }}>Keep my account</Button>
-              <Button variant="danger" disabled={typed.trim().toLowerCase() !== account.email.toLowerCase()} onClick={() => void attempt(async () => { await host.api("/api/account", { method: "DELETE", body: { confirm: typed.trim() } }); await host.signOut(true); close(); }, "Your account was erased")}>Delete account</Button>
+              <Button variant="danger" disabled={typed.trim().toLowerCase() !== account.email.toLowerCase()} onClick={() => void attempt(erase)}>Delete account</Button>
             </div>
           </Notice>
         )}

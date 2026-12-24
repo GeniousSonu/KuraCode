@@ -25,7 +25,7 @@ function findFiles(dir: string, ext = [".ts", ".tsx", ".js", ".mjs"]): string[] 
 }
 
 describe("Config-Driven Host Invariant (KURACODE-HOST-SPLIT-001)", () => {
-  it("ensures zero hard-coded genioussonu.me hostnames exist in package source code outside config", () => {
+  it("ensures zero hard-coded hostnames of ours exist in package source code outside config", () => {
     const packagesToCheck = [
       path.join(repoRoot, "packages/web/src"),
       path.join(repoRoot, "packages/extension/src"),
@@ -40,7 +40,7 @@ describe("Config-Driven Host Invariant (KURACODE-HOST-SPLIT-001)", () => {
         const content = fs.readFileSync(file, "utf8");
         const lines = content.split("\n");
         lines.forEach((line, index) => {
-          if (line.includes("genioussonu.me")) {
+          if (/genioussonu\.me|kuracode\.wefik\.world/.test(line)) {
             violations.push({
               file: path.relative(repoRoot, file),
               line: index + 1,
@@ -52,7 +52,7 @@ describe("Config-Driven Host Invariant (KURACODE-HOST-SPLIT-001)", () => {
     }
 
     if (violations.length > 0) {
-      console.error("Detected hard-coded genioussonu.me hostnames in source code:", violations);
+      console.error("Detected hard-coded hostnames in source code:", violations);
     }
 
     expect(violations).toEqual([]);
