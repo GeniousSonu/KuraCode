@@ -8,10 +8,17 @@ on:
 permissions:
   contents: read
 
+# Cancel superseded runs on the same branch/PR to save minutes.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  verify-ubuntu:
-    name: Full Quality Gate (Ubuntu Linux)
+  # ── 1. Lint + type-check (fast, no build) ────────────────────────────────
+  lint-types:
+    name: Lint & Type-check
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
 
@@ -24,7 +31,7 @@ jobs:
           node-version: 22
           cache: pnpm
 
-      - name: Install dependencies (frozen)
+      - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
       - name: Brand asset regeneration & check
@@ -38,8 +45,30 @@ jobs:
       - name: Type-check
         run: pnpm typecheck
 
-      - name: Build dual extensions & web
-        run: pnpm build
+      - name: Documentation and copy checks
+        run: |
+          node --experimental-strip-types scripts/docs-freshness.ts
+          node --experimental-strip-types scripts/scan-content-truth.ts
+
+  # ── 2. Unit tests + version gates ────────────────────────────────────────
+  unit-tests:
+    name: Unit Tests & Version Integrity
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.16.1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
 
       - name: Unit & Migration tests
         run: pnpm test
@@ -50,17 +79,55 @@ jobs:
       - name: Release & Permissions Gate
         run: node --experimental-strip-types scripts/release-check.ts
 
-      - name: Documentation Freshness Check
-        run: node --experimental-strip-types scripts/docs-freshness.ts
+  # ── 3. Build + package + e2e (heaviest) ──────────────────────────────────
+  build-e2e:
+    name: Build, E2E & Package
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.16.1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Brand asset regeneration
+        run: pnpm brand:build
+
+      - name: Build dual extensions & web
+        run: pnpm build
+
+      - name: What ships holds no secrets, test servers or repository links
+        run: |
+          node --experimental-strip-types scripts/verify-client-secrets.ts
+          node --experimental-strip-types scripts/verify-production-urls.ts
+          node --experimental-strip-types scripts/verify-shipped-clean.ts
 
       - name: web-ext lint (Firefox output)
         run: node scripts/web-ext-lint.mjs packages/extension/.output/firefox-mv3
 
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ hashFiles('packages/extension/package.json') }}
+
       - name: Install Playwright Chromium
         run: pnpm --filter @kuracode/extension exec playwright install --with-deps chromium
 
-      - name: Playwright E2E Scenarios & Redesign Measurement
+      - name: Playwright E2E Scenarios
         run: xvfb-run --auto-servernum pnpm --filter @kuracode/extension e2e
+
+      - name: The Firefox build in Firefox
+        run: pnpm --filter @kuracode/extension e2e:firefox
 
       - name: Package Release Archives
         run: pnpm package
@@ -76,9 +143,11 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
+  # ── 4. Homepage (Node 24, separate pnpm filter) ──────────────────────────
   homepage:
     name: Homepage (kuracode.wefik.world)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
@@ -91,7 +160,7 @@ jobs:
           node-version: 24
           cache: pnpm
 
-      - name: Install dependencies (frozen)
+      - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
       - name: Unit tests
@@ -103,6 +172,12 @@ jobs:
       - name: Built-site checks (SEO, links, content rules, downloads)
         run: pnpm --filter @kuracode/home test:build
 
+      - name: Cache Playwright browsers (home)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-home-${{ hashFiles('packages/home/package.json') }}
+
       - name: Install Playwright Chromium
         run: pnpm --filter @kuracode/home exec playwright install --with-deps chromium
 
@@ -111,10 +186,12 @@ jobs:
         env:
           CI: true
 
+  # ── 5. Cross-platform build smoke ────────────────────────────────────────
   smoke-cross-platform:
     name: Build Smoke (${{ matrix.os }})
-    needs: [verify-ubuntu]
+    needs: [lint-types, unit-tests, build-e2e]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     strategy:
       matrix:
         os: [macos-latest, windows-latest]
@@ -130,7 +207,7 @@ jobs:
           node-version: 22
           cache: pnpm
 
-      - name: Install dependencies (frozen)
+      - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
       - name: Cross-platform Build

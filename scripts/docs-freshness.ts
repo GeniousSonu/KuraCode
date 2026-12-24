@@ -5,6 +5,7 @@
  * Verifies that documentation, store listings, privacy notes, and audit reports
  * are fresh, consistent with the codebase, and contain zero mentions of deprecated names.
  */
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -102,6 +103,11 @@ for (const d of DOC_DIRS) {
 if (errors === 0) {
   success("Zero forbidden legacy names found in documentation");
 }
+
+// 3. The feature list names files that exist, and its outputs are current
+const registry = spawnSync(process.execPath, ["--experimental-strip-types", "--no-warnings", path.join(ROOT, "scripts/build-features-registry.ts"), "--check"], { encoding: "utf8" });
+if (registry.status === 0) success(registry.stdout.replace(/^✔\s*/, "").trim());
+else error(`Feature registry:\n${registry.stderr.trim()}`);
 
 console.info("\n=========================================================");
 if (errors > 0) {

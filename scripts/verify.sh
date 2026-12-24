@@ -48,12 +48,14 @@ node --experimental-strip-types scripts/release-check.ts
 step "Documentation Freshness & Integrity"
 node --experimental-strip-types scripts/docs-freshness.ts
 node --experimental-strip-types scripts/check-doc-drift.ts
+node --experimental-strip-types scripts/scan-content-truth.ts
 
 step "Client Bundle Secret Leak & Negative Detection Gate"
 node --experimental-strip-types scripts/test-planted-secret.ts
 node --experimental-strip-types scripts/verify-client-secrets.ts
 node --experimental-strip-types scripts/verify-production-urls.ts
 node --experimental-strip-types scripts/verify-no-static-healthz.ts
+node --experimental-strip-types scripts/verify-shipped-clean.ts
 
 step "web-ext lint (Firefox output)"
 node scripts/web-ext-lint.mjs packages/extension/.output/firefox-mv3
@@ -88,6 +90,13 @@ if ls packages/extension/e2e/*.spec.ts >/dev/null 2>&1; then
   fi
 else
   echo "e2e: no specs found — skipping."
+fi
+
+if command -v geckodriver >/dev/null 2>&1; then
+  step "The Firefox build in Firefox"
+  pnpm --filter @kuracode/extension e2e:firefox
+else
+  echo "Firefox: geckodriver isn't installed, skipping."
 fi
 
 step "All gates green ✔"

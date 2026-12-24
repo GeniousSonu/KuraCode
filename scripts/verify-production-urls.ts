@@ -15,6 +15,7 @@ const __dirname = path.dirname(__filename);
 const root = path.resolve(__dirname, "..");
 
 const ALLOWED_HOSTS = new Set([
+  "www.genioussonu.me",
   "app.genioussonu.me",
   "api.genioussonu.me",
   "auth.genioussonu.me",
@@ -23,6 +24,7 @@ const ALLOWED_HOSTS = new Set([
   "iirewsgozaaznncczqba.supabase.co",
   "accounts.google.com",
   "github.com",
+  "wefik.world", // who makes KuraCode
   "api.github.com",
   "microsoftedge.microsoft.com",
   "chromewebstore.google.com",

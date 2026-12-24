@@ -47,14 +47,13 @@ jobs:
           fi
           echo "Target archive: $ZIP ($(wc -c < "$ZIP") bytes)"
 
-          if [ -z "${{ secrets.CHROME_CLIENT_ID }}" ] || [ "${{ inputs.dry_run }}" = "true" ]; then
-            echo "================================================================="
-            echo "[CHROME WEB STORE DRY-RUN / MISSING CREDENTIALS]"
-            echo "Store submission simulated cleanly without error."
-            echo "Reason: dry_run=${{ inputs.dry_run }} or CHROME_CLIENT_ID not yet supplied."
-            echo "To supply credentials, configure environment secret CHROME_CLIENT_ID."
-            echo "================================================================="
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            echo "::notice::Chrome Web Store: dry_run=true. Archive validated; submission skipped intentionally."
             exit 0
+          fi
+          if [ -z "${{ secrets.CHROME_CLIENT_ID }}" ]; then
+            echo "::error::Chrome Web Store: dry_run=false but CHROME_CLIENT_ID is not set. Configure the chrome-web-store environment secret to publish."
+            exit 1
           fi
 
           echo "Submitting to Chrome Web Store via chrome-webstore-upload-cli..."
@@ -84,14 +83,13 @@ jobs:
           fi
           echo "Target archive: $ZIP ($(wc -c < "$ZIP") bytes)"
 
-          if [ -z "${{ secrets.EDGE_API_KEY }}" ] || [ "${{ inputs.dry_run }}" = "true" ]; then
-            echo "================================================================="
-            echo "[MICROSOFT EDGE ADD-ONS DRY-RUN / MISSING CREDENTIALS]"
-            echo "Store submission simulated cleanly without error."
-            echo "Reason: dry_run=${{ inputs.dry_run }} or EDGE_API_KEY not yet supplied."
-            echo "To supply credentials, configure environment secret EDGE_API_KEY."
-            echo "================================================================="
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            echo "::notice::Microsoft Edge Add-ons: dry_run=true. Archive validated; submission skipped intentionally."
             exit 0
+          fi
+          if [ -z "${{ secrets.EDGE_API_KEY }}" ]; then
+            echo "::error::Microsoft Edge Add-ons: dry_run=false but EDGE_API_KEY is not set. Configure the edge-addons environment secret to publish."
+            exit 1
           fi
 
           echo "Submitting to Microsoft Edge Partner Center API..."
@@ -117,14 +115,13 @@ jobs:
           echo "Target archive: $ZIP ($(wc -c < "$ZIP") bytes)"
           echo "Source archive: $SRC_ZIP ($(wc -c < "$SRC_ZIP") bytes)"
 
-          if [ -z "${{ secrets.FIREFOX_API_KEY }}" ] || [ "${{ inputs.dry_run }}" = "true" ]; then
-            echo "================================================================="
-            echo "[MOZILLA FIREFOX AMO DRY-RUN / MISSING CREDENTIALS]"
-            echo "AMO submission simulated cleanly without error."
-            echo "Reason: dry_run=${{ inputs.dry_run }} or FIREFOX_API_KEY not yet supplied."
-            echo "To supply credentials, configure environment secret FIREFOX_API_KEY."
-            echo "================================================================="
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            echo "::notice::Mozilla AMO: dry_run=true. Archive validated; submission skipped intentionally."
             exit 0
+          fi
+          if [ -z "${{ secrets.FIREFOX_API_KEY }}" ]; then
+            echo "::error::Mozilla AMO: dry_run=false but FIREFOX_API_KEY is not set. Configure the firefox-amo environment secret to publish."
+            exit 1
           fi
 
           echo "Signing extension on Mozilla AMO via web-ext..."

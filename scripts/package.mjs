@@ -173,8 +173,9 @@ const testerChecksums = [
 ].join("\n") + "\n";
 await writeFile(path.join(webPublicDownloads, "SHA256SUMS.txt"), testerChecksums, "utf8");
 
-// Write dynamic checksums for the web client
+// Write dynamic checksums for the web client (version included for the content engineer)
 const checksumsJson = {
+  version,
   chrome: chromeHash,
   edge: edgeHash,
   firefox: firefoxHash,

@@ -71,13 +71,15 @@ jobs:
 
       - name: Extract Version & Prerelease Metadata
         id: pkg
+        env:
+          GIT_REF: ${{ github.ref }}
         run: |
           VERSION=$(node -p "require('./package.json').version")
-          echo "version=${VERSION}" >> $GITHUB_OUTPUT
-          if [[ "${VERSION}" == *"-"* ]] || [[ "${{ github.ref }}" == *"beta"* ]] || [[ "${{ github.ref }}" == *"rc"* ]]; then
-            echo "is_prerelease=true" >> $GITHUB_OUTPUT
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          if [[ "${VERSION}" == *"-"* ]] || [[ "${GIT_REF}" == *beta* ]] || [[ "${GIT_REF}" == *rc* ]]; then
+            echo "is_prerelease=true" >> "$GITHUB_OUTPUT"
           else
-            echo "is_prerelease=false" >> $GITHUB_OUTPUT
+            echo "is_prerelease=false" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Upload Release Artifacts

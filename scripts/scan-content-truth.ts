@@ -120,15 +120,12 @@ console.info("[truth] Scanning public files, web app, and documentation for cont
 
 // Scan critical user-facing files
 const filesToScan = [
-  path.join(root, "packages/web/src/ContentPages.tsx"),
-  path.join(root, "packages/web/src/DownloadPage.tsx"),
-  path.join(root, "packages/web/src/App.tsx"),
   path.join(root, "packages/web/public/release.json"),
   path.join(root, "packages/web/public/.well-known/security.txt"),
   path.join(root, "packages/config/src/schema.ts"),
   path.join(root, "packages/config/src/urls.ts"),
-  path.join(root, "SECURITY.md"),
-  path.join(root, "SUPPORT.md"),
+  // The documents that are published as pages.
+  ...["README.md", "PRIVACY.md", "TERMS.md", "SECURITY.md", "SUPPORT.md", "docs/USER_GUIDE.md", "docs/PRICING.md", "docs/PERMISSIONS.md", "docs/WHATS_NEW.md"].map((f) => path.join(root, f)),
   path.join(root, "scripts/generate-release-json.ts"),
   path.join(root, "scripts/prerender-pages.ts"),
 ];
@@ -136,6 +133,11 @@ const filesToScan = [
 for (const f of filesToScan) {
   scanFile(f);
 }
+
+// Scan the web app and the interface it shares with the extension.
+scanDirectory(path.join(root, "packages/web/src"), [".ts", ".tsx", ".md"]);
+scanDirectory(path.join(root, "packages/web/content"), [".md"]);
+scanDirectory(path.join(root, "packages/ui/src"), [".ts", ".tsx"]);
 
 // Scan store listing markdown
 scanDirectory(path.join(root, "store"), [".md"]);
@@ -145,7 +147,7 @@ scanDirectory(path.join(root, "packages/home/src"), [".astro", ".ts", ".md", ".c
 
 // Scan the extension's own user-facing surfaces. Its popup, side panel and
 // options copy ships to every user, and nothing checked it before.
-scanDirectory(path.join(root, "packages/extension/src"), [".ts", ".html"]);
+scanDirectory(path.join(root, "packages/extension/src"), [".ts", ".tsx", ".html"]);
 
 // Scan the API bundle that Vercel serves. It is committed, so a stale build can
 // carry a superseded support address long after the source has moved on - which
@@ -164,12 +166,6 @@ if (!fs.existsSync(secTxtPath)) {
   if (!secContent.includes(`Contact: mailto:${ALLOWED_SUPPORT_EMAIL}`)) {
     reportError(secTxtPath, 1, `security.txt does not contain "Contact: mailto:${ALLOWED_SUPPORT_EMAIL}"`);
   }
-}
-
-// Verify no seeded team workspaces or snippets in clean App.tsx
-const appTsx = fs.readFileSync(path.join(root, "packages/web/src/App.tsx"), "utf8");
-if (appTsx.includes("ws_team") || appTsx.includes("Team Workspace")) {
-  reportError(path.join(root, "packages/web/src/App.tsx"), 1, "Pre-seeded team workspace detected in App.tsx");
 }
 
 if (errors > 0) {

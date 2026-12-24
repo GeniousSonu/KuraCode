@@ -60,3 +60,6 @@ skills-lock.json
 packages/web/public/downloads/*.zip
 packages/web/dist/downloads/*.zip
 
+
+# Browser tests: builds against a local server
+packages/extension/.e2e/

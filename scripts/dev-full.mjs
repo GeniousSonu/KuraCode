@@ -12,7 +12,6 @@ console.info("============================================================");
 console.info("Starting local mock services & API server on http://localhost:3000");
 console.info("- Mock OIDC Identity Provider (Google, GitHub, GitLab, Microsoft)");
 console.info("- Local Mail Catcher Inbox: http://localhost:3000/api/mail/inbox");
-console.info("- ALTCHA PoW Challenge:     http://localhost:3000/api/altcha/challenge");
 console.info("- Liveness / Readiness:      http://localhost:3000/healthz");
 console.info("- Manual Test Page:          http://localhost:7331/demo.html\n");
 

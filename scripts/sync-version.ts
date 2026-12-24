@@ -97,6 +97,7 @@ export function syncVersions(explicitVersion?: string): void {
     "packages/config/package.json",
     "packages/adapters/package.json",
     "packages/api/package.json",
+    "packages/ui/package.json",
   ];
 
   for (const pkgRel of packagesToSync) {

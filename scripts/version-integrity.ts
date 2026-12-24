@@ -57,6 +57,7 @@ checkJsonVersion("packages/web/package.json", "Web app package.json");
 checkJsonVersion("packages/config/package.json", "Config package.json");
 checkJsonVersion("packages/adapters/package.json", "Adapters package.json");
 checkJsonVersion("packages/api/package.json", "API package.json");
+checkJsonVersion("packages/ui/package.json", "UI package.json");
 
 // 3. Validate CHANGELOG.md top entry
 const changelogPath = path.join(ROOT, "CHANGELOG.md");

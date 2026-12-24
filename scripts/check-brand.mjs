@@ -125,7 +125,8 @@ if (fs.existsSync(webIndex)) {
   ].map((m) => m[1]);
   const webDist = path.dirname(webIndex);
   for (const ref of hrefs) {
-    if (!fs.existsSync(path.join(webDist, ref)))
+    // Social pictures are referenced by their full address on the app's host.
+    if (!fs.existsSync(path.join(webDist, new URL(ref, "https://app.genioussonu.me").pathname)))
       fail(`web ref not in build: ${ref}`);
   }
 }

@@ -9,6 +9,7 @@ export default tseslint.config(
     ignores: [
       "**/dist/**",
       "**/.output/**",
+      "**/.e2e/**",
       "**/node_modules/**",
       "**/.cache/**",
       "**/.astro/**",
@@ -47,13 +48,17 @@ export default tseslint.config(
   },
   {
     // Build plumbing and e2e tooling run under Node.
-    files: ["**/build.mjs", "**/scripts/**/*.{ts,mjs}", "**/e2e/**/*.{mjs,ts}", "**/astro.config.mjs"],
+    files: ["**/build.mjs", "**/scripts/**/*.{ts,mjs}", "**/e2e/**/*.{mjs,ts}", "**/astro.config.mjs", "packages/test-fixtures/*.mjs"],
     languageOptions: {
       globals: globals.node,
     },
     rules: {
       "no-empty-pattern": "off",
     },
+  },
+  {
+    files: ["packages/web/src/sw.js"],
+    languageOptions: { globals: { ...globals.serviceworker, __FILES__: "readonly" } },
   },
   {
     // Saved real-page fixtures are browser scripts served to the e2e harness.

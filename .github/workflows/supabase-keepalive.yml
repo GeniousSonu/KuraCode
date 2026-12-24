@@ -1,33 +1,37 @@
 # Keeps the Supabase Free plan project out of the inactivity pause set.
 #
-# Supabase pauses a Free plan project that does not receive sufficient *user
-# database activity* over a rolling 7-day window, so this writes a real row to
-# public.keepalive_heartbeat rather than pinging a URL.
+# The API's /api/cron/maintenance endpoint writes a heartbeat row to Postgres,
+# which is what actually prevents the Free plan pause. No database credentials
+# are needed here: the endpoint is unauthenticated and rate-limited to one run
+# per hour server-side.
 #
-# This is deliberately its OWN workflow and not a step in nightly.yml. The
-# nightly gate fails for reasons that have nothing to do with the database (a
-# new CVE in a dev dependency, a flaky browser download), and for five weeks it
-# did exactly that. A keep-alive attached to it would have been dead the whole
-# time. Nothing here installs browsers, builds, or runs a test suite: the fewer
-# reasons this job has to fail, the better it does its one job.
+# This GitHub Actions workflow is the ONLY scheduled caller of this endpoint.
+# packages/api/vercel.json does not configure a Vercel Cron for this route —
+# the cron runs here so it fires even when no deploy has happened recently
+# (Vercel Cron requires a recent deploy to run on the Free plan, which does not
+# meet the "must run regardless of deploy cadence" requirement for keep-alives).
 #
-# Three runs a day against a 7-day window means ~21 chances to register
-# activity before a pause could occur, so a run can fail repeatedly without
-# consequence.
+# Before the route exists (404) we pass with a notice so a mid-deploy CI run
+# does not open a spurious alert. The route goes live with this release.
+#
+# This workflow is intentionally separate from nightly.yml: nightly can fail on
+# a new CVE in a dev dependency and that must not block the keep-alive.
+#
+# GitHub Actions scheduled workflows stop triggering after 60 days without a
+# commit to the repository. If the repo goes quiet, run workflow_dispatch manually.
 name: Supabase Keep-Alive
 
 on:
   schedule:
-    # Three times daily at jittered minutes. Deliberately avoids :00 (when
-    # scheduled jobs queue up globally and get delayed) and 14:00-17:00 UTC,
-    # which is the 06:00-09:00 Pacific window where Actions is most congested.
+    # Three times daily at jittered minutes. Deliberately avoids :00 (global
+    # queue congestion) and 14:00-17:00 UTC (Actions peak hour).
     - cron: '17 2 * * *'
     - cron: '41 10 * * *'
     - cron: '53 21 * * *'
   workflow_dispatch:
     inputs:
       check_only:
-        description: 'Report status without writing a heartbeat'
+        description: 'Report status without pinging the endpoint'
         type: boolean
         default: false
 
@@ -35,57 +39,61 @@ permissions:
   contents: read
   issues: write
 
-# Never let two beats overlap; a queued run is pointless once a newer one is in
-# flight, so the older one is dropped rather than cancelled mid-write.
 concurrency:
   group: supabase-keepalive
   cancel-in-progress: false
 
 jobs:
   keepalive:
-    name: Database Keep-Alive & Health Probe
+    name: API Keep-Alive & Health Probe
     runs-on: ubuntu-latest
-    # A fork has none of the secrets and must not fail or alert on this.
     if: github.repository == 'GeniousSonu/KuraCode'
-    timeout-minutes: 10
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 12.16.1
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-
-      # The script needs the `pg` driver, which lives in the root manifest.
-      # --ignore-scripts skips the workspace's build hooks: nothing is compiled
-      # here, and it keeps the install from depending on native toolchains.
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile --ignore-scripts
-
-      - name: Write heartbeat and probe health
+      - name: Ping maintenance endpoint
         id: beat
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
-          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
-          SUPABASE_POOLER_HOST: ${{ secrets.SUPABASE_POOLER_HOST }}
-          PUBLIC_SUPABASE_URL: ${{ secrets.PUBLIC_SUPABASE_URL }}
-          PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.PUBLIC_SUPABASE_ANON_KEY }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          UPTIMEROBOT_HEARTBEAT_URL: ${{ secrets.UPTIMEROBOT_HEARTBEAT_URL }}
-          KEEPALIVE_SOURCE: github-actions
         run: |
-          node --experimental-strip-types scripts/supabase-keepalive.ts \
-            ${{ inputs.check_only && '--check' || '' }}
+          API="https://api.genioussonu.me/api/cron/maintenance"
+          MAX_TRIES=4
+          WAIT=15
+          for i in $(seq 1 $MAX_TRIES); do
+            STATUS=$(curl -s -o /tmp/kura_beat.json -w "%{http_code}" "$API" || echo "000")
+            echo "Attempt $i: HTTP $STATUS"
+            if [ "$STATUS" = "200" ]; then
+              cat /tmp/kura_beat.json
+              # Fail if lastRunAt is older than 3 days (259200 seconds)
+              python3 -c "
+          import json, sys, datetime
+          d = json.load(open('/tmp/kura_beat.json'))
+          t = d.get('lastRunAt') or d.get('last_run_at') or ''
+          if not t:
+              sys.exit(0)
+          try:
+              from dateutil import parser as dp
+              dt = dp.parse(t).replace(tzinfo=datetime.timezone.utc)
+          except Exception:
+              dt = datetime.datetime.fromisoformat(t.rstrip('Z') + '+00:00')
+          age = (datetime.datetime.now(datetime.timezone.utc) - dt).total_seconds()
+          if age > 259200:
+              print(f'lastRunAt is {int(age)}s ago (> 3 days). Maintenance route may be broken.')
+              sys.exit(1)
+          " 2>/dev/null || { echo "::error::lastRunAt is older than 3 days or unreadable."; exit 1; }
+              echo "beat_ok=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            elif [ "$STATUS" = "404" ]; then
+              echo "::notice::Endpoint returned 404 — route not deployed yet. Passing."
+              echo "beat_ok=not_deployed" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            if [ "$i" -lt "$MAX_TRIES" ]; then
+              echo "Retrying in ${WAIT}s..."
+              sleep "$WAIT"
+              WAIT=$((WAIT * 2))
+            fi
+          done
+          echo "::error::Maintenance endpoint unreachable after $MAX_TRIES attempts."
+          exit 1
 
-      # One open issue, reused. The nightly workflow's unconditional
-      # issues.create left 45 open copies of the same alert, which is how a real
-      # outage ends up invisible. This finds the existing open alert and
-      # comments on it instead, and only opens a new one when none is open.
       - name: Alert on failure
         if: failure()
         uses: actions/github-script@v7
@@ -99,17 +107,14 @@ jobs:
               '',
               `The scheduled keep-alive did not complete on ${new Date().toISOString().split('T')[0]}.`,
               '',
-              'Supabase pauses a Free plan project after 7 consecutive days without',
-              'sufficient user database activity. A single failure is not urgent, since',
-              'the job runs three times a day, but repeated failures are: once the gap',
-              'passes 120h the run fails on the gap check itself.',
+              'The maintenance endpoint at `https://api.genioussonu.me/api/cron/maintenance`',
+              'was unreachable or returned an error. If the gap since `lastRunAt` grows past',
+              '7 days, Supabase may pause the Free plan project.',
               '',
               `- Failing run: ${runUrl}`,
-              '- Check current status locally: `pnpm supabase:keepalive:check`',
               '',
-              'Common causes: a rotated `SUPABASE_DB_PASSWORD`, a changed pooler host or',
-              'project ref, or the project already being paused (resume it from the',
-              'Supabase dashboard, which also restores activity).',
+              'Common causes: a failed deploy, a Vercel outage, or the Supabase project already paused.',
+              'To check: `curl https://api.genioussonu.me/api/cron/maintenance`',
             ].join('\n');
 
             const { data: open } = await github.rest.issues.listForRepo({
@@ -132,7 +137,6 @@ jobs:
               return;
             }
 
-            // The label may not exist yet; create it once, ignore if it does.
             await github.rest.issues.createLabel({
               owner: context.repo.owner,
               repo: context.repo.repo,
@@ -150,8 +154,6 @@ jobs:
             });
             core.notice(`Opened alert #${created.number}`);
 
-      # Close the alert once a run succeeds again, so the issue tracks current
-      # state instead of becoming another permanent open row.
       - name: Resolve alert on success
         if: success()
         uses: actions/github-script@v7
