@@ -9,7 +9,7 @@
 
 ### After Every Release
 1. **Update Release Metadata:**
-   - Run `node scripts/generate-release-json.ts` to update `release.json` with commit timestamp.
+   - `pnpm bump` writes `release.json` with the version and its date.
    - Sync `packages/web/public/sitemap.xml` with current release date.
 2. **Pre-render Static Routes:**
    - Execute `pnpm --filter @kuracode/web build` to generate static HTML shells for `/docs`, `/download`, `/about`, etc.

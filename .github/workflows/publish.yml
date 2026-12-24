@@ -1,5 +1,8 @@
 name: Publish to Extension Stores
 
+# Part of release.yml. A store without credentials is skipped with a warning, because the release on
+# GitHub doesn't depend on it. After adding credentials, re-run the job from the release's run.
+# Edge has no job: its files are uploaded by hand in Partner Center (docs/setup/10-stores.md).
 on:
   workflow_call:
     inputs:
@@ -10,17 +13,6 @@ on:
         required: false
         type: boolean
         default: false
-  workflow_dispatch:
-    inputs:
-      version:
-        description: 'Version to publish (e.g. 0.1.0)'
-        required: true
-        type: string
-      dry_run:
-        description: 'Dry run mode (validate credentials and files without submitting)'
-        required: true
-        type: boolean
-        default: true
 
 # Must stay within what release.yml grants: a called workflow asking for more (it used to ask for
 # pull-requests: write) fails the whole release at startup. Store uploads only need to read.
@@ -38,61 +30,24 @@ jobs:
           name: release-artifacts
           path: release
 
-      - name: Validate and Publish to Chrome Web Store
+      - name: Upload to the Chrome Web Store
+        env:
+          ZIP: release/kuracode-chrome-${{ inputs.version }}.zip
+          DRY_RUN: ${{ inputs.dry_run }}
+          # chrome-webstore-upload-cli reads these four.
+          EXTENSION_ID: ${{ secrets.CHROME_EXTENSION_ID }}
+          CLIENT_ID: ${{ secrets.CHROME_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.CHROME_CLIENT_SECRET }}
+          REFRESH_TOKEN: ${{ secrets.CHROME_REFRESH_TOKEN }}
         run: |
-          ZIP="release/kuracode-chrome-${{ inputs.version }}.zip"
-          if [ ! -f "$ZIP" ]; then
-            echo "::error::Target artifact $ZIP not found!"
-            exit 1
+          ls -l "$ZIP"
+          if [ "$DRY_RUN" = "true" ]; then
+            echo "::notice::Chrome Web Store: dry run, nothing was sent."
+          elif [ -z "$CLIENT_ID" ]; then
+            echo "::warning::Chrome Web Store: nothing was sent, because the environment chrome-web-store has no CHROME_CLIENT_ID."
+          else
+            npx --yes chrome-webstore-upload-cli@3 upload --source "$ZIP"
           fi
-          echo "Target archive: $ZIP ($(wc -c < "$ZIP") bytes)"
-
-          if [ "${{ inputs.dry_run }}" = "true" ]; then
-            echo "::notice::Chrome Web Store: dry_run=true. Archive validated; submission skipped intentionally."
-            exit 0
-          fi
-          if [ -z "${{ secrets.CHROME_CLIENT_ID }}" ]; then
-            echo "::error::Chrome Web Store: dry_run=false but CHROME_CLIENT_ID is not set. Configure the chrome-web-store environment secret to publish."
-            exit 1
-          fi
-
-          echo "Submitting to Chrome Web Store via chrome-webstore-upload-cli..."
-          npx chrome-webstore-upload-cli upload \
-            --source "$ZIP" \
-            --extension-id "${{ secrets.CHROME_EXTENSION_ID }}" \
-            --client-id "${{ secrets.CHROME_CLIENT_ID }}" \
-            --client-secret "${{ secrets.CHROME_CLIENT_SECRET }}" \
-            --refresh-token "${{ secrets.CHROME_REFRESH_TOKEN }}"
-
-  publish-edge:
-    name: Microsoft Edge Add-ons
-    runs-on: ubuntu-latest
-    environment: edge-addons
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: release-artifacts
-          path: release
-
-      - name: Validate and Publish to Microsoft Edge Add-ons
-        run: |
-          ZIP="release/kuracode-edge-${{ inputs.version }}.zip"
-          if [ ! -f "$ZIP" ]; then
-            echo "::error::Target artifact $ZIP not found!"
-            exit 1
-          fi
-          echo "Target archive: $ZIP ($(wc -c < "$ZIP") bytes)"
-
-          if [ "${{ inputs.dry_run }}" = "true" ]; then
-            echo "::notice::Microsoft Edge Add-ons: dry_run=true. Archive validated; submission skipped intentionally."
-            exit 0
-          fi
-          if [ -z "${{ secrets.EDGE_API_KEY }}" ]; then
-            echo "::error::Microsoft Edge Add-ons: dry_run=false but EDGE_API_KEY is not set. Configure the edge-addons environment secret to publish."
-            exit 1
-          fi
-
-          echo "Submitting to Microsoft Edge Partner Center API..."
 
   publish-firefox:
     name: Mozilla Firefox AMO
@@ -104,43 +59,22 @@ jobs:
           name: release-artifacts
           path: release
 
-      - name: Validate and Submit to Mozilla Add-ons (AMO)
+      - name: Submit to Mozilla Add-ons
+        env:
+          ZIP: release/kuracode-firefox-${{ inputs.version }}.zip
+          SOURCE: release/kuracode-source-${{ inputs.version }}.zip
+          DRY_RUN: ${{ inputs.dry_run }}
+          # web-ext reads these two.
+          WEB_EXT_API_KEY: ${{ secrets.FIREFOX_API_KEY }}
+          WEB_EXT_API_SECRET: ${{ secrets.FIREFOX_API_SECRET }}
         run: |
-          ZIP="release/kuracode-firefox-${{ inputs.version }}.zip"
-          SRC_ZIP="release/kuracode-source-${{ inputs.version }}.zip"
-          if [ ! -f "$ZIP" ]; then
-            echo "::error::Target artifact $ZIP not found!"
-            exit 1
+          ls -l "$ZIP" "$SOURCE"
+          if [ "$DRY_RUN" = "true" ]; then
+            echo "::notice::Mozilla Add-ons: dry run, nothing was sent."
+          elif [ -z "$WEB_EXT_API_KEY" ]; then
+            echo "::warning::Mozilla Add-ons: nothing was sent, because the environment firefox-amo has no FIREFOX_API_KEY."
+          else
+            unzip -q "$ZIP" -d firefox
+            # A review by a person can take days, so don't wait for it.
+            npx --yes web-ext@10 sign --source-dir firefox --upload-source-code "$SOURCE" --channel listed --approval-timeout 0
           fi
-          echo "Target archive: $ZIP ($(wc -c < "$ZIP") bytes)"
-          echo "Source archive: $SRC_ZIP ($(wc -c < "$SRC_ZIP") bytes)"
-
-          if [ "${{ inputs.dry_run }}" = "true" ]; then
-            echo "::notice::Mozilla AMO: dry_run=true. Archive validated; submission skipped intentionally."
-            exit 0
-          fi
-          if [ -z "${{ secrets.FIREFOX_API_KEY }}" ]; then
-            echo "::error::Mozilla AMO: dry_run=false but FIREFOX_API_KEY is not set. Configure the firefox-amo environment secret to publish."
-            exit 1
-          fi
-
-          echo "Signing extension on Mozilla AMO via web-ext..."
-          npx web-ext sign \
-            --source-dir "packages/extension/.output/firefox-mv3" \
-            --api-key "${{ secrets.FIREFOX_API_KEY }}" \
-            --api-secret "${{ secrets.FIREFOX_API_SECRET }}" \
-            --channel listed
-
-  website-sync:
-    name: Website Sync & Changelog Anchor
-    needs: [publish-chrome, publish-edge, publish-firefox]
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Generate Website Update Notes
-        run: |
-          ANCHOR="v$(echo ${{ inputs.version }} | tr '.' '-')"
-          echo "Syncing website notes for v${{ inputs.version }} (anchor #${ANCHOR})..."
-          echo "Release completed. Official site should point to https://github.com/GeniousSonu/KuraCode/releases/tag/v${{ inputs.version }}"
-

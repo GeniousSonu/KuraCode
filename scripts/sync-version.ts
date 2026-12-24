@@ -11,11 +11,10 @@
  *  - packages/web/package.json
  *  - packages/config/package.json
  *  - packages/adapters/package.json
- *  - packages/api/package.json
+ *  - packages/api/package.json, packages/ui/package.json, packages/home/package.json
  *  - packages/web/src/version.ts
  *  - packages/api/src/version.ts
  *  - packages/extension/src/shared/version.ts
- *  - packages/extension/src/options/main.ts
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -98,6 +97,7 @@ export function syncVersions(explicitVersion?: string): void {
     "packages/adapters/package.json",
     "packages/api/package.json",
     "packages/ui/package.json",
+    "packages/home/package.json",
   ];
 
   for (const pkgRel of packagesToSync) {
@@ -182,15 +182,6 @@ export const API_SERVER_VERSION = "${vInfo.raw}";
 `;
   fs.writeFileSync(apiVersionPath, apiVersionContent, "utf8");
   console.info(`  ✓ Updated packages/api/src/version.ts`);
-
-  // 7. packages/extension/src/options/main.ts fallback
-  const optionsMainPath = path.join(ROOT, "packages", "extension", "src", "options", "main.ts");
-  if (fs.existsSync(optionsMainPath)) {
-    let optContent = fs.readFileSync(optionsMainPath, "utf8");
-    optContent = optContent.replace(/\{\s*version:\s*"[^"]*"\s*\}/g, `{ version: "${vInfo.raw}" }`);
-    fs.writeFileSync(optionsMainPath, optContent, "utf8");
-    console.info(`  ✓ Updated packages/extension/src/options/main.ts`);
-  }
 }
 
 // If executed directly as CLI script

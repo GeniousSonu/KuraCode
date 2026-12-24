@@ -2,7 +2,8 @@
 import { test as base, chromium, type BrowserContext, type Page, type Worker } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 
-export const OUTPUT = fileURLToPath(new URL("../.output/", import.meta.url));
+/** The builds under test. scripts/post-release-smoke.sh points this at the unpacked release files. */
+export const OUTPUT = process.env.KURA_E2E_BUILDS ?? fileURLToPath(new URL("../.output/", import.meta.url));
 /** Builds that talk to a server on this machine. Kept away from the ones that ship. */
 export const LOCAL = fileURLToPath(new URL("../.e2e/", import.meta.url));
 

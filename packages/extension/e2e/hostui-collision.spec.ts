@@ -1,18 +1,6 @@
 import { test, expect } from "./extension";
-import * as fs from "node:fs";
-import * as path from "node:path";
-import { fileURLToPath } from "node:url";
-
-const evidenceDir = path.resolve(
-  path.dirname(fileURLToPath(import.meta.url)),
-  "../../../docs/agent/evidence/hostui"
-);
 
 test.describe("Host UI Collision & Safe Placement Verification", () => {
-  test.beforeAll(() => {
-    fs.mkdirSync(evidenceDir, { recursive: true });
-  });
-
   test("Claude code blocks: native controls stay 100% clickable and unobstructed", async ({ page }) => {
     await page.goto("http://localhost:8931/claude.html");
     await page.waitForLoadState("networkidle");
@@ -56,18 +44,10 @@ test.describe("Host UI Collision & Safe Placement Verification", () => {
     await btn3.scrollIntoViewIfNeeded();
     await expect(btn3).toBeVisible();
 
-    const debugEls3 = await btn3.evaluate((el) => {
+    const topEl3 = await btn3.evaluate((el) => {
       const rect = el.getBoundingClientRect();
-      const els = document.elementsFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
-      return els.map((e) => ({
-        tagName: e.tagName,
-        id: e.id,
-        className: e.className,
-        isKura: e.hasAttribute("data-kuracode-inline"),
-      }));
+      return document.elementsFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)[0]?.tagName;
     });
-    console.info("debugEls3:", debugEls3);
-    const topEl3 = debugEls3[0]?.tagName;
     expect(["BUTTON", "SPAN", "SVG", "path"]).toContain(topEl3);
 
     // Click native button 3 without interception!
@@ -91,12 +71,6 @@ test.describe("Host UI Collision & Safe Placement Verification", () => {
     });
     // Each pre must have at most 1 inline UI element, NEVER duplicates
     inlineCounts.forEach((count) => expect(count).toBeLessThanOrEqual(1));
-
-    // Save after-fix screenshot
-    await page.screenshot({
-      path: path.join(evidenceDir, "claude-after-fix.png"),
-      fullPage: true,
-    });
   });
 
   test("ChatGPT / Gemini / Perplexity toolbar fixture: native copy button works unobstructed", async ({ page }) => {
@@ -121,11 +95,6 @@ test.describe("Host UI Collision & Safe Placement Verification", () => {
 
     await copyBtn.click();
     await expect(page.locator("#click-feedback")).toHaveText("Clicks: 1");
-
-    await page.screenshot({
-      path: path.join(evidenceDir, "chatgpt-after-fix.png"),
-      fullPage: true,
-    });
   });
 
   test("Docs framework fixture: native copy button works unobstructed", async ({ page }) => {
@@ -138,10 +107,5 @@ test.describe("Host UI Collision & Safe Placement Verification", () => {
 
     await copyBtn.click();
     await expect(page.locator("#docs-status")).toHaveText("Native button clicked!");
-
-    await page.screenshot({
-      path: path.join(evidenceDir, "docs-framework-after-fix.png"),
-      fullPage: true,
-    });
   });
 });

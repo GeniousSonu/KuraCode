@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { closeNotes } from "../../../scripts/bump-version";
 import { parseManifestVersion } from "../../../scripts/sync-version";
 
 describe("parseManifestVersion (Browser Manifest Spec)", () => {
@@ -43,5 +44,22 @@ describe("parseManifestVersion (Browser Manifest Spec)", () => {
   it("throws if any segment exceeds 65535 limit", () => {
     expect(() => parseManifestVersion("70000.1.0")).toThrow(/exceeds browser maximum 65535/);
     expect(() => parseManifestVersion("1.0.0-beta.70000")).toThrow(/exceeds 65535/);
+  });
+});
+
+describe("closeNotes (what pnpm bump does to CHANGELOG.md)", () => {
+  const notes = "# Changelog\n\n## [Unreleased]\n\n- Links.\n\n## [0.9.1] - 2026-12-15\n";
+
+  it("gives the unreleased notes their version and date", () => {
+    expect(closeNotes(notes, "0.10.0", "2026-12-24")).toBe("# Changelog\n\n## [0.10.0] - 2026-12-24\n\n- Links.\n\n## [0.9.1] - 2026-12-15\n");
+  });
+
+  it("changes nothing when the version has its notes already", () => {
+    const closed = closeNotes(notes, "0.10.0", "2026-12-24");
+    expect(closeNotes(closed, "0.10.0", "2026-12-31")).toBe(closed);
+  });
+
+  it("refuses a version nobody wrote anything about", () => {
+    expect(() => closeNotes(notes.replace("## [Unreleased]\n\n- Links.\n\n", ""), "0.10.0", "2026-12-24")).toThrow(/CHANGELOG.md says nothing about 0.10.0/);
   });
 });

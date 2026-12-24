@@ -68,10 +68,10 @@ Invoke-Checked "verify-release-contents" { node --experimental-strip-types scrip
 Invoke-Checked "version-integrity" { node --experimental-strip-types scripts/version-integrity.ts }
 Invoke-Checked "scan-content-truth" { node --experimental-strip-types scripts/scan-content-truth.ts }
 
-# --- STEP 6: FEATURE REGISTRY AND METRICS REPORT ---
+# --- STEP 6: FEATURE REGISTRY ---
 Write-Host ""
-Write-Host "==> Step 6: Feature Health and State Report" -ForegroundColor Cyan
-Invoke-Checked "pnpm features:report" { pnpm features:report }
+Write-Host "==> Step 6: Feature Registry" -ForegroundColor Cyan
+Invoke-Checked "pnpm features:build" { pnpm features:build }
 
 # --- STEP 7: COMMIT AND PUSH ---
 Write-Host ""

@@ -113,6 +113,7 @@ test("an edit isn't lost when the popup closes in the middle of it", async ({ op
 test("workspaces, moving and the side panel following along", async ({ open }) => {
   const popup = await open("popup.html");
   const panel = await open("sidepanel.html", { width: 380, height: 760 });
+  await popup.bringToFront(); // a tab behind another one draws once a second
   await add(popup, "a", "In the personal space");
   await popup.getByRole("button", { name: "Back to the list" }).click();
   await popup.getByRole("button", { name: /^Workspace:/ }).click();

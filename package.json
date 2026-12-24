@@ -3,7 +3,7 @@
   "version": "0.9.1",
   "private": true,
   "type": "module",
-  "description": "KuraCode \u2014 code snippet capture & collaboration (Chrome extension + web app).",
+  "description": "KuraCode — code snippet capture & collaboration (Chrome extension + web app).",
   "scripts": {
     "brand:build": "node --experimental-strip-types scripts/build-icons.ts",
     "brand:check": "node scripts/check-brand.mjs",
@@ -64,7 +64,6 @@
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
-    "@cyclonedx/cyclonedx-npm": "^7.0.1",
     "@eslint/js": "^10.0.1",
     "@fontsource/inter": "^5.3.1",
     "@fontsource/jetbrains-mono": "^5.3.1",

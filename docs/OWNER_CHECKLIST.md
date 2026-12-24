@@ -6,7 +6,7 @@ What only you can do. Nothing here blocks the web app or the API: a push to `mai
 
 ## Now
 
-1. **Release the extension.** `pnpm bump minor`, commit, then `git tag v0.10.0` and `git push origin v0.10.0`. GitHub builds, tests and publishes the files, and the download pages pick them up. Until then people who download it get 0.9.1, which keeps working with the new server.
+1. **Release the extension.** Until then people who download it get 0.9.1, which keeps working with the new server. `pnpm bump minor` prepares everything and prints the next three commands: commit, tag, push the tag. GitHub then tests and builds it and publishes the files. When they are there, `git push origin main` brings them to the download pages. More in [RELEASING.md](RELEASING.md).
 2. **Put the product site online** (`kuracode.wefik.world`). In Vercel: *Add New → Project*, import this repository, set *Root Directory* to `packages/home` and leave *Include files outside the root directory* on. `vercel.json` has the rest; choose Node 24 in the project settings. Then add a DNS record: `CNAME`, `kuracode`, `cname.vercel-dns.com`.
 3. **Sign in once with GitHub and once with Google** at `app.genioussonu.me`. Tests can't do this. If Google says the address doesn't match, add `https://iirewsgozaaznncczqba.supabase.co/auth/v1/callback` to the client in Google Cloud. In Supabase, *Authentication → URL Configuration* has to allow `https://app.genioussonu.me/auth/callback`.
 

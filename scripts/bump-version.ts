@@ -2,13 +2,15 @@
 /**
  * scripts/bump-version.ts
  *
- * Single-command version bumper for KuraCode:
- *  - Calculates target version (next minor, patch, major, or explicit)
- *  - Supports environment variable override: KURACODE_VERSION=<x.y.z>
- *  - Updates root package.json
- *  - Runs scripts/sync-version.ts to propagate version to all workspace packages, manifests,
- *    API client headers, web app footer, and options diagnostics
+ * pnpm bump <patch|minor|major|x.y.z> does everything a release commit needs:
+ *  - the version in every package, manifest and generated constant (scripts/sync-version.ts)
+ *  - "Unreleased" in CHANGELOG.md becomes this version, and docs/WHATS_NEW.md stops saying the
+ *    extension follows later
+ *  - what carries the version in a built file: release.json, the API bundle, and the checksums the
+ *    download pages show
+ * KURACODE_VERSION=<x.y.z> works in place of the argument. Commit and tag it yourself; docs/RELEASING.md.
  */
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -55,6 +57,15 @@ export function computeNextVersion(current: string, arg?: string, envOverride?: 
   throw new Error(`Unknown bump level "${levelOrVersion}". Expected: minor | patch | major | <X.Y.Z>`);
 }
 
+/** What was "unreleased" belongs to this version now. */
+export function closeNotes(changelog: string, version: string, date: string): string {
+  const closed = changelog.replace(/^## \[Unreleased\].*$/m, `## [${version}] - ${date}`);
+  if (!closed.includes(`\n## [${version}]`)) throw new Error(`CHANGELOG.md says nothing about ${version}. Write it under "## [Unreleased]" first.`);
+  return closed;
+}
+
+const PENDING = "The web app runs this version already. The extension follows with its next release.\n\n";
+
 export function bumpVersion(target?: string): string {
   const rootPkgPath = path.join(ROOT, "package.json");
   const rootPkg = JSON.parse(fs.readFileSync(rootPkgPath, "utf8"));
@@ -64,6 +75,13 @@ export function bumpVersion(target?: string): string {
 
   console.info(`\n[bump-version] Current version: v${currentVersion} → Next version: v${nextVersion}`);
 
+  // First, because it can refuse. Nothing has changed at that point.
+  const changelogPath = path.join(ROOT, "CHANGELOG.md");
+  fs.writeFileSync(changelogPath, closeNotes(fs.readFileSync(changelogPath, "utf8"), nextVersion, new Date().toISOString().slice(0, 10)), "utf8");
+  const newsPath = path.join(ROOT, "docs/WHATS_NEW.md");
+  fs.writeFileSync(newsPath, fs.readFileSync(newsPath, "utf8").replace(PENDING, ""), "utf8");
+  console.info("  ✓ Updated CHANGELOG.md and docs/WHATS_NEW.md");
+
   // Update root package.json
   rootPkg.version = nextVersion;
   fs.writeFileSync(rootPkgPath, JSON.stringify(rootPkg, null, 2) + "\n", "utf8");
@@ -71,6 +89,29 @@ export function bumpVersion(target?: string): string {
 
   // Synchronize across all targets
   syncVersions(nextVersion);
+
+  // GitHub builds the same files byte for byte, so their checksums can be committed before the release exists.
+  for (const command of [
+    "node --experimental-strip-types scripts/generate-release-json.ts",
+    "pnpm --filter @kuracode/api build",
+    "pnpm build:chrome",
+    "pnpm build:edge",
+    "pnpm build:firefox",
+    "node scripts/package.mjs --downloads",
+  ]) {
+    const [program, ...args] = command.split(" ");
+    execFileSync(program, args, { cwd: ROOT, stdio: "inherit", shell: process.platform === "win32" });
+  }
+
+  console.info(`
+v${nextVersion} is ready. If you change code before tagging, run "pnpm bump ${nextVersion}" again. Then:
+
+  git commit -am "chore(release): ${nextVersion}"
+  git tag v${nextVersion}
+  git push origin v${nextVersion}
+
+GitHub tests it and publishes the files. When they are there, "git push origin main" updates the download pages.
+`);
 
   return nextVersion;
 }

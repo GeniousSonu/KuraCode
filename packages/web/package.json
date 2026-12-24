@@ -6,7 +6,7 @@
   "description": "KuraCode web app \u2014 snippet library, dashboard, and shared viewer.",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build && node --experimental-strip-types ../../scripts/generate-release-json.ts && node --experimental-strip-types ../../scripts/prerender-pages.ts && node --experimental-strip-types ../../scripts/verify-client-secrets.ts",
+    "build": "tsc -b && vite build && node --experimental-strip-types ../../scripts/prerender-pages.ts && node --experimental-strip-types ../../scripts/verify-client-secrets.ts",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"

@@ -1,12 +1,10 @@
 #!/usr/bin/env node
 /**
- * Release Feed Generator (release.json)
- * Generates the public machine-readable distribution feed at https://app.genioussonu.me/release.json
- * Single Source of Truth: package.json, manifests, and @kuracode/config.
+ * Writes packages/web/public/release.json, which the web app serves at /release.json: the released
+ * version, its date and where to get it. pnpm bump runs this, so the date is the release's.
  */
 import fs from "node:fs";
 import path from "node:path";
-import { execSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { getAppUrls } from "../packages/config/src/index.ts";
 
@@ -36,21 +34,11 @@ export interface ReleaseFeed {
   changelogUrl: string;
 }
 
-function getReleasedAt(): string {
-  try {
-    const out = execSync("git log -1 --format=%cI", { encoding: "utf8" }).trim();
-    if (out) return new Date(out).toISOString();
-  } catch {
-    // fallback
-  }
-  return new Date().toISOString();
-}
-
 export function buildReleaseFeed(): ReleaseFeed {
   return {
     product: "KuraCode",
     version: pkg.version || "0.4.0",
-    releasedAt: getReleasedAt(),
+    releasedAt: new Date().toISOString(),
     minBrowser: {
       chrome: manifest.minimum_chrome_version || "114",
       edge: "114",
@@ -74,21 +62,8 @@ export function buildReleaseFeed(): ReleaseFeed {
   };
 }
 
-function main() {
-  const feed = buildReleaseFeed();
-  const json = JSON.stringify(feed, null, 2);
-
-  const publicDest = path.join(root, "packages/web/public/release.json");
-  fs.writeFileSync(publicDest, json + "\n", "utf8");
-  console.info(`[kura] Generated release feed -> packages/web/public/release.json (v${feed.version})`);
-
-  const distDir = path.join(root, "packages/web/dist");
-  if (fs.existsSync(distDir)) {
-    fs.writeFileSync(path.join(distDir, "release.json"), json + "\n", "utf8");
-    console.info(`[kura] Synced release feed -> packages/web/dist/release.json`);
-  }
-}
-
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
-  main();
+  const feed = buildReleaseFeed();
+  fs.writeFileSync(path.join(root, "packages/web/public/release.json"), JSON.stringify(feed, null, 2) + "\n", "utf8");
+  console.info(`  ✓ Updated packages/web/public/release.json (v${feed.version})`);
 }

@@ -8,6 +8,7 @@
  *  - packages/extension/manifest.json version
  *  - packages/extension/manifest.firefox.json version
  *  - packages/web/package.json version
+ *  - what the download pages and the API say: release.json, the checksums, the API bundle
  *  - CHANGELOG.md latest release header
  *  - release/ zip filenames and SHA256SUMS entries
  *  - Scan built bundles for stale version strings & forbidden old product names
@@ -52,12 +53,25 @@ const checkJsonVersion = (subpath: string, label: string) => {
 
 checkJsonVersion("packages/extension/package.json", "Extension package.json");
 checkJsonVersion("packages/extension/manifest.json", "Chrome manifest.json");
+checkJsonVersion("packages/extension/manifest.edge.json", "Edge manifest.edge.json");
 checkJsonVersion("packages/extension/manifest.firefox.json", "Firefox manifest.firefox.json");
 checkJsonVersion("packages/web/package.json", "Web app package.json");
 checkJsonVersion("packages/config/package.json", "Config package.json");
 checkJsonVersion("packages/adapters/package.json", "Adapters package.json");
 checkJsonVersion("packages/api/package.json", "API package.json");
 checkJsonVersion("packages/ui/package.json", "UI package.json");
+checkJsonVersion("packages/home/package.json", "Product site package.json");
+checkJsonVersion("packages/web/public/release.json", "release.json");
+checkJsonVersion("packages/web/src/checksums.json", "Download checksums");
+
+const read = (file: string) => fs.readFileSync(path.join(ROOT, file), "utf8");
+if (read("packages/api/api/index.js").includes(`API_SERVER_VERSION = "${version}"`)) success(`API bundle matches: ${version}`);
+else error("packages/api/api/index.js was built for another version. Run pnpm --filter @kuracode/api build.");
+
+const sums = JSON.parse(read("packages/web/src/checksums.json"));
+const listed = ["chrome", "edge", "firefox"].map((b) => `${sums[b]}  kuracode-${b}-${version}.zip\n`).join("");
+if (read("packages/web/public/downloads/SHA256SUMS.txt") === listed) success("Both download pages show the same checksums");
+else error("packages/web/public/downloads/SHA256SUMS.txt and packages/web/src/checksums.json disagree. Run pnpm bump, it writes both.");
 
 // 3. Validate CHANGELOG.md top entry
 const changelogPath = path.join(ROOT, "CHANGELOG.md");

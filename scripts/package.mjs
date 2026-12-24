@@ -8,7 +8,10 @@
  *  - release/kuracode-firefox-<version>.zip
  *  - release/kuracode-source-<version>.zip (clean source zip for AMO review requirement)
  *  - release/SHA256SUMS.txt (cryptographic checksums)
- *  - release/sbom.cyclonedx.json (Software Bill of Materials)
+ *  - release/kuracode-sbom-<version>.json (what the extension is made of, CycloneDX)
+ *
+ * With --downloads the files also become the ones on the download pages: their checksums go into
+ * packages/web, which is committed. pnpm bump does that; packaging to look at something doesn't.
  */
 import fs from "node:fs";
 import { createWriteStream } from "node:fs";
@@ -110,19 +113,14 @@ const sourceZip = path.join(release, `kuracode-source-${version}.zip`);
 const srcBytes = await zipSourceCode(sourceZip);
 console.info(`  ✓ AMO Source:    ${path.basename(sourceZip)} (${srcBytes} bytes)`);
 
-// 5. Generate CycloneDX SBOM
+// 5. Bill of materials
 const sbomPath = path.join(release, `kuracode-sbom-${version}.json`);
-try {
-  execFileSync("pnpm", ["exec", "cyclonedx-npm", "--output-file", sbomPath, "--spec-version", "1.5"], {
-    cwd: root,
-    stdio: "pipe",
-    shell: true,
-  });
-  console.info(`  ✓ CycloneDX SBOM: ${path.basename(sbomPath)}`);
-} catch (e) {
-  console.warn(`  ⚠ CycloneDX SBOM generation warning (fallback JSON created):`, e.message);
-  await writeFile(sbomPath, JSON.stringify({ bomFormat: "CycloneDX", specVersion: "1.5", version: 1, metadata: { component: { name: "kuracode", version } } }, null, 2));
-}
+execFileSync("pnpm", ["--filter", "@kuracode/extension", "sbom", "--sbom-format", "cyclonedx", "--sbom-spec-version", "1.5", "--sbom-type", "application", "--prod", "--out", sbomPath], {
+  cwd: root,
+  stdio: "pipe",
+  shell: process.platform === "win32",
+});
+console.info(`  ✓ CycloneDX SBOM: ${path.basename(sbomPath)} (${JSON.parse(fs.readFileSync(sbomPath, "utf8")).components.length} components)`);
 
 // 6. Compute SHA256SUMS.txt
 const filesToHash = [
@@ -146,42 +144,12 @@ const checksumFile = path.join(release, "SHA256SUMS.txt");
 await writeFile(checksumFile, checksumLines.join("\n") + "\n", "utf8");
 console.info(`  ✓ Checksums:     SHA256SUMS.txt (${checksumLines.length} files)`);
 
-// 7. Sync tester downloads to packages/web/public/downloads/
-const webPublicDownloads = path.join(root, "packages/web/public/downloads");
-await mkdir(webPublicDownloads, { recursive: true });
-
-// Remove any stale zips in packages/web/public/downloads/
-const existingDownloads = await fs.promises.readdir(webPublicDownloads);
-for (const f of existingDownloads) {
-  if (f.endsWith(".zip") && !f.includes(`-${version}.zip`)) {
-    await fs.promises.unlink(path.join(webPublicDownloads, f));
-  }
+// 7. The checksums on the download pages
+if (process.argv.includes("--downloads")) {
+  const sums = Object.fromEntries(["chrome", "edge", "firefox"].map((b) => [b, sha256File(path.join(release, `kuracode-${b}-${version}.zip`))]));
+  await writeFile(path.join(root, "packages/web/public/downloads/SHA256SUMS.txt"), Object.entries(sums).map(([b, sum]) => `${sum}  kuracode-${b}-${version}.zip\n`).join(""), "utf8");
+  await writeFile(path.join(root, "packages/web/src/checksums.json"), JSON.stringify({ version, ...sums }, null, 2) + "\n", "utf8");
+  console.info("  ✓ Download pages: checksums in packages/web");
 }
-
-fs.copyFileSync(chromeZip, path.join(webPublicDownloads, `kuracode-chrome-${version}.zip`));
-fs.copyFileSync(edgeZip, path.join(webPublicDownloads, `kuracode-edge-${version}.zip`));
-fs.copyFileSync(firefoxZip, path.join(webPublicDownloads, `kuracode-firefox-${version}.zip`));
-
-const chromeHash = sha256File(chromeZip);
-const edgeHash = sha256File(edgeZip);
-const firefoxHash = sha256File(firefoxZip);
-
-const testerChecksums = [
-  `${chromeHash}  kuracode-chrome-${version}.zip`,
-  `${edgeHash}  kuracode-edge-${version}.zip`,
-  `${firefoxHash}  kuracode-firefox-${version}.zip`,
-].join("\n") + "\n";
-await writeFile(path.join(webPublicDownloads, "SHA256SUMS.txt"), testerChecksums, "utf8");
-
-// Write dynamic checksums for the web client (version included for the content engineer)
-const checksumsJson = {
-  version,
-  chrome: chromeHash,
-  edge: edgeHash,
-  firefox: firefoxHash,
-};
-await writeFile(path.join(root, "packages/web/src/checksums.json"), JSON.stringify(checksumsJson, null, 2) + "\n", "utf8");
-
-console.info(`  ✓ Web Downloads: Synced tester zips, SHA256SUMS.txt, and checksums.json`);
 
 console.info(`\n[package] All release artifacts generated cleanly in release/\n`);

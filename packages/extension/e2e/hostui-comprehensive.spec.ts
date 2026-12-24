@@ -1,18 +1,6 @@
 import { expect, saved, test } from "./extension";
-import * as fs from "node:fs";
-import * as path from "node:path";
-import { fileURLToPath } from "node:url";
-
-const evidenceDir = path.resolve(
-  path.dirname(fileURLToPath(import.meta.url)),
-  "../../../docs/agent/evidence/hostui"
-);
 
 test.describe("Host UI Comprehensive E2E & Collision Guard Suite", () => {
-  test.beforeAll(() => {
-    fs.mkdirSync(evidenceDir, { recursive: true });
-  });
-
   test("1. Multi-host verification: Native controls stay 100% clickable across all host fixtures", async ({ page }) => {
     const fixtures = [
       { url: "http://localhost:8931/claude.html", btnSelector: "#copy-btn-1" },

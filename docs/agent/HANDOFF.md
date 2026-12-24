@@ -2,7 +2,7 @@
 
 For whoever continues here. The state of things is in [STATE.md](STATE.md); this is what the code doesn't tell you.
 
-- **Releasing** is a decision of the owner: `pnpm bump`, commit, tag `vX.Y.Z`, push the tag. `release.yml` does the rest. Move the "Unreleased" part of `CHANGELOG.md` along, and check `docs/WHATS_NEW.md`, which the sites publish.
+- **Releasing** is a decision of the owner. [../RELEASING.md](../RELEASING.md) has the steps; `pnpm bump` does all the edits. While a version is live on the web but not released, `docs/WHATS_NEW.md` says so in one sentence, which `pnpm bump` takes out again.
 - **After a deployment** look at `https://api.genioussonu.me/readyz`: `schema.status` has to be `current`. The Vercel CLI on the development machine belongs to another team, so this is the way to see it.
 - **What ships must not link to the repository.** `scripts/verify-shipped-clean.ts` enforces it. Downloads go through `/downloads/…`, which `packages/web/vercel.json` redirects to the release files.
 - **The documents are pages.** `/docs`, `/privacy`, `/terms`, `/pricing`, `/permissions`, `/security`, `/support` and `/changelog` are rendered from the Markdown files in this repository, for the web app and for the product site. Change the file, not a copy.
