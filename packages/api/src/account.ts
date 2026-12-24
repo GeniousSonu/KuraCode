@@ -42,8 +42,16 @@ export async function deleteAccount(user: AuthUser, body: any): Promise<{ succes
   return { success: true, signInRemoved: await removeSignIn(user.id) };
 }
 
-/** Deletes the sign-in record itself. Needs the service-role key; without it, support does this step. */
+/**
+ * Deletes the sign-in record itself (id, email address, name), with its sessions. On Supabase the API's database
+ * user may do that. If it may not, the service-role key can. Without that too, the app tells the person to write to support.
+ */
 async function removeSignIn(userId: string): Promise<boolean> {
+  try {
+    if ((await query("DELETE FROM auth.users WHERE id::text = $1 RETURNING id", [userId])).length) return true;
+  } catch (err) {
+    console.warn("[KuraCode API] the database didn't let go of a sign-in record:", (err as Error).message);
+  }
   const url = (process.env.SUPABASE_URL || process.env.PUBLIC_SUPABASE_URL || "").replace(/\/$/, "");
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) return false;

@@ -9,7 +9,7 @@
  *   TEST_DATABASE_URL=postgresql://postgres:test@localhost:55432/postgres pnpm --filter @kuracode/api test
  */
 import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach } from "vitest";
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import type { Server } from "node:http";
 import { readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -633,6 +633,19 @@ describe("@kuracode/api", () => {
       expect(pull.body.snippets).toHaveLength(0);
     });
 
+    it("erasing takes the sign-in record along, and says so when it can't", async () => {
+      const db = await getDb();
+      const gone = { id: randomUUID(), email: "gone@example.com", name: "Gone", provider: "github" };
+      const other = randomUUID();
+      await db.query("INSERT INTO auth.users (id, email) VALUES ($1, $2), ($3, 'other@example.com')", [gone.id, gone.email, other]);
+      const erase = () => call("/api/account", { method: "DELETE", token: mintTokensForTests(gone).accessToken, body: { confirm: gone.email } });
+      expect((await erase()).body).toEqual({ success: true, signInRemoved: true });
+      expect(await db.query("SELECT id FROM auth.users WHERE id IN ($1, $2)", [gone.id, other])).toEqual([{ id: other }]);
+      // Nothing there, or no right to delete it, and no key either.
+      expect((await erase()).body).toEqual({ success: true, signInRemoved: false });
+      await db.query("DELETE FROM auth.users");
+    });
+
     it("erasing takes the plan along", async () => {
       process.env.KURACODE_PRO_MODE = "paid";
       try {
@@ -733,7 +746,7 @@ describe("@kuracode/api", () => {
     expect(mozApproveRes.status).toBe(403);
     expect(mozApproveRes.headers.get("access-control-allow-origin")).toBeNull();
 
-    const firstPartyOrigin = "https://app.genioussonu.me";
+    const firstPartyOrigin = "https://kuracode.wefik.world";
     const firstPartyRes = await fetch(`${BASE}/api/auth/device/approve`, {
       method: "OPTIONS",
       headers: { Origin: firstPartyOrigin, "Access-Control-Request-Method": "POST" },
