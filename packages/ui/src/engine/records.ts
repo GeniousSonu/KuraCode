@@ -12,6 +12,8 @@
  *   kura/<who>/sync       how far this device has synced
  *   kura/<who>/active     open workspace
  *   kura/local/from       the account the signed-out library was kept from, so it never joins a different one
+ *   kura/local/mail/<id>  the email address of an account that left something here. Whoever deletes an account and
+ *                         makes a new one has another id
  */
 import { computeContentHash, getPersonalWorkspaceId } from "@kuracode/config/hash";
 import { normalizeLanguage } from "@kuracode/config/highlight";

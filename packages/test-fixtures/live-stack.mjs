@@ -106,6 +106,8 @@ function fakeSupabase() {
     connected: () => [...clients].filter((c) => c.topics.size > 0).length,
     /** Cuts every live socket, as a network drop would. */
     dropSockets: () => clients.forEach((c) => c.socket.destroy()),
+    /** Somebody's sign-in record is deleted. Who signs in with that address again gets a new id. */
+    forget: (email) => users.forEach((user, token) => user.email === email && users.delete(token)),
     /** A signed-in session in the shape supabase-js keeps in localStorage. */
     signIn(email, name = email.split("@")[0]) {
       const existing = [...users.values()].find((u) => u.email === email);

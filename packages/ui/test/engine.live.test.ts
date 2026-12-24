@@ -219,10 +219,22 @@ describe.concurrent("signing in and out", () => {
     const again = await ready(device(me));
     expect(titles(again)).toEqual([]);
 
-    // What was kept is nobody's now. It goes along with whoever signs in next, also under a new account.
+    // Somebody else who signs in here doesn't get what was kept.
     a.signIn(someone());
-    await until(() => isLive(a), "a new account is live");
+    await until(() => isLive(a), "somebody else is live");
+    expect(titles(a)).toEqual([]);
+    await a.signOut(false);
+
+    // The same person with a new account does, in both browsers.
+    stack.supabase.forget(me);
+    a.signIn(me);
+    await until(() => isLive(a), "they are back");
     expect(titles(a)).toEqual(["Saved", "Still waiting"]);
+    b.signIn(me);
+    await until(() => isLive(b) && titles(b).length === 3, "the other browser brings its own along");
+    expect(titles(b)).toEqual(["From the other browser", "Saved", "Still waiting"]);
+    await until(() => titles(a).length === 3, "and shares it");
+    expect(a.getState().workspaces.filter((w) => !w.deletedAt).map((w) => w.isPersonal)).toEqual([true]);
   });
 
   it("deleting needs the right address, and a wrong one changes nothing", async () => {

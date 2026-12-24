@@ -5735,12 +5735,15 @@ async function verifySupabaseToken(token) {
   return session;
 }
 var erasedMark = (userId) => `erased:${userId}`;
-var endAllSignIns = (userId) => query(
-  `INSERT INTO public.devices (id, user_id, device_name, platform, client_version, revoked, rotated_at)
+async function endAllSignIns(userId) {
+  await query("DELETE FROM public.device_auth_sessions WHERE data->'user'->>'id' = $1", [userId]);
+  await query(
+    `INSERT INTO public.devices (id, user_id, device_name, platform, client_version, revoked, rotated_at)
      VALUES ($1, $2, 'erased', 'web', 'unknown', TRUE, NOW())
      ON CONFLICT (id) DO UPDATE SET revoked = TRUE, rotated_at = NOW(), last_seen_at = NOW()`,
-  [erasedMark(userId), userId]
-);
+    [erasedMark(userId), userId]
+  );
+}
 async function authenticate(token) {
   if (!token) return { valid: false, error: "Missing bearer token" };
   if (token.startsWith("kura_rt_")) return { valid: false, error: "Refresh token used as access token" };
@@ -6153,6 +6156,7 @@ async function deleteAccount(user, body) {
   }
   const everyoneAffected = await memberIds((await listAccess(user.id)).map((a) => a.id));
   await endAllSignIns(user.id);
+  await query("DELETE FROM public.share_codes WHERE created_by = $1", [user.id]);
   await query("SELECT public.erase_account($1)", [user.id]);
   await pingUsers(everyoneAffected, null);
   return { success: true, signInRemoved: await removeSignIn(user.id) };
@@ -6182,7 +6186,7 @@ async function runMaintenance() {
     await query("DELETE FROM public.device_auth_sessions WHERE expires_at < NOW() - INTERVAL '1 day'");
     await query("DELETE FROM public.shares WHERE coalesce(revoked_at, expires_at) < NOW() - INTERVAL '30 days'");
     await query("DELETE FROM public.invitations WHERE coalesce(revoked_at, expires_at) < NOW() - INTERVAL '30 days'");
-    await query("DELETE FROM public.devices WHERE last_seen_at < NOW() - INTERVAL '60 days'");
+    await query("DELETE FROM public.devices WHERE last_seen_at < NOW() - INTERVAL '60 days' AND id NOT LIKE 'erased:%'");
     return { ran: true, beats: Number(beat.beat_count), lastRunAt: Number(beat.at) };
   }
   const [last] = await query(`SELECT beat_count, ${epochMs("last_beat_at")} AS at FROM public.keepalive_heartbeat WHERE id = 1`);

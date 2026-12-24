@@ -165,13 +165,16 @@ async function verifySupabaseToken(token: string): Promise<WebSession | null> {
 const erasedMark = (userId: string): string => `erased:${userId}`;
 
 /** Ends every sign-in from before now, in all browsers. Supabase may go on vouching for them, for a while or for good. */
-export const endAllSignIns = (userId: string) =>
-  query(
+export async function endAllSignIns(userId: string): Promise<void> {
+  // An approved code that wasn't picked up yet would sign an extension in afterwards.
+  await query("DELETE FROM public.device_auth_sessions WHERE data->'user'->>'id' = $1", [userId]);
+  await query(
     `INSERT INTO public.devices (id, user_id, device_name, platform, client_version, revoked, rotated_at)
      VALUES ($1, $2, 'erased', 'web', 'unknown', TRUE, NOW())
      ON CONFLICT (id) DO UPDATE SET revoked = TRUE, rotated_at = NOW(), last_seen_at = NOW()`,
     [erasedMark(userId), userId]
   );
+}
 
 /** Verifies any bearer token the API accepts. */
 export async function authenticate(token: string): Promise<AuthResult> {

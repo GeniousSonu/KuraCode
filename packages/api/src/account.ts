@@ -39,6 +39,7 @@ export async function deleteAccount(user: AuthUser, body: any): Promise<{ succes
   const everyoneAffected = await memberIds((await listAccess(user.id)).map((a) => a.id));
   // First the door, then the house: a browser that is still signed in would fill the account again.
   await endAllSignIns(user.id);
+  await query("DELETE FROM public.share_codes WHERE created_by = $1", [user.id]); // from versions before 0.10
   await query("SELECT public.erase_account($1)", [user.id]);
   await pingUsers(everyoneAffected, null);
   return { success: true, signInRemoved: await removeSignIn(user.id) };
@@ -78,7 +79,8 @@ export async function runMaintenance(): Promise<{ ran: boolean; beats: number; l
     await query("DELETE FROM public.device_auth_sessions WHERE expires_at < NOW() - INTERVAL '1 day'");
     await query("DELETE FROM public.shares WHERE coalesce(revoked_at, expires_at) < NOW() - INTERVAL '30 days'");
     await query("DELETE FROM public.invitations WHERE coalesce(revoked_at, expires_at) < NOW() - INTERVAL '30 days'");
-    await query("DELETE FROM public.devices WHERE last_seen_at < NOW() - INTERVAL '60 days'");
+    // Except the notes that an account was deleted (endAllSignIns): a browser may come back after months.
+    await query("DELETE FROM public.devices WHERE last_seen_at < NOW() - INTERVAL '60 days' AND id NOT LIKE 'erased:%'");
     return { ran: true, beats: Number(beat.beat_count), lastRunAt: Number(beat.at) };
   }
   const [last] = await query<any>(`SELECT beat_count, ${epochMs("last_beat_at")} AS at FROM public.keepalive_heartbeat WHERE id = 1`);

@@ -14,7 +14,7 @@ import type { Server } from "node:http";
 import { readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { createApiServer } from "../src/server.ts";
-import { mintTokensForTests } from "../src/device-auth.ts";
+import { createDeviceSession, decideDeviceSession, exchangeDeviceSession, mintTokensForTests } from "../src/device-auth.ts";
 import { resetRateLimitsForTests } from "../src/ratelimit.ts";
 import { getDb, resetDbForTests } from "../src/db.ts";
 import { loadMigrations, migrate, SCHEMA_VERSION } from "../src/migrate.ts";
@@ -644,6 +644,22 @@ describe("@kuracode/api", () => {
       // Nothing there, or no right to delete it, and no key either.
       expect((await erase()).body).toEqual({ success: true, signInRemoved: false });
       await db.query("DELETE FROM auth.users");
+    });
+
+    it("a code approved before erasing signs nothing in afterwards, and the note about it stays", async () => {
+      const db = await getDb();
+      const verifier = randomBytes(48).toString("base64url");
+      const { deviceSessionId, userCode } = await createDeviceSession(challengeFor(verifier), "Chrome");
+      await decideDeviceSession(userCode, true, alice);
+      expect((await call("/api/account", { method: "DELETE", token: mintTokensForTests(alice).accessToken, body: { confirm: alice.email } })).status).toBe(200);
+      expect(await exchangeDeviceSession(deviceSessionId, verifier, false)).toMatchObject({ status: "invalid_grant" });
+      const left = await db.query<{ table: string }>("SELECT 'codes' AS table FROM public.device_auth_sessions WHERE data::text LIKE '%alice%' UNION ALL SELECT 'devices' FROM public.devices WHERE user_id = $1 AND NOT revoked", [alice.id]);
+      expect(left).toEqual([]);
+      // The clean-up forgets devices nobody has used for 60 days, but not that this account was deleted.
+      await db.query("UPDATE public.devices SET last_seen_at = NOW() - INTERVAL '90 days'");
+      await db.query("UPDATE public.keepalive_heartbeat SET last_beat_at = NOW() - INTERVAL '2 hours'");
+      expect((await call("/api/cron/maintenance")).body.ran).toBe(true);
+      expect(await db.query("SELECT id, device_name FROM public.devices WHERE user_id = $1", [alice.id])).toEqual([{ id: `erased:${alice.id}`, device_name: "erased" }]);
     });
 
     it("erasing takes the plan along", async () => {

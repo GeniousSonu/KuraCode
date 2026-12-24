@@ -58,7 +58,7 @@ KuraCode sets no cookies, and nobody counts visits here: no analytics, and nothi
 
 ## How long we keep it
 
-- Your library and account: until you erase them.
+- Your library and account: until you erase them. Of a deleted account only its random number and the time of the deletion remain, so that a browser that is still signed in can't fill it again.
 - Trash: 30 days, or 7 or 90 if you choose so.
 - Short links stop working when they end or you switch them off. The stored copy is erased 30 days later.
 - Invite links work for 7 days and are erased 30 days later.
