@@ -1,7 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "ignoreCommand": "echo 'app.genioussonu.me keeps its app until kuracode.wefik.world works: docs/OWNER_CHECKLIST.md' && exit 0",
   "installCommand": "pnpm install --frozen-lockfile",
   "buildCommand": "node old-address/build.mjs",
   "outputDirectory": "old-address/dist",

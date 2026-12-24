@@ -16,8 +16,7 @@ const root = path.resolve(__dirname, "..");
 
 const ALLOWED_HOSTS = new Set([
   "kuracode.wefik.world",
-  "app.genioussonu.me",
-  "api.genioussonu.me",
+  "app.genioussonu.me", // where libraries come over from
   "iirewsgozaaznncczqba.supabase.co",
   "accounts.google.com",
   "github.com",

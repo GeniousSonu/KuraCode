@@ -14,12 +14,12 @@ function setting(fallback: string, ...names: string[]): string {
   return names.map((name) => env[name]?.replace(/\/$/, "")).find((value) => value && value !== OLD_APP_URL) ?? fallback;
 }
 
-/** Links and the extension stay at the old addresses until the new one works (docs/OWNER_CHECKLIST.md). */
 export function getAppUrls() {
-  const app = setting(OLD_APP_URL, "APP_BASE_URL", "PUBLIC_APP_URL");
+  const app = setting(SITE_URL, "APP_BASE_URL", "PUBLIC_APP_URL");
   return {
     appBaseUrl: app,
-    apiBaseUrl: setting("https://api.genioussonu.me", "API_BASE_URL"),
+    /** /api on the site is passed on to the server (packages/home/vercel.json), wherever that runs. */
+    apiBaseUrl: setting(app, "API_BASE_URL"),
     homeUrl: `${SITE_URL}/`,
     supportUrl: `${app}/support`,
     joinUrl: (code: string) => `${app}/join/${encodeURIComponent(code)}`,

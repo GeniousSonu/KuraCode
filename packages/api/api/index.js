@@ -5555,10 +5555,11 @@ function setting(fallback, ...names) {
   return names.map((name) => env[name]?.replace(/\/$/, "")).find((value) => value && value !== OLD_APP_URL) ?? fallback;
 }
 function getAppUrls() {
-  const app = setting(OLD_APP_URL, "APP_BASE_URL", "PUBLIC_APP_URL");
+  const app = setting(SITE_URL, "APP_BASE_URL", "PUBLIC_APP_URL");
   return {
     appBaseUrl: app,
-    apiBaseUrl: setting("https://api.genioussonu.me", "API_BASE_URL"),
+    /** /api on the site is passed on to the server (packages/home/vercel.json), wherever that runs. */
+    apiBaseUrl: setting(app, "API_BASE_URL"),
     homeUrl: `${SITE_URL}/`,
     supportUrl: `${app}/support`,
     joinUrl: (code) => `${app}/join/${encodeURIComponent(code)}`,
