@@ -86,7 +86,7 @@ describe("error reports", () => {
     process.env.SENTRY_SERVER_DSN = DSN;
     const send = vi.fn(async () => new Response("{}"));
     vi.stubGlobal("fetch", send);
-    const token = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhIn0.c2ln";
+    const token = [{ alg: "HS256" }, { sub: "a" }, "signature"].map((part) => Buffer.from(JSON.stringify(part)).toString("base64url")).join(".");
     await reportError(Object.assign(new TypeError(`bad row for alice@example.com with ${token}`), { code: "23505", detail: "Key (code)=(const secret = 1)" }), "POST /api/sync/push", "r1");
 
     const [url, init] = send.mock.calls[0] as unknown as [string, RequestInit];
