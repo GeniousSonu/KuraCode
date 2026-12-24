@@ -55,9 +55,18 @@ export const DOWNLOAD = { title: "Download", description: "Get the KuraCode exte
 export function downloadPage(): string {
   return frame("/download", `<main id="main"><article>
 <h1>Get KuraCode</h1>
-<p>The extension saves code from any page. It isn't in the browser stores yet, so installing it takes a few more clicks.</p>
+<p>The extension saves code from any page. It isn't in the browser stores yet, so installing it takes a few more clicks. If you have it already, <a href="#update">update it</a> instead, so your snippets stay.</p>
 ${card("Chrome, Edge, Brave, Opera, Arc", `kuracode-chrome-${WEB_APP_VERSION}.zip`, checksums.chrome, ["Download the file and unpack it into a folder you will keep.", "Open <code>chrome://extensions</code> (in Edge, <code>edge://extensions</code>) and switch on <b>Developer mode</b>.", "Press <b>Load unpacked</b> and choose the folder.", "Pin KuraCode from the puzzle menu, so it is always in reach."])}
 ${card("Firefox", `kuracode-firefox-${WEB_APP_VERSION}.zip`, checksums.firefox, ["Download the file. Don't unpack it.", "Open <code>about:debugging#/runtime/this-firefox</code>.", "Press <b>Load Temporary Add-on</b> and choose the file.", "Firefox removes it when it closes. Your snippets come back when you load it again."])}
+<h2 id="update">Updating</h2>
+<p>Settings in KuraCode shows which version you have. In Chrome, Edge, Brave, Opera and Arc the new files go where the old ones are. Then the browser knows it is the same KuraCode, and your snippets stay.</p>
+<ol>
+<li>Download the new file and unpack it.</li>
+<li>Copy everything in it into the folder you chose when you installed KuraCode, and replace the files there. To see which folder that is, open <code>chrome://extensions</code>, press <b>Details</b> on the KuraCode card and look for <b>Loaded from</b>.</li>
+<li>Back on <code>chrome://extensions</code>, press <b>Reload</b>, the round arrow on the card. Then reload the pages you have open.</li>
+</ol>
+<p><b>Don't remove the old version first.</b> That deletes the snippets that are only in this browser. If you loaded the new version from another folder, you now have KuraCode twice: export your snippets in the old one, import that file in the new one, and only then remove the old one.</p>
+<p>In Firefox, load the new file the same way as the first time.</p>
 <h2>Without the extension</h2>
 <p>The <a href="/">web app</a> is the same library. Open it, then choose <b>Install</b> in your browser's address bar or menu. It works offline after that.</p>
 <h2>Needs</h2>

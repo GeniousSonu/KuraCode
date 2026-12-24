@@ -16,7 +16,10 @@ export const browserPlatform: Pick<LibraryHost, "copyText" | "copyImage" | "read
       if (!copied) throw err;
     }
   },
-  copyImage: (png) => navigator.clipboard.write([new ClipboardItem({ "image/png": png })]),
+  copyImage: async (png) => {
+    if (!globalThis.ClipboardItem) throw new Error("This browser can't copy pictures. Download it instead."); // Firefox before 127
+    await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
+  },
   readClipboard: () => navigator.clipboard.readText(),
   openUrl: (url) => void window.open(url, "_blank", "noopener,noreferrer"),
   downloadFile: (name, content, type) => {

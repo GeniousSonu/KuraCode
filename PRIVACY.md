@@ -46,7 +46,7 @@ To tell your other browsers that something changed, the server sends a signal th
 | :--- | :--- | :--- |
 | Supabase | database, sign-in, live signals | everything listed under "When you sign in"; the database is in Singapore |
 | Vercel | runs the web app and the API | requests, including your IP address, in short-lived server logs |
-| Upstash | stops abuse by counting requests | a scrambled form (hash) of your IP address, for a few minutes |
+| Upstash | stops abuse by counting requests | a scrambled form (hash) of your IP address, for up to ten minutes |
 | Sentry | reports of server errors, if switched on | technical details of the error, not your snippets |
 | GitHub or Google | sign-in, whichever you pick | that you signed in to KuraCode |
 

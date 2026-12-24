@@ -6,6 +6,9 @@ The parts of each version that you will notice.
 
 The web app runs this version already. The extension follows with its next release.
 
+If you have the extension already, put the new version into the same folder, so your snippets stay.
+[How to update](/download#update)
+
 ### New
 
 - **One library everywhere.** The web app, the popup and the side panel are rebuilt around one new

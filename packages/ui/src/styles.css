@@ -310,6 +310,7 @@
 .k-section summary { cursor: pointer; font-weight: 500; }
 .k-status { display: flex; align-items: center; gap: 16px; } .k-status > div { flex: 1; display: grid; gap: 2px; } .k-status b { font-weight: 600; color: var(--text); }
 .k-inline { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+.k-version { align-items: center; }
 .k-copyrow { display: flex; gap: 8px; } .kura .k-copyrow input { font: 400 12px/1 var(--mono); color: var(--text-2); text-overflow: ellipsis; } .kura .k-copyrow .k-btn { min-height: 36px; }
 .k-people { display: grid; gap: 2px; }
 .k-people li { display: flex; align-items: center; gap: 10px; min-height: 44px; } .k-people li > div:not(.k-menu) { flex: 1; min-width: 0; display: grid; } .k-people b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .k-people .k-muted { font-size: 12.5px; }

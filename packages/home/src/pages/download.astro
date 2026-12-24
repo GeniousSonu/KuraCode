@@ -61,6 +61,7 @@ const browsers = DOWNLOADS.map((d) => ({
 
   <section aria-labelledby="dl-heading">
     <h2 id="dl-heading" class="visually-hidden">Download packages</h2>
+    <p class="have-it">Already have KuraCode? <a href="#update">Update it</a> instead, so your snippets stay.</p>
     <div class="card-grid">
       {browsers.map((d) => (
         <article class="card dl-card" data-browser={d.browser}>
@@ -123,6 +124,18 @@ const browsers = DOWNLOADS.map((d) => ({
         </article>
       ))}
     </div>
+  </section>
+
+  <section class="update-section" aria-labelledby="update">
+    <h2 id="update">Updating</h2>
+    <p>Settings in KuraCode shows which version you have. In Chrome and Edge the new files go where the old ones are. Then the browser knows it is the same KuraCode, and your snippets stay.</p>
+    <ol>
+      <li>Download the new file and unzip it.</li>
+      <li>Copy everything in it into the folder you chose when you installed KuraCode, and replace the files there. To see which folder that is, open <code>chrome://extensions</code>, press <strong>Details</strong> on the KuraCode card and look for <strong>Loaded from</strong>.</li>
+      <li>Back on <code>chrome://extensions</code>, press <strong>Reload</strong>, the round arrow on the card. Then reload the pages you have open.</li>
+    </ol>
+    <p><strong>Don't remove the old version first.</strong> That deletes the snippets that are only in this browser. If you loaded the new version from another folder, you now have KuraCode twice: export your snippets in the old one, import that file in the new one, and only then remove the old one.</p>
+    <p>In Firefox, load the new file the same way as the first time.</p>
   </section>
 
   <section class="verify-section" aria-labelledby="verify-heading">
@@ -280,6 +293,11 @@ sha256sum kuracode-chrome-{PRODUCT_VERSION}.zip</code></pre>
     border-left: 2px solid var(--line-strong);
   }
 
+  .have-it {
+    margin-bottom: 1.5rem;
+  }
+
+  .update-section,
   .verify-section,
   .store-section,
   .next-section {
@@ -288,6 +306,16 @@ sha256sum kuracode-chrome-{PRODUCT_VERSION}.zip</code></pre>
     border-top: 1px solid var(--line);
   }
 
+  .update-section :is(p, ol) {
+    max-width: 68ch;
+    margin-block: 0.75rem;
+  }
+
+  .update-section li + li {
+    margin-top: 0.4rem;
+  }
+
+  .update-section h2,
   .verify-section h2,
   .store-section h2,
   .next-section h2 {

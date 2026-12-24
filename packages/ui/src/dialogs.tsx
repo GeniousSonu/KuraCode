@@ -488,7 +488,10 @@ function Settings({ close }: { close: () => void }) {
       <Choice label="When you save code you already have" value={prefs.duplicates} onChange={(duplicates) => host.setPrefs({ duplicates })} options={[["ask", "Ask me"], ["skip", "Open the old one"], ["allow", "Save it again"]]} />
       <Choice label="Empty the trash after" value={prefs.trashDays} onChange={(trashDays) => host.setPrefs({ trashDays })} options={TRASH_RETENTION_DAYS.map((d) => [d, `${d} days`])} />
       {host.openSettings && <Button icon="settings" onClick={() => host.openSettings!()}>Save button, sites and privacy</Button>}
-      <p className="k-muted">KuraCode {host.version}</p>
+      <div className="k-inline k-version">
+        <span className="k-muted">KuraCode {host.version}</span>
+        {host.surface !== "web" && <Button variant="ghost" icon="external" onClick={() => host.openUrl(`${host.appUrl}/download#update`)}>Look for a newer version</Button>}
+      </div>
     </Dialog>
   );
 }

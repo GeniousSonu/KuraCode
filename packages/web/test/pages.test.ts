@@ -29,6 +29,11 @@ describe("document pages", () => {
     }
     expect(DOWNLOAD.description.length).toBeLessThanOrEqual(160);
   });
+
+  it("explains how to update without losing snippets, where the other texts send people", () => {
+    expect(downloadPage()).toContain('id="update"');
+    for (const file of ["docs/WHATS_NEW.md", "docs/USER_GUIDE.md", "packages/ui/src/dialogs.tsx"]) expect(read(file)).toContain("/download#update");
+  });
 });
 
 describe("what Vercel serves", () => {
