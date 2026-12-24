@@ -149,6 +149,7 @@ export function createMemoryHost({ surface, theme, state: mode }: HarnessOptions
       </div>
     ),
     signOut: async () => set({ account: null, live: LIVE.signedout }),
+    eraseAccount: async () => (set({ account: null, live: LIVE.signedout }), { signInRemoved: true }),
     copyImage: async () => {},
     copyText: (text) => navigator.clipboard.writeText(text).catch(() => {}),
     readClipboard: async () => "const pasted = await fetch('/api/items').then((r) => r.json());",

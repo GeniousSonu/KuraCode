@@ -33,6 +33,9 @@ What people notice is in [docs/WHATS_NEW.md](docs/WHATS_NEW.md). Under the hood:
 ### Fixed
 
 - The clean-up left line numbers in place when some lines of the code were empty.
+- A deleted account could come back: the browser that deleted it first uploaded what was still waiting, and other
+  signed-in browsers went on syncing. `eraseAccount` in the engine lets nothing up any more, and the API refuses
+  every sign-in from before the deletion.
 - Deleting an account also deletes the sign-in record at Supabase, without the service-role key. If that fails, the
   app says so. Before, it reported success either way.
 

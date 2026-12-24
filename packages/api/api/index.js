@@ -5604,8 +5604,9 @@ var PLAN_LIMITS = {
 // src/account.ts
 init_db();
 
-// src/entitlements.ts
+// src/device-auth.ts
 init_db();
+import { randomBytes as randomBytes2, createHash, createHmac, timingSafeEqual } from "node:crypto";
 
 // src/http.ts
 import { randomBytes } from "node:crypto";
@@ -5638,45 +5639,7 @@ function normalizeCode(input, groups) {
   return raw.length === groups * 4 ? raw.match(/.{4}/g).join("-") : "";
 }
 
-// src/entitlements.ts
-var proMode = () => process.env.KURACODE_PRO_MODE?.trim() === "paid" ? "paid" : "early_access";
-var upgradeUrl = () => process.env.PRO_UPGRADE_URL?.trim() || `mailto:${SUPPORT_EMAIL}?subject=KuraCode%20Pro`;
-var pro = (status, endsAt) => ({
-  plan: "pro",
-  status,
-  cloudSync: true,
-  maxSyncedSnippets: PLAN_LIMITS.pro.maxSyncedSnippets,
-  endsAt
-});
-async function getEntitlements(userId) {
-  if (proMode() === "early_access") return pro("early_access", null);
-  const [row] = await query(
-    `WITH started AS (
-       INSERT INTO public.subscriptions (user_id, status, current_period_end, source)
-       VALUES ($1, 'trial', NOW() + $2::int * INTERVAL '1 day', 'trial')
-       ON CONFLICT (user_id) DO NOTHING
-       RETURNING status, current_period_end)
-     SELECT status, ${epochMs("current_period_end")} AS "endsAt" FROM started
-     UNION ALL
-     SELECT status, ${epochMs("current_period_end")} FROM public.subscriptions WHERE user_id = $1
-     LIMIT 1`,
-    [userId, PRO_TRIAL_DAYS]
-  );
-  const endsAt = num(row?.endsAt);
-  if (row && row.status !== "ended" && (endsAt === null || endsAt > Date.now())) return pro(row.status, endsAt);
-  return { plan: "free", status: "ended", cloudSync: false, maxSyncedSnippets: PLAN_LIMITS.free.maxSyncedSnippets, endsAt };
-}
-async function requirePro(userId) {
-  const entitlements = await getEntitlements(userId);
-  if (!entitlements.cloudSync) {
-    throw new HttpError(402, "Live sync and sharing need KuraCode Pro. Everything on this device keeps working.", "plan_required");
-  }
-  return entitlements;
-}
-
 // src/device-auth.ts
-init_db();
-import { randomBytes as randomBytes2, createHash, createHmac, timingSafeEqual } from "node:crypto";
 var AuthConfigError = class extends Error {
 };
 var InvalidRequestError = class extends Error {
@@ -5742,7 +5705,7 @@ async function verifySupabaseToken(token) {
   if (!url || !apiKey) return null;
   const key = sha256(token).toString("hex");
   const hit = supabaseCache.get(key);
-  if (hit && hit.until > Date.now()) return hit.user;
+  if (hit && hit.until > Date.now()) return hit;
   const res = await fetch(`${url}/auth/v1/user`, {
     headers: { apikey: apiKey, Authorization: `Bearer ${token}` },
     signal: AbortSignal.timeout(4e3)
@@ -5757,16 +5720,27 @@ async function verifySupabaseToken(token) {
     name: u.user_metadata?.full_name || u.user_metadata?.name || email.split("@")[0] || "User",
     provider: u.app_metadata?.provider || "oauth"
   };
-  let exp = Date.now() + 5 * 6e4;
+  let claims = {};
   try {
-    const claims = JSON.parse(Buffer.from(token.split(".")[1] ?? "", "base64url").toString("utf8"));
-    if (typeof claims.exp === "number") exp = Math.min(exp, claims.exp * 1e3);
+    claims = JSON.parse(Buffer.from(token.split(".")[1] ?? "", "base64url").toString("utf8"));
   } catch {
   }
+  const session = {
+    user,
+    since: Number(claims.amr?.[0]?.timestamp) || Math.floor(Date.parse(u.last_sign_in_at) / 1e3) || 0,
+    until: Math.min(Date.now() + 5 * 6e4, typeof claims.exp === "number" ? claims.exp * 1e3 : Infinity)
+  };
   if (supabaseCache.size > 1e3) supabaseCache.clear();
-  supabaseCache.set(key, { user, until: exp });
-  return user;
+  supabaseCache.set(key, session);
+  return session;
 }
+var erasedMark = (userId) => `erased:${userId}`;
+var endAllSignIns = (userId) => query(
+  `INSERT INTO public.devices (id, user_id, device_name, platform, client_version, revoked, rotated_at)
+     VALUES ($1, $2, 'erased', 'web', 'unknown', TRUE, NOW())
+     ON CONFLICT (id) DO UPDATE SET revoked = TRUE, rotated_at = NOW(), last_seen_at = NOW()`,
+  [erasedMark(userId), userId]
+);
 async function authenticate(token) {
   if (!token) return { valid: false, error: "Missing bearer token" };
   if (token.startsWith("kura_rt_")) return { valid: false, error: "Refresh token used as access token" };
@@ -5777,8 +5751,11 @@ async function authenticate(token) {
     if ((await findDevice(deviceId, claims.sub))?.revoked) return { valid: false, error: "This device was signed out" };
     return { valid: true, user: userFromClaims(claims), deviceId };
   }
-  const user = await verifySupabaseToken(token);
-  return user ? { valid: true, user, deviceId: "web" } : { valid: false, error: "Invalid or expired token" };
+  const web = await verifySupabaseToken(token);
+  if (!web) return { valid: false, error: "Invalid or expired token" };
+  const erased = num((await findDevice(erasedMark(web.user.id), web.user.id))?.rotatedAt);
+  if (erased && web.since < Math.floor(erased / 1e3)) return { valid: false, error: "This account was deleted" };
+  return { valid: true, user: web.user, deviceId: "web" };
 }
 async function saveSession(s) {
   await query(
@@ -5923,6 +5900,43 @@ async function endOwnSession(deviceId, userId) {
      ON CONFLICT (id) DO UPDATE SET revoked = TRUE, last_seen_at = NOW() WHERE public.devices.user_id = EXCLUDED.user_id`,
     [deviceId, userId]
   );
+}
+
+// src/entitlements.ts
+init_db();
+var proMode = () => process.env.KURACODE_PRO_MODE?.trim() === "paid" ? "paid" : "early_access";
+var upgradeUrl = () => process.env.PRO_UPGRADE_URL?.trim() || `mailto:${SUPPORT_EMAIL}?subject=KuraCode%20Pro`;
+var pro = (status, endsAt) => ({
+  plan: "pro",
+  status,
+  cloudSync: true,
+  maxSyncedSnippets: PLAN_LIMITS.pro.maxSyncedSnippets,
+  endsAt
+});
+async function getEntitlements(userId) {
+  if (proMode() === "early_access") return pro("early_access", null);
+  const [row] = await query(
+    `WITH started AS (
+       INSERT INTO public.subscriptions (user_id, status, current_period_end, source)
+       VALUES ($1, 'trial', NOW() + $2::int * INTERVAL '1 day', 'trial')
+       ON CONFLICT (user_id) DO NOTHING
+       RETURNING status, current_period_end)
+     SELECT status, ${epochMs("current_period_end")} AS "endsAt" FROM started
+     UNION ALL
+     SELECT status, ${epochMs("current_period_end")} FROM public.subscriptions WHERE user_id = $1
+     LIMIT 1`,
+    [userId, PRO_TRIAL_DAYS]
+  );
+  const endsAt = num(row?.endsAt);
+  if (row && row.status !== "ended" && (endsAt === null || endsAt > Date.now())) return pro(row.status, endsAt);
+  return { plan: "free", status: "ended", cloudSync: false, maxSyncedSnippets: PLAN_LIMITS.free.maxSyncedSnippets, endsAt };
+}
+async function requirePro(userId) {
+  const entitlements = await getEntitlements(userId);
+  if (!entitlements.cloudSync) {
+    throw new HttpError(402, "Live sync and sharing need KuraCode Pro. Everything on this device keeps working.", "plan_required");
+  }
+  return entitlements;
 }
 
 // src/realtime.ts
@@ -6138,6 +6152,7 @@ async function deleteAccount(user, body) {
     throw new HttpError(400, "Type your account's email address to confirm.", "confirmation_required");
   }
   const everyoneAffected = await memberIds((await listAccess(user.id)).map((a) => a.id));
+  await endAllSignIns(user.id);
   await query("SELECT public.erase_account($1)", [user.id]);
   await pingUsers(everyoneAffected, null);
   return { success: true, signInRemoved: await removeSignIn(user.id) };

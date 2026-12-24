@@ -51,7 +51,7 @@ export interface EngineOptions {
 export type Engine = Pick<
   LibraryHost,
   | "getState" | "subscribe" | "addSnippets" | "updateSnippet" | "moveSnippets" | "trashSnippets" | "restoreSnippets" | "deleteForever" | "retryUpload"
-  | "createWorkspace" | "renameWorkspace" | "deleteWorkspace" | "restoreWorkspace" | "setActiveWorkspace" | "setPrefs" | "api" | "syncNow" | "signOut"
+  | "createWorkspace" | "renameWorkspace" | "deleteWorkspace" | "restoreWorkspace" | "setActiveWorkspace" | "setPrefs" | "api" | "syncNow" | "signOut" | "eraseAccount"
 > & {
   /** Storage has been read. */
   ready: Promise<void>;
@@ -559,11 +559,28 @@ export function createEngine({ kv, auth, apiBase, live, migrate, storageError }:
     // Give what is still waiting a chance to go up first.
     if (owner && !expired && liveStatus().pending > 0) await Promise.race([sync().catch(() => {}), new Promise((done) => setTimeout(done, 8_000))]);
     if (me && owner?.id !== me.id) return; // another tab was quicker, and the session may be somebody else's by now
+    await leave(keep);
+  }
+
+  /**
+   * Nothing goes up in between or afterwards: what still waits here would bring the account back. So this
+   * holds the lock every sync needs, in all tabs. Other browsers are stopped by the server (`authenticate`).
+   */
+  async function eraseAccount(confirm: string): Promise<{ signInRemoved: boolean }> {
+    return withLock(`${kv.name}.sync`, async () => {
+      const answer = await call("/api/account", { method: "DELETE", body: { confirm } });
+      await leave(true, null);
+      return answer;
+    });
+  }
+
+  /** `heir`: whose the kept library is when somebody signs in here again. Null: whoever does that. */
+  async function leave(keep: boolean, heir = owner?.id ?? null): Promise<void> {
     leaving = true;
     try {
       // The session goes first: another tab that saw the library change with the session still there would sign in again.
-      await auth.signOut();
-      await handOver(keep);
+      await auth!.signOut();
+      await handOver(keep, heir);
     } finally {
       leaving = false;
     }
@@ -574,12 +591,12 @@ export function createEngine({ kv, auth, apiBase, live, migrate, storageError }:
   }
 
   /** Turns the account's library into the signed-out one: all of it, or only what the server doesn't have. */
-  const handOver = (keep: boolean) =>
+  const handOver = (keep: boolean, heir: string | null) =>
     withLock(`${kv.name}.library`, async () => {
       const all = await read();
       const left = owner;
       if (!left) return;
-      const put: Record<string, unknown> = { "kura/owner": null, "kura/local/from": left.id };
+      const put: Record<string, unknown> = { "kura/owner": null, "kura/local/from": heir };
       const remove = Object.keys(all).filter((k) => k.startsWith(`kura/${left.id}/`));
       // What somebody else has left here stays theirs.
       for (const [key, value] of from && from !== left.id ? Object.entries(all) : []) {
@@ -739,6 +756,7 @@ export function createEngine({ kv, auth, apiBase, live, migrate, storageError }:
       await (running && !overtaken() ? running : sync());
     },
     signOut,
+    eraseAccount,
   };
 }
 

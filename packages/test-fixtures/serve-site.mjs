@@ -41,7 +41,7 @@ function compile(source) {
       // The slash in front belongs to the segments: without them it isn't there either.
       if (many) re = re.replace(/\/$/, many === "*" ? `(?:/(${one}(?:/${one})*))?` : `/(${one}(?:/${one})*)`);
       else re += `(${one})`;
-    } else re += source[i++].replace(/[.*+?^${}|[\]\\]/, "\\$&");
+    } else re += source[i++].replace(/[.*+?^${}|[\]\\]/g, "\\$&");
   }
   const pattern = new RegExp(`^${re}$`);
   return (pathname) => {

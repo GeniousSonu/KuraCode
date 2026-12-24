@@ -1,6 +1,6 @@
 /** Account overview, signed-in devices, erasure, and the daily housekeeping. */
 import { query } from "./db.ts";
-import type { AuthUser } from "./device-auth.ts";
+import { endAllSignIns, type AuthUser } from "./device-auth.ts";
 import { getEntitlements, upgradeUrl } from "./entitlements.ts";
 import { HttpError, epochMs, num } from "./http.ts";
 import { pingUsers } from "./realtime.ts";
@@ -37,6 +37,8 @@ export async function deleteAccount(user: AuthUser, body: any): Promise<{ succes
     throw new HttpError(400, "Type your account's email address to confirm.", "confirmation_required");
   }
   const everyoneAffected = await memberIds((await listAccess(user.id)).map((a) => a.id));
+  // First the door, then the house: a browser that is still signed in would fill the account again.
+  await endAllSignIns(user.id);
   await query("SELECT public.erase_account($1)", [user.id]);
   await pingUsers(everyoneAffected, null);
   return { success: true, signInRemoved: await removeSignIn(user.id) };

@@ -385,8 +385,7 @@ function AccountDialog({ close }: { close: () => void }) {
   const [typed, setTyped] = useState("");
   const active = state.snippets.filter((s) => s.deletedAt === null);
   const erase = async () => {
-    const { signInRemoved } = await host.api<{ signInRemoved: boolean }>("/api/account", { method: "DELETE", body: { confirm: typed.trim() } });
-    await host.signOut(true);
+    const { signInRemoved } = await host.eraseAccount(typed.trim());
     close();
     if (signInRemoved) notify("Your account was erased");
     else notify(`Everything you stored was erased. Your name and email address are still in the sign-in service. Write to ${SUPPORT_EMAIL} to have them deleted too.`, { label: "Write", run: () => void (location.href = `mailto:${SUPPORT_EMAIL}?subject=Delete%20my%20sign-in%20record`) });

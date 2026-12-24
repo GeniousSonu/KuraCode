@@ -200,6 +200,41 @@ describe.concurrent("signing in and out", () => {
     expect(Object.keys(await d.kv.all()).some((k) => k.includes("/s/") && !k.startsWith("kura/local/"))).toBe(false);
   });
 
+  it("a deleted account stays empty, whatever was waiting and whoever is still signed in", async () => {
+    const me = someone();
+    const [a, b] = [device(me), device(me)];
+    await until(() => isLive(a) && isLive(b), "both browsers are live");
+    await a.addSnippets([{ code: "1", title: "Saved" }]);
+    await until(() => isLive(a) && titles(b).includes("Saved"), "it is in the account");
+    await new Promise((r) => setTimeout(r, 1_100)); // sign-ins count in whole seconds
+    await a.addSnippets([{ code: "2", title: "Still waiting" }]);
+    expect(await a.eraseAccount(me)).toEqual({ success: true, signInRemoved: false }); // nobody is in the stand-in's auth.users
+    expect(a.getState()).toMatchObject({ account: null, live: { state: "local" } });
+    expect(titles(a)).toEqual(["Saved", "Still waiting"]);
+
+    // The other browser learns that its sign-in ended. It keeps what it has and sends nothing.
+    await b.addSnippets([{ code: "3", title: "From the other browser" }]);
+    await until(() => b.getState().live.state === "expired", "the other browser is told");
+    expect(titles(b)).toEqual(["From the other browser", "Saved"]);
+    const again = await ready(device(me));
+    expect(titles(again)).toEqual([]);
+
+    // What was kept is nobody's now. It goes along with whoever signs in next, also under a new account.
+    a.signIn(someone());
+    await until(() => isLive(a), "a new account is live");
+    expect(titles(a)).toEqual(["Saved", "Still waiting"]);
+  });
+
+  it("deleting needs the right address, and a wrong one changes nothing", async () => {
+    const me = someone();
+    const d = device(me);
+    await until(() => isLive(d), "it is live");
+    await d.addSnippets([{ code: "1", title: "Mine" }]);
+    await expect(d.eraseAccount("somebody@else.com")).rejects.toThrow("Type your account's email address");
+    await until(() => isLive(d), "it goes on");
+    expect(titles(await ready(device(me)))).toEqual(["Mine"]);
+  });
+
   it("never mixes two people's libraries", async () => {
     const [me, them] = [someone(), someone()];
     const d = device(me);

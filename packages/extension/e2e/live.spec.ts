@@ -356,7 +356,7 @@ test("a library from before 0.10 comes along too, next to what is here already",
 });
 
 test("from an address that can't hand it over, a library goes along as a file", async ({ web }) => {
-  const other = URLS.old.replace("localhost", "127.0.0.1"); // like kuracode-web.vercel.app: the same page, another address
+  const other = URLS.old.replace("localhost", "other.localhost"); // like kuracode-web.vercel.app: the same page, another address
   const page = await web(null);
   await keptThere(page, kept("local", { Deploy: {}, "Thrown away": { deletedAt: Date.now() } }), {}, other);
   await page.goto(other);

@@ -43,8 +43,8 @@ session_invalid` means sign in again. `402 plan_required` means the plan doesn't
 | `GET /api/plans` | no | `{ mode, trialDays, limits, upgradeUrl }` |
 | `GET /api/auth/me` | yes | `{ user, deviceId, entitlements }` |
 | `GET /api/account` | yes | `{ user, entitlements, upgradeUrl, usage: { snippets, bytes }, devices: Device[] }` |
-| `DELETE /api/account` | yes | body `{ confirm: <account email> }`; erases every cloud record of the account |
-| `DELETE /api/devices/:id` | yes | signs that device out; it stops at its next token refresh, within the hour |
+| `DELETE /api/account` | yes | body `{ confirm: <account email> }`; ends every sign-in of the account, erases all of its records → `{ success, signInRemoved }`. From then on, requests with a sign-in from before get `401`. False means that Supabase still has the name and email address |
+| `DELETE /api/devices/:id` | yes | signs that device out, at once |
 | `GET /api/sync/pull?cursor=&scope=` | yes | see section 3 |
 | `POST /api/sync/push` | Pro | see section 3 |
 | `POST /api/shares` | Pro | `{ snippet: { title, code, language, sourceUrl }, expiresInDays: 1 \| 7 \| 30 \| null }` → `Share` |

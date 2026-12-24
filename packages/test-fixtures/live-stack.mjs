@@ -112,7 +112,7 @@ function fakeSupabase() {
       const user = existing ?? { id: randomUUID(), aud: "authenticated", role: "authenticated", email, user_metadata: { full_name: name }, app_metadata: { provider: "github" }, created_at: new Date().toISOString() };
       const expiresAt = Math.floor(Date.now() / 1000) + 3600;
       const part = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
-      const access_token = `${part({ alg: "HS256", typ: "JWT" })}.${part({ sub: user.id, email, exp: expiresAt, jti: randomUUID() })}.${part("signature")}`;
+      const access_token = `${part({ alg: "HS256", typ: "JWT" })}.${part({ sub: user.id, email, exp: expiresAt, jti: randomUUID(), amr: [{ method: "oauth", timestamp: Math.floor(Date.now() / 1000) }] })}.${part("signature")}`;
       users.set(access_token, user);
       return { access_token, refresh_token: randomUUID(), token_type: "bearer", expires_in: 3600, expires_at: expiresAt, user };
     },

@@ -8,6 +8,7 @@
  *    (`GET /auth/v1/user`), which works for both legacy HS256 and asymmetric keys.
  *
  * Every request with a `kura_at_` token checks that its device hasn't been signed out.
+ * Every request from the web app checks that the account wasn't deleted since that browser signed in.
  * Refresh tokens (`kura_rt_<jwt>`) rotate: using one retires it, and presenting a retired
  * one signs the device out, because it means the token was copied.
  */
@@ -113,9 +114,11 @@ function userFromClaims(c: Record<string, any>): AuthUser {
 // Supabase (web app) tokens
 // ---------------------------------------------------------------------------
 
-const supabaseCache = new Map<string, { user: AuthUser; until: number }>();
+/** `since`: when this browser signed in, in seconds. Renewing the session doesn't change it. */
+interface WebSession { user: AuthUser; since: number; until: number }
+const supabaseCache = new Map<string, WebSession>();
 
-async function verifySupabaseToken(token: string): Promise<AuthUser | null> {
+async function verifySupabaseToken(token: string): Promise<WebSession | null> {
   const url = (process.env.SUPABASE_URL || process.env.PUBLIC_SUPABASE_URL || "").replace(/\/$/, "");
   const apiKey =
     process.env.SUPABASE_ANON_KEY || process.env.PUBLIC_SUPABASE_ANON_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -123,7 +126,7 @@ async function verifySupabaseToken(token: string): Promise<AuthUser | null> {
 
   const key = sha256(token).toString("hex");
   const hit = supabaseCache.get(key);
-  if (hit && hit.until > Date.now()) return hit.user;
+  if (hit && hit.until > Date.now()) return hit;
 
   const res = await fetch(`${url}/auth/v1/user`, {
     headers: { apikey: apiKey, Authorization: `Bearer ${token}` },
@@ -141,18 +144,34 @@ async function verifySupabaseToken(token: string): Promise<AuthUser | null> {
     provider: u.app_metadata?.provider || "oauth",
   };
 
-  // Cache until the token's own expiry (read only after Supabase vouched for it), max 5 min.
-  let exp = Date.now() + 5 * 60_000;
+  // Read only after Supabase vouched for the token.
+  let claims: { exp?: unknown; amr?: { timestamp?: unknown }[] } = {};
   try {
-    const claims = JSON.parse(Buffer.from(token.split(".")[1] ?? "", "base64url").toString("utf8"));
-    if (typeof claims.exp === "number") exp = Math.min(exp, claims.exp * 1000);
+    claims = JSON.parse(Buffer.from(token.split(".")[1] ?? "", "base64url").toString("utf8"));
   } catch {
-    /* opaque token: keep the 5 min bound */
+    // an opaque token says nothing
   }
+  const session: WebSession = {
+    user,
+    since: Number(claims.amr?.[0]?.timestamp) || Math.floor(Date.parse(u.last_sign_in_at) / 1000) || 0,
+    until: Math.min(Date.now() + 5 * 60_000, typeof claims.exp === "number" ? claims.exp * 1000 : Infinity),
+  };
   if (supabaseCache.size > 1000) supabaseCache.clear(); // ponytail: crude bound, LRU if it ever matters
-  supabaseCache.set(key, { user, until: exp });
-  return user;
+  supabaseCache.set(key, session);
+  return session;
 }
+
+/** The entry among an account's devices that says when it was deleted. */
+const erasedMark = (userId: string): string => `erased:${userId}`;
+
+/** Ends every sign-in from before now, in all browsers. Supabase may go on vouching for them, for a while or for good. */
+export const endAllSignIns = (userId: string) =>
+  query(
+    `INSERT INTO public.devices (id, user_id, device_name, platform, client_version, revoked, rotated_at)
+     VALUES ($1, $2, 'erased', 'web', 'unknown', TRUE, NOW())
+     ON CONFLICT (id) DO UPDATE SET revoked = TRUE, rotated_at = NOW(), last_seen_at = NOW()`,
+    [erasedMark(userId), userId]
+  );
 
 /** Verifies any bearer token the API accepts. */
 export async function authenticate(token: string): Promise<AuthResult> {
@@ -165,8 +184,11 @@ export async function authenticate(token: string): Promise<AuthResult> {
     if ((await findDevice(deviceId, claims.sub))?.revoked) return { valid: false, error: "This device was signed out" };
     return { valid: true, user: userFromClaims(claims), deviceId };
   }
-  const user = await verifySupabaseToken(token);
-  return user ? { valid: true, user, deviceId: "web" } : { valid: false, error: "Invalid or expired token" };
+  const web = await verifySupabaseToken(token);
+  if (!web) return { valid: false, error: "Invalid or expired token" };
+  const erased = num((await findDevice(erasedMark(web.user.id), web.user.id))?.rotatedAt);
+  if (erased && web.since < Math.floor(erased / 1000)) return { valid: false, error: "This account was deleted" };
+  return { valid: true, user: web.user, deviceId: "web" };
 }
 
 // ---------------------------------------------------------------------------

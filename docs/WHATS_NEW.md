@@ -13,8 +13,9 @@ The web app runs this version already. The extension follows with its next relea
 - **Try it before you install it.** On the home page you can save from sample pages, search a small library,
   and watch a change travel between two browsers.
 - **Cleaner code.** Line numbers also go from code with empty lines in it. Before, they were saved along.
-- **Deleting your account is complete.** It also removes your name and email address from the sign-in service,
-  and KuraCode tells you if that didn't work.
+- **Deleting your account is final.** It also removes your name and email address from the sign-in service and
+  signs you out in every browser. In 0.10 a browser with changes still waiting could fill the account again. If
+  you deleted yours with that version, sign in once more and delete it again.
 
 ### If you used app.genioussonu.me
 
