@@ -215,6 +215,67 @@ describe.concurrent("signing in and out", () => {
     expect(titles(d)).toEqual(["Mine"]);
   });
 
+  it("keeps apart what two people left in the same browser", async () => {
+    const [ana, chen] = [someone(), someone()];
+    let d = device(null);
+    await d.ready;
+    await d.addSnippets([{ code: "0", title: "Ana's, from before" }]);
+    d.signIn(ana);
+    await until(() => isLive(d), "Ana is live");
+    await d.createWorkspace("Ana's clients");
+    await d.addSnippets([{ code: "1", title: "Ana's" }, { code: "2", title: "Ana's, deleted later" }]);
+    await until(() => isLive(d), "hers are saved");
+    await d.signOut(true);
+    d.signIn(chen);
+    await until(() => isLive(d) && titles(d).length === 0, "Chen is live and sees nothing of hers");
+    await d.addSnippets([{ code: "3", title: "Chen's" }]);
+    await until(() => isLive(d), "his is saved");
+    await d.signOut(true);
+    // Signed out, the browser shows what both have left in it.
+    expect(titles(d)).toEqual(["Ana's", "Ana's, deleted later", "Ana's, from before", "Chen's"]);
+    await d.deleteForever([find(d, "Ana's, deleted later").id]);
+
+    d.signIn(chen);
+    await until(() => isLive(d), "Chen is live again");
+    expect(titles(d)).toEqual(["Chen's"]);
+    const his = await ready(device(chen));
+    expect(titles(his)).toEqual(["Chen's"]);
+    expect(his.getState().workspaces.map((w) => w.name)).not.toContain("Ana's clients");
+
+    // The browser is closed and opened again, and he leaves without his.
+    await d.close();
+    d = device(chen, { kv: d.kv });
+    await until(() => isLive(d), "Chen is back");
+    await d.signOut(false);
+    expect(titles(d)).toEqual(["Ana's", "Ana's, from before"]);
+    d.signIn(ana);
+    await until(() => isLive(d) && titles(d).length === 2, "Ana is back");
+    const hers = await ready(device(ana));
+    for (const x of [d, hers]) {
+      expect(titles(x)).toEqual(["Ana's", "Ana's, from before"]);
+      expect(x.getState().workspaces.map((w) => w.name)).toContain("Ana's clients");
+    }
+    expect(Object.keys(await d.kv.all()).filter((k) => k.startsWith("kura/local/s/"))).toEqual([]);
+  });
+
+  it("gives back what somebody left here, also when the account changes in another tab", async () => {
+    const [ana, chen] = [someone(), someone()];
+    let d = device(chen);
+    await until(() => isLive(d), "Chen is live");
+    await d.addSnippets([{ code: `ghp_${"a1B2".repeat(9)}`, title: "Only here" }]);
+    await d.signOut(false);
+    expect(titles(d)).toEqual(["Only here"]);
+    d.signIn(ana);
+    await until(() => isLive(d) && titles(d).length === 0, "Ana is live and doesn't see it");
+    d.signIn(chen); // this tab never heard of a sign-out in between
+    await until(() => isLive(d) && d.getState().account?.email === chen, "Chen is back");
+    expect(titles(d)).toEqual(["Only here"]);
+    await d.close();
+    d = device(chen, { kv: d.kv });
+    await until(() => isLive(d), "the browser was opened again");
+    expect(titles(d)).toEqual(["Only here"]);
+  });
+
   it("keeps a sync that still runs for one person away from the next", async () => {
     const [me, them] = [someone(), someone()];
     const d = device(me);

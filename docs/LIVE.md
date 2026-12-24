@@ -107,7 +107,8 @@ syncs every 5 minutes in the background.
 
 **First sync after signing in** uploads what is on the device into the account. A library kept
 from a *different* account is not uploaded: it stays separate on the device and shows again
-after signing out.
+after signing out. When several people keep theirs in one browser, the signed-out library shows all
+of it, and each snippet and workspace remembers whose it is: everybody takes only their own along.
 
 **Signing out** asks whether to keep the library on the device. Either way, anything the server
 doesn't have stays. A session that ends by itself (expired, or signed out from another device)

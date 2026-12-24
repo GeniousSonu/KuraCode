@@ -101,6 +101,8 @@ export function createEngine({ kv, auth, apiBase, live, migrate, storageError }:
   const who = () => owner?.id ?? LOCAL;
   const at = (kind: "s" | "w" | "t", id: string) => `kura/${who()}/${kind}/${id}`;
   const personalId = () => personalIdOf(who());
+  /** Whether something in the signed-out library goes along when `user` signs in: it was made here without an account, or kept from theirs. */
+  const joins = (user: Person, r?: unknown) => [null, user.id].includes((r as { of?: string } | null | undefined)?.of ?? from);
 
   // ---- State for the UI --------------------------------------------------------------------------
   const listeners = new Set<() => void>();
@@ -260,10 +262,15 @@ export function createEngine({ kv, auth, apiBase, live, migrate, storageError }:
     changed();
   };
   /** Keys and tombstones for removing snippets everywhere. Without an account there is nobody to tell. */
-  const removal = (ids: string[]): [Record<string, unknown>, string[]] => [
-    owner || from ? Object.fromEntries(ids.map((id) => [at("t", id), Date.now()])) : {},
-    ids.map((id) => at("s", id)),
-  ];
+  const removal = (ids: string[]): [Record<string, unknown>, string[]] => {
+    const put: Record<string, unknown> = {};
+    for (const id of ids) {
+      const of = snippets.get(id)?.of;
+      if (of) put[`kura/${of}/t/${id}`] = Date.now(); // told when that person signs in again
+      else if (owner || from) put[at("t", id)] = Date.now();
+    }
+    return [put, ids.map((id) => at("s", id))];
+  };
 
   async function expireTrash(): Promise<void> {
     const cutoff = Date.now() - prefs.trashDays * DAY;
@@ -524,21 +531,19 @@ export function createEngine({ kv, auth, apiBase, live, migrate, storageError }:
     await withLock(`${kv.name}.library`, async () => {
       const all = await read();
       const put: Record<string, unknown> = { "kura/owner": user };
-      const remove: string[] = [];
-      if (!owner && (from === null || from === user.id)) {
-        const to = `kura/${user.id}`;
-        const home = personalIdOf(user.id);
-        const move = <T extends { updatedAt: number }>(kind: string, id: string, value: T) => {
-          const there = all[`${to}/${kind}/${id}`] as { updatedAt: number } | undefined;
-          if (!there || there.updatedAt < value.updatedAt) put[`${to}/${kind}/${id}`] = value;
-        };
-        for (const s of snippets.values()) move("s", s.id, { ...s, workspaceId: workspaces.get(s.workspaceId)?.isPersonal === false ? s.workspaceId : home });
-        for (const w of workspaces.values()) if (!w.isPersonal) move("w", w.id, w);
-        for (const [id, when] of tombstones) put[`${to}/t/${id}`] = when;
-        if (active && active !== personalId()) put[`${to}/active`] = active;
-        remove.push(...Object.keys(all).filter((k) => k.startsWith(`kura/${LOCAL}/`)));
+      const local = `kura/${LOCAL}/`;
+      const along = new Map<string, any>(Object.entries(all).filter(([key, value]) => key.startsWith(local) && joins(user, value)).map(([key, value]) => [key.slice(local.length), value]));
+      for (const [key, value] of along) {
+        const to = `kura/${user.id}/${key}`;
+        const there = all[to] as { updatedAt: number } | undefined;
+        if (key.startsWith("w/") || key.startsWith("s/")) {
+          if (there && there.updatedAt >= value.updatedAt) continue;
+          // Personal space has another id in every account, and a workspace that stays here isn't there.
+          const filed = key.startsWith("w/") || along.has(`w/${value.workspaceId}`);
+          put[to] = { ...value, of: undefined, ...(!filed && { workspaceId: personalIdOf(user.id) }) };
+        } else if (key !== "from") put[to] = value;
       }
-      await store(put, remove);
+      await store(put, [...along.keys()].map((key) => local + key));
       await read();
     });
     disconnect();
@@ -549,8 +554,10 @@ export function createEngine({ kv, auth, apiBase, live, migrate, storageError }:
 
   async function signOut(keep: boolean): Promise<void> {
     if (!auth) return;
+    const me = owner;
     // Give what is still waiting a chance to go up first.
     if (owner && !expired && liveStatus().pending > 0) await Promise.race([sync().catch(() => {}), new Promise((done) => setTimeout(done, 8_000))]);
+    if (me && owner?.id !== me.id) return; // another tab was quicker, and the session may be somebody else's by now
     leaving = true;
     try {
       // The session goes first: another tab that saw the library change with the session still there would sign in again.
@@ -572,6 +579,17 @@ export function createEngine({ kv, auth, apiBase, live, migrate, storageError }:
       const left = owner;
       if (!left) return;
       const put: Record<string, unknown> = { "kura/owner": null, "kura/local/from": left.id };
+      const remove = Object.keys(all).filter((k) => k.startsWith(`kura/${left.id}/`));
+      // What somebody else has left here stays theirs.
+      for (const [key, value] of from && from !== left.id ? Object.entries(all) : []) {
+        const [, scope, kind, ...id] = key.split("/");
+        if (scope !== LOCAL) continue;
+        if (kind === "s" || kind === "w") put[key] = { ...(value as { of?: string }), of: (value as { of?: string }).of ?? from };
+        else if (kind === "t") {
+          put[`kura/${from}/t/${id.join("/")}`] = value;
+          remove.push(key);
+        }
+      }
       const home = personalIdOf(LOCAL);
       const stays = new Set([...workspaces.values()].filter((w) => !w.isPersonal && w.role === "owner" && (keep || w.dirty)).map((w) => w.id));
       for (const id of stays) put[`kura/${LOCAL}/w/${id}`] = { ...workspaces.get(id)!, shared: false, memberCount: 1 };
@@ -583,7 +601,7 @@ export function createEngine({ kv, auth, apiBase, live, migrate, storageError }:
       }
       for (const [id, when] of tombstones) put[`kura/${LOCAL}/t/${id}`] = when;
       if (keep && active && stays.has(active)) put[`kura/${LOCAL}/active`] = active;
-      await store(put, Object.keys(all).filter((k) => k.startsWith(`kura/${left.id}/`)));
+      await store(put, remove);
       await read();
     });
 
@@ -595,8 +613,9 @@ export function createEngine({ kv, auth, apiBase, live, migrate, storageError }:
         const all = await read();
         // Signing in or out moves the library in one save, then removes it from its old place. If the
         // browser stopped that halfway, the old place still has it.
-        const old = owner ? (from === null || from === owner.id ? LOCAL : null) : from;
-        await write(clientId ? {} : { "kura/client": newId() }, old ? Object.keys(all).filter((key) => key.startsWith(`kura/${old}/`)) : []);
+        const me = owner;
+        const moved = Object.keys(all).filter((key) => (me ? key.startsWith(`kura/${LOCAL}/`) && joins(me, all[key]) : from && key.startsWith(`kura/${from}/`)));
+        await write(clientId ? {} : { "kura/client": newId() }, moved);
       });
       await expireTrash();
     } catch (err) {

@@ -11,7 +11,7 @@
  *   kura/<who>/t/<id>     deleted for good here, the server hasn't been told yet (when, ms)
  *   kura/<who>/sync       how far this device has synced
  *   kura/<who>/active     open workspace
- *   kura/local/from       the account a kept library came from, so it never joins a different one
+ *   kura/local/from       the account the signed-out library was kept from, so it never joins a different one
  */
 import { computeContentHash, getPersonalWorkspaceId } from "@kuracode/config/hash";
 import { normalizeLanguage } from "@kuracode/config/highlight";
@@ -30,12 +30,16 @@ export interface StoredSnippet extends Snippet {
   dirty: boolean;
   /** The text before clean-up, when that changed something. */
   raw?: string;
+  /** In the signed-out library: the account it was kept from, once somebody else has left something there too. */
+  of?: string;
 }
 
 export interface StoredWorkspace extends Workspace {
   dirty: boolean;
   /** The server refused it (too many workspaces). Tried again after the next edit. */
   refused?: boolean;
+  /** As for a snippet. */
+  of?: string;
 }
 
 export interface SyncPosition extends SyncState {
